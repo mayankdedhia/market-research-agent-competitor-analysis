@@ -1,5 +1,7 @@
 # Release plan and evaluation
 
+Follow the [notebook roadmap](notebooks.md) alongside each phase. Execute each new notebook from a fresh kernel before handoff.
+
 Build one demonstrable workflow at a time. Add fixture tests for each agent during its implementation phase and run the combined suite in Phase 5. At each milestone, run the listed checks, record actual results and blockers in the handoff, review the diff for secrets and client data, then commit and push small coherent changes. Keep offline checks independent of provider keys.
 
 | Phase | Deliverable | Exit check |

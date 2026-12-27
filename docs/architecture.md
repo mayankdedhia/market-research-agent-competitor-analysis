@@ -212,6 +212,8 @@ Start with three concurrent rival branches, 15 search calls, 18 page reads, 12 m
 
 ## Proposed implementation layout
 
+Streamlit and [Jupyter notebooks](notebooks.md) import the same research service. Keep the graph independent of the UI so a future CLI can reuse it. Notebook dependencies are optional.
+
 ```text
 week3/
   README.md
@@ -229,6 +231,7 @@ week3/
     evidence.py, reports.py   validation and Markdown rendering
     storage.py                checkpoints, expiry and approved reports
     ui/                       scope, progress, review and download views
+  notebooks/                  phased experiments against the shared service
   tests/fixtures/             synthetic provider responses and failure cases
   evals/                      datasets, rubrics, runners and results
   examples/                   reviewed public sample and source manifest

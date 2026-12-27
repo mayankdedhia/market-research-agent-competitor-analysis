@@ -42,6 +42,8 @@ Monitoring starts with manual reruns. A changed page alone cannot establish when
 
 ## Project guide
 
+- [Phased notebook roadmap](docs/notebooks.md)
+
 - [Architecture, decisions and data flow](docs/architecture.md)
 - [Evaluation strategy and agent metrics](docs/evaluation_strategy.md)
 - [Screens, stakeholder sections and report citations](docs/ui_ux_plan.md)

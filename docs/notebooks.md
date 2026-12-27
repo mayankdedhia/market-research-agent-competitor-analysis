@@ -1,0 +1,26 @@
+# Notebook roadmap
+
+Streamlit serves business users. JupyterLab lets analysts inspect intermediate results and reproduce experiments. A future CLI can call the same service for repeatable runs. Keep prompts, provider adapters, graph construction, approval rules and rendering in the Python package. The UI and notebooks should only supply inputs and display results.
+
+## Delivery by phase
+
+Numbers give the final reading order. Build each notebook when its underlying capability is ready.
+
+| Phase | Notebook | Experiment and completion check |
+| --- | --- | --- |
+| 1 | 07_human_in_the_loop.ipynb | Review a synthetic brief, reopen its checkpoint, revise and explicitly approve a test version. Check rejection and replay. |
+| 1.1 | 02_research_intake.ipynb | Compare a short request with a structured form. Inspect field origins and unresolved ambiguity. |
+| 1.2 | 10_parallel_research.ipynb | Submit four jobs for three slots, interrupt one and verify state isolation. Repeat with live latency measurements in Phase 5. |
+| 2 | 01_search_providers.ipynb | Compare Tavily, Context and Exa on identical queries. Measure overlap, relevance, cost and latency. |
+| 2 | 03_competitor_discovery.ipynb | Inspect ranking evidence and test aliases, exclusions and a tied shortlist. |
+| 3 | 04_research_collector.ipynb | Inspect parallel retrieval, deduplication, dates and failed pages. |
+| 3 | 05_analysis_agent.ipynb | Check extracted prices, features, positioning and news against supporting passages. |
+| 4 | 06_orchestrator.ipynb | Visualize graph transitions and inspect typed state at handoffs. |
+| 4 | 09_end_to_end_research.ipynb | Generate a cited briefing, inspect audience changes and verify the approved export. |
+| 5 | 08_agent_evaluations.ipynb | Compare prompt and model versions on held-out cases. Document failures, latency and cost. |
+
+## Notebook standard
+
+Open with the learning objective, concept and prerequisites. Follow with runnable examples, intermediate results, an experiment, assertions, observations and limitations. Keep an offline path for a fresh kernel. Use isolated temporary databases and simulated approvals only for explicitly labeled synthetic tests. Real runs require the same consent and human review as the app.
+
+Use the optional uv notebook group for JupyterLab, ipykernel, IPython, nbformat and nbclient. Add pandas and Matplotlib when a comparison needs tables or plots. Validate notebook structure and execute from a clean kernel using nbclient. Keep credentials, client data, machine-specific paths and output cells out of Git. Record executed checks in the handoff.
