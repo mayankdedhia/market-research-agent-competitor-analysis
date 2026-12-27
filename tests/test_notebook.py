@@ -4,7 +4,12 @@ import pytest
 
 
 @pytest.mark.parametrize(
-    "filename", ["02_research_intake.ipynb", "07_human_in_the_loop.ipynb"]
+    "filename",
+    [
+        "02_research_intake.ipynb",
+        "07_human_in_the_loop.ipynb",
+        "10_parallel_research.ipynb",
+    ],
 )
 def test_offline_notebook(filename):
     nbformat = pytest.importorskip("nbformat")

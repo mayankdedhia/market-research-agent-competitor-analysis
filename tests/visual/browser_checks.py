@@ -13,6 +13,9 @@ import pytest
 from PIL import Image, ImageChops
 from playwright.sync_api import expect, sync_playwright
 
+from market_research import Research
+from market_research.intake import PlanDraft
+
 ROOT = Path(__file__).resolve().parents[2]
 BASELINES = Path(__file__).parent / "baselines"
 RESULTS = ROOT / "visual-results"
@@ -110,6 +113,8 @@ def capture(page, name):
             animations="disabled",
             caret="hide",
             style='[data-testid="stHeader"] {visibility: hidden !important}',
+            mask=[main.get_by_text("/3 sample records ·", exact=False)],
+            mask_color="#e5eeeb",
         )
     finally:
         page.set_viewport_size(viewport)
@@ -125,7 +130,8 @@ def capture(page, name):
 def test_brief(browser, server, device, width, height):
     RESULTS.mkdir(exist_ok=True)
     for old in RESULTS.glob(f"{device}-*.png"):
-        old.unlink()
+        if not old.stem.endswith(("-dashboard", "-progress")):
+            old.unlink()
     page = browser.new_page(
         viewport={"width": width, "height": height},
         reduced_motion="reduce",
@@ -198,6 +204,45 @@ def test_brief(browser, server, device, width, height):
             assert f"(#source-{i})" in report and f"### Source {i}" in report
     except BaseException:
         page.screenshot(path=RESULTS / f"{device}-failure.png")
+        raise
+    finally:
+        page.context.close()
+
+
+@pytest.mark.parametrize(
+    "device,width,height", [("desktop", 1440, 960), ("mobile", 390, 844)]
+)
+def test_dashboard(browser, server, tmp_path, device, width, height):
+    RESULTS.mkdir(exist_ok=True)
+    # Hold all slots before Streamlit starts so the fourth request stays queued.
+    with Research(tmp_path) as desk:
+        for region in ["India", "Canada", "Japan"]:
+            plan = PlanDraft.propose(target="Canvasport", geography=region)
+            desk.enqueue(plan, plan.confirmation)
+            assert desk.claim()
+    page = browser.new_page(
+        viewport={"width": width, "height": height},
+        reduced_motion="reduce",
+        locale="en-US",
+    )
+    try:
+        page.goto(server)
+        page.get_by_role("button", name="Confirm and start").click()
+        expect(page.get_by_text("Queued · #1", exact=False)).to_be_visible()
+        expect(page.get_by_text("0/3 sample records", exact=False)).to_be_visible()
+        capture(page, device + "-progress")
+        page.get_by_role("button", name="All requests").click()
+        expect(
+            page.get_by_text("3 of 3 active · 1 queued", exact=False)
+        ).to_be_visible()
+        expect(page.get_by_role("button", name="Cancel request")).to_have_count(4)
+        capture(page, device + "-dashboard")
+        page.get_by_role("button", name="Cancel request").first.click()
+        expect(page.get_by_text("Cancelled", exact=True)).to_be_visible()
+        page.get_by_role("button", name="Review brief").click(timeout=10000)
+        expect(page.get_by_role("button", name="Approve and save")).to_be_enabled()
+    except BaseException:
+        page.screenshot(path=RESULTS / f"{device}-dashboard-failure.png")
         raise
     finally:
         page.context.close()

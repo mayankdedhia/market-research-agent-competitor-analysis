@@ -1,8 +1,14 @@
+from time import monotonic, sleep
+
 from streamlit.testing.v1 import AppTest
 
 
 def click(app, label):
     next(b for b in app.button if b.label == label).click().run()
+    deadline = monotonic() + 5
+    while any(b.label == "All requests" for b in app.button) and monotonic() < deadline:
+        sleep(0.05)
+        app.run()
     assert not app.exception
 
 

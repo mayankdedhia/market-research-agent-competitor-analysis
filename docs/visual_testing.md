@@ -23,10 +23,14 @@ uv run --locked --group visual --group notebooks pytest -q tests/test*.py tests/
 | Plan | [Research scope and price bars](../tests/visual/baselines/desktop-plan.png) | [Stacked scope and chart](../tests/visual/baselines/mobile-plan.png) |
 | Fields | [Ambiguous company](../tests/visual/baselines/desktop-fields.png) | [Stacked form](../tests/visual/baselines/mobile-fields.png) |
 | Statement | [Clarified identity](../tests/visual/baselines/desktop-statement.png) | [Statement editor](../tests/visual/baselines/mobile-statement.png) |
+| Progress | [Fourth request](../tests/visual/baselines/desktop-progress.png) | [Queue position](../tests/visual/baselines/mobile-progress.png) |
+| Dashboard | [Three active requests](../tests/visual/baselines/desktop-dashboard.png) | [Stacked requests](../tests/visual/baselines/mobile-dashboard.png) |
 | Review | [Comparison table and controls](../tests/visual/baselines/desktop-review.png) | [Competitor cards and controls](../tests/visual/baselines/mobile-review.png) |
 | Approved | [Revised report and download](../tests/visual/baselines/desktop-approved.png) | [Revised report and download](../tests/visual/baselines/mobile-approved.png) |
 
 Both journeys verify Mercury blocks confirmation, enter a fictional website, open the statement editor, return to Canvasport, switch to Founder, start a synthetic run, follow three source links, edit the recommendation, check approval is blocked with unapplied edits, apply the change, approve and inspect the downloaded Markdown. Layout assertions check horizontal overflow and selected headings, buttons and price rows. Screenshots cover the main content including evidence below the fold. The browser height expands only during capture. The Streamlit toolbar and sidebar are outside the comparison.
+
+The dashboard tests first claim three slots in temporary storage. Confirming the fourth plan displays its queue position. Cancelling the first lets the fourth reach review. The progress and dashboard images mask the metadata line containing random IDs and changing times. Playwright checks the record count before capture.
 
 Use the locked Chromium version on macOS for reference images. Fonts and rendering can differ on other platforms. The mobile case tests a narrow Chromium viewport. Physical touch devices, Safari, Firefox and real research providers remain outside this suite.
 

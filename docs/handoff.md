@@ -1,5 +1,12 @@
 # Session handoff
 
+## 2026-12-27 · Phase 1.2 concurrent offline requests
+
+- Added a FIFO SQLite queue, a local worker pool with three configurable slots, expiring leases, per-request progress, cancellation and a dashboard. Each review releases its slot. A decision resumes the same LangGraph thread. The worker commits the local graph transition and job outcome together. Keep network calls outside that transaction in future phases.
+- [Notebook 10](../notebooks/10_parallel_research.ipynb) holds three leases and queues a fourth request, releases a slot for review, cancels an active request and verifies isolation across restart. These are synthetic records. No provider throttling, paid calls or live performance claims.
+- All 28 tests passed with the locked visual and notebook groups. Three notebooks ran from fresh kernels. Ruff passed. Checked four new dashboard and progress baselines at desktop and mobile widths. A mobile review click was interrupted by an elapsed-time rerun. Refresh now tracks status and record count changes. Tests also cover lease recovery, migration from the old runs table and rollback after a simulated approval failure.
+- **Phase 2 preference** — Start with a small OpenAI model through OpenRouter. Recommend a specific model after checking availability, price and structured tool support. Ask the owner before paid use and when local credentials or provider setup are needed. Keep keys out of chat, notebooks and Git. Revisit model choice with fixture results.
+
 ## 2026-12-27 · Phase 1.1 offline intake
 
 - Added the shared query and form editor, template reconciliation, field origins, clarification checks, display preferences and revision-bound confirmation. SQLite keeps confirmed scopes with the review or approved sample. Private notes remain in the session.

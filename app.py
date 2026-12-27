@@ -2,6 +2,7 @@
 
 import os
 import re
+from datetime import datetime
 from pathlib import Path
 from typing import get_args
 
@@ -10,6 +11,7 @@ import streamlit as st
 from market_research import Research
 from market_research.intake import OBJECTIVES, Chart, Display, PlanDraft
 from market_research.reports import ACTIONS, RIVALS
+from market_research.worker import Workers
 
 st.set_page_config(page_title="Canvasport · Competitor research", layout="wide")
 st.html("""<style>
@@ -31,6 +33,20 @@ h1 {font-family:Georgia,serif!important;font-weight:normal!important;letter-spac
   .block-container td:nth-child(5)::before {content:"News in the last 90 days"}
 }
 </style>""")
+
+
+DIRECTORY = Path(os.getenv("RESEARCH_DIR", Path(__file__).parent / "storage"))
+SLOTS = int(os.getenv("RESEARCH_SLOTS", "3"))
+
+
+@st.cache_resource(on_release=lambda pool: pool.close())
+def worker_pool(directory, slots):
+    return Workers(directory, slots)
+
+
+def dispatch(key):
+    worker_pool(DIRECTORY, SLOTS).wake.set()
+    open_run(key)
 
 
 def open_run(key):
@@ -223,10 +239,10 @@ def scope(service):
             disabled=pending or bool(spec.questions),
             key=plan.confirmation,
         ):
-            key = service.submit(plan, plan.confirmation)
+            key = service.enqueue(plan, plan.confirmation)
             state.pop("private_notes", None)
             del state.plan
-            open_run(key)
+            dispatch(key)
     with right, st.container(border=True):
         st.subheader("Canvasport sample")
         st.write(
@@ -256,24 +272,109 @@ def review(service, key):
     if changed:
         st.caption("Apply your edits to preview the new version before approval.")
     with st.container(horizontal=True):
-        if st.button("Apply revision", disabled=not changed or not edit.strip()):
-            service.decide(draft, "revise", edit)
-            st.rerun()
+        if st.button(
+            "Apply revision",
+            key=f"revise-{key}-{draft.digest}",
+            disabled=not changed or not edit.strip(),
+        ):
+            service.respond(draft, "revise", edit)
+            dispatch(key)
         if st.button(
             "Approve and save",
             type="primary",
             key=f"approve-{key}-{draft.digest}",
             disabled=changed,
         ):
-            service.decide(draft, "approve")
-            st.rerun()
+            service.respond(draft, "approve")
+            dispatch(key)
         if st.button("Reject draft", key=f"reject-{key}-{draft.digest}"):
-            service.decide(draft, "reject")
-            open_run(None)
+            service.respond(draft, "reject")
+            dispatch(None)
+
+
+STAGES = {
+    "queued": "Queued",
+    "running": "Checking sample records",
+    "review": "Awaiting review",
+    "cancelled": "Cancelled",
+    "failed": "Stopped",
+}
+
+
+def request_card(service, job, position=0):
+    key, status = job["id"], job["status"]
+    spec = service.scope(key)
+    with st.container(border=True):
+        stage = STAGES[status]
+        if status == "queued":
+            stage += f" · #{position}"
+        if status == "running" and job["completed"] == 3:
+            stage = "Updating review"
+        st.badge(stage, color="green" if status == "review" else "gray")
+        if spec:
+            st.text(f"{spec.target} · {spec.geography} · {spec.audience}")
+        expires = datetime.fromtimestamp(job["expires"]).strftime("%d %b %H:%M")
+        st.caption(
+            f"{key[:8]} · {job['completed']}/3 sample records · {job['seconds']:.1f}s active · $0 spent · Expires {expires}"
+        )
+        with st.container(horizontal=True):
+            if status == "review" and st.button("Review brief", key="open-" + key):
+                open_run(key)
+            if status == "failed" and st.button(
+                "Retry", key="retry-" + key, disabled=job["seconds"] >= 600
+            ):
+                service.retry(key)
+                dispatch(key)
+            if status != "cancelled" and st.button(
+                "Cancel request", key="cancel-" + key
+            ):
+                service.cancel(key)
+                open_run("dashboard")
+
+
+def dashboard(service, jobs, saved):
+    st.title("Research dashboard")
+    running = sum(j["status"] == "running" for j in jobs)
+    queued = sum(j["status"] == "queued" for j in jobs)
+    reviews = sum(j["status"] == "review" for j in jobs)
+    st.caption(
+        f"{running} of {SLOTS} active · {queued} queued · {reviews} awaiting review"
+    )
+    if not jobs:
+        st.info("No open requests. Confirm a plan to start a Canvasport sample.")
+    position = 0
+    for job in jobs:
+        if job["status"] == "queued":
+            position += 1
+        request_card(service, job, position)
+    st.subheader("Approved briefs")
+    if not saved:
+        st.caption("Approved samples will appear here.")
+    for item in saved:
+        spec = service.scope(item)
+        if spec:
+            st.text(f"{spec.target} · {spec.geography} · {spec.audience}")
+        if st.button(f"Open sample · {item[:8]}", key="saved-" + item):
+            open_run(item)
+    if st.button("Plan a brief", type="primary"):
+        open_run(None)
+
+
+@st.fragment(run_every=1)
+def watch(snapshot):
+    # Fragment reruns outlive the service connection used by the full page.
+    with Research(DIRECTORY, slots=SLOTS) as desk:
+        if job_snapshot(desk.jobs()) != snapshot:
+            st.rerun()
+
+
+def job_snapshot(jobs):
+    return [(j["id"], j["status"], j["completed"]) for j in jobs]
 
 
 def main(service):
-    pending, saved = service.pending(), service.saved()
+    jobs, saved = service.jobs(), service.saved()
+    pending = [j["id"] for j in jobs if j["status"] == "review"]
     key = st.session_state.get("run")
     with st.sidebar:
         st.header("Research desk")
@@ -281,20 +382,23 @@ def main(service):
             for name in ("plan", "request", "mode", "private_notes"):
                 st.session_state.pop(name, None)
             open_run(None)
+        if st.button("Dashboard", width="stretch"):
+            open_run("dashboard")
         for label, ids in [("Awaiting review", pending), ("Approved briefs", saved)]:
             st.subheader(label)
             if not ids:
                 st.caption("None yet")
             for item in ids:
-                audience = (
-                    service.review(item).audience
-                    if item in pending
-                    else service.download(item).decode().split(" · ")[1]
-                )
+                spec = service.scope(item)
+                audience = spec.audience if spec else "Canvasport"
                 if st.button(f"{audience} · {item[:6]}", key=item, width="stretch"):
                     open_run(item)
+    if key == "dashboard" or any(j["status"] in ("queued", "running") for j in jobs):
+        watch(job_snapshot(jobs))
     st.badge("Offline demonstration · Synthetic data", color="green")
-    if key in saved:
+    if key == "dashboard":
+        dashboard(service, jobs, saved)
+    elif key in saved:
         body = service.download(key)
         st.download_button(
             "Download Markdown",
@@ -306,9 +410,28 @@ def main(service):
         st.markdown(body.decode())
     elif key in pending:
         review(service, key)
+    elif key:
+        st.title("Request progress")
+        for job in jobs:
+            if job["id"] == key:
+                queued = [j["id"] for j in jobs if j["status"] == "queued"]
+                request_card(
+                    service, job, queued.index(key) + 1 if key in queued else 0
+                )
+                break
+        else:
+            st.info("This request has closed or expired.")
+        if st.button("All requests"):
+            open_run("dashboard")
     else:
         scope(service)
 
 
-with Research(os.getenv("RESEARCH_DIR", Path(__file__).parent / "storage")) as service:
-    main(service)
+with Research(DIRECTORY, slots=SLOTS) as service:
+    worker_pool(DIRECTORY, SLOTS)
+    try:
+        main(service)
+    except ValueError as exc:
+        st.warning(str(exc))
+        if st.button("Reload dashboard"):
+            open_run("dashboard")

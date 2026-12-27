@@ -1,6 +1,6 @@
 # Market Research Agent — Competitor Analysis
 
-**Phase 1.1 · Offline intake** — Review a [synthetic three-rival brief](examples/canvasport.md) for Canvasport. Build a plan from a short request or a form. Only the primary audience affects the fixed example. Background requests and live research are planned.
+**Phase 1.2 · Offline request queue** — Review a [synthetic three-rival brief](examples/canvasport.md) for Canvasport. Build a plan from a short request or a form. Only the primary audience affects the fixed example. Background workers process up to three requests at once. Live research is planned.
 
 ## Run locally
 
@@ -15,6 +15,12 @@ Try `Slack in India for founders, exclude Teams, last 30 days` and select **Prop
 
 Use **Edit statement** to change values within the sentence template or **Edit fields** for structured edits. Check field origins and the report display preference. Confirming saves the scope locally and opens the Canvasport sample. Private notes stay in the session. Try changing the recommended next step and applying the revision. Reopen the draft from the sidebar after restarting the app. Approve and download Markdown, or reject to discard the draft. Drafts expire after 24 hours and are purged on the next service access. Approved briefs persist in the ignored local database under `storage/`. The demo supports one local operator.
 
+### Request dashboard
+
+Open **Dashboard** in the sidebar to inspect requests, cancel unfinished work or resume a review. The sample usually finishes before you see a queue. [Notebook 10](notebooks/10_parallel_research.ipynb) holds three slots to demonstrate a fourth request waiting. Set `RESEARCH_SLOTS` to a positive integer before starting Streamlit to change the default of three.
+
+Workers run inside the local Streamlit process. Reopening the app resumes queued work and reclaims abandoned leases after 30 seconds. Reviews release their slots. The 10-minute active time limit excludes time in the queue and review. Cancelling removes the scope and checkpoint. The dashboard retains the cancelled request ID and timing until expiry. The sample makes no paid calls.
+
 ### Notebook and tests
 
 Open [02 · Research intake](notebooks/02_research_intake.ipynb) to compare the two entry paths. Open [07 · Human review](notebooks/07_human_in_the_loop.ipynb) with the project kernel. It simulates decisions on fictional records in a temporary database. To run just the app without Jupyter, omit `--group notebooks` from the setup and app commands.
@@ -27,7 +33,7 @@ uv run --group notebooks ruff check app.py src tests
 
 ### Automated visual testing
 
-[Run the Playwright workflow](docs/visual_testing.md) for desktop and mobile layouts. GitHub Actions compares ten screenshots on pull requests and pushes to main, then checks citations, revision, approval and the downloaded report.
+[Run the Playwright workflow](docs/visual_testing.md) for desktop and mobile layouts. GitHub Actions compares fourteen screenshots on pull requests and pushes to main, then checks citations, revision, approval and the downloaded report.
 
 ## Approved one-line primer
 
