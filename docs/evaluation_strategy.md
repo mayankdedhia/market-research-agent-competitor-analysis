@@ -22,6 +22,20 @@ These are proposed engineering targets for calibration on the first dataset.
 
 Score ambiguous cases separately for correct escalation. Do not reward filling an intentionally missing field. Inspect fabricated extra claims even when all expected facts are present.
 
+## Intake and concurrency checks
+
+Use fixed expected fields for each input. Record explicit-field preservation, correct clarification decisions and the fraction of suggested plans users accept without edits. Treat acceptance as a usability signal. Never penalize a user for refining a suggestion.
+
+| Fixture | Required result |
+| --- | --- |
+| “Slack” | Present a complete editable proposal, distinguish the company from suggestions and make zero research calls before confirmation. |
+| “Mercury competitors” | Show a provisional statement and ask for the company identity. Block dispatch until resolved. |
+| “Slack in India for founders, exclude Teams, last 30 days” | Preserve every constraint through statement and form edits. Flag a conflict instead of silently changing the scope. |
+| Equivalent form and query | Produce equivalent confirmed specifications. Editing invalidates stale confirmation. Double submission creates one job. |
+| Four simultaneous requests | Hold three active, queue the fourth, pause one for review and start the fourth. Resume the paused thread once capacity is available. |
+| Overlapping competitors | Use the same rival in two runs with different regions. Verify zero crossover of prices, citations, approvals, spend or exported artifacts. |
+| Cancel, throttle and restart | Cancel one run without affecting others. Enforce shared rate limits and individual budgets. Recover a lost worker lease without duplicate saves. |
+
 ## Report checks
 
 | Test | Pass condition |

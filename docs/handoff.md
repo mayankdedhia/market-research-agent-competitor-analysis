@@ -4,7 +4,7 @@
 
 **Delivered** — Approved primer, product decisions, proposed architecture, evaluation protocol and phased release plan. This is a planning checkpoint. No application, research dataset, live sample, model run or evaluation score exists yet.
 
-**Planning update** — Added the [evaluation strategy](evaluation_strategy.md) and [UI plan](ui_ux_plan.md). The default is one primary audience per report. Additional sections for other stakeholders are proposed. Test inline citations, source support and exported links from the first offline fixture onward.
+**Planning update** — Added the [evaluation strategy](evaluation_strategy.md) and [UI plan](ui_ux_plan.md). The default is one primary audience per report. Additional stakeholder sections are optional. The approved intake and concurrency plan covers short queries, suggested statements, structured edits, plan confirmation and three active jobs by default. See Phases 1.1 and 1.2 in the [release plan](release.md). Test inline citations, source support and exported links from the first offline fixture onward.
 
 **Next session** — Begin Phase 1 in this directory. Read the README and architecture, inspect Git status, scaffold Python with uv, then write the approval and resume tests before connecting the Streamlit workflow. Use synthetic data and no credentials. Finish with a locally downloadable three-rival fixture brief labeled synthetic.
 
@@ -17,6 +17,7 @@
 | User asked for the primer before framework selection and accepted the proposed wording | Measure a reviewed, exported brief, including human review time | Primer accepted in planning conversation |
 | User asked for stateful research and human control over writes | Authorize temporary checkpoints at start, bind final approval to exact output | Restart and replay tests pending |
 | Five reader groups need different decisions | Reuse evidence across five report views to avoid repeated research | Audience pilot pending |
+| User requested an editable, complete statement from minimal input | Mark suggested fields and clarify only blocking uncertainties before confirmation | Intake and concurrency fixtures planned |
 
 ## Records to maintain at each handoff
 

@@ -8,12 +8,16 @@ My agent helps consultants, executives, analysts, founders and social media agen
 
 Three hours is a baseline hypothesis. Record the user's usual time before each pilot and report the observed median separately.
 
+## Starting research
+
+Enter a company name or describe a decision. The Orchestrator suggests a [complete research statement](docs/ui_ux_plan.md#from-a-short-query-to-a-research-plan). Edit the wording or use the form, check suggested assumptions and confirm before research starts. The dashboard supports three active requests by default, with additional jobs queued. Each request can research three competitors in parallel. Approval to save the final report stays separate.
+
 ## Product decisions
 
 | Field | Decision |
 | --- | --- |
 | Agent goal | Turn a target company, market and audience into a shareable comparison of the three most relevant direct competitors, with evidence for each finding. |
-| Where do people use it? | A single-user Streamlit web app with a scope form, progress view, editable shortlist, comparison preview and Markdown download. |
+| Where do people use it? | A single-user Streamlit web app with a query box, editable plan, request dashboard, editable shortlist, comparison preview and Markdown download. |
 | What steps does it take, in order? | 1. Confirm scope and run permissions → 2. Discover and rank rivals → 3. Resolve ambiguity with the user → 4. Collect evidence per rival → 5. Extract and validate claims → 6. Draft and review → 7. Save and export on approval. |
 | What can it actually do? | Read through Tavily Search, Context Search, Exa Search and a public page reader. A fifth tool saves the approved version and prepares its export. |
 | What does it need to remember? | Keep unsubmitted inputs in the current session and authorized run checkpoints locally for 24 hours. Keep approved briefs locally until the user confirms deletion, and use prior briefs only when selected. |
@@ -24,7 +28,7 @@ Three hours is a baseline hypothesis. Record the user's usual time before each p
 
 ## One comparison, five decisions
 
-Choose a primary audience per brief. It shapes the opening question and implications. The proposed multi-audience option adds stakeholder sections to the same cited comparison. No separate user accounts are planned.
+Choose a primary audience per brief. It shapes the opening question and implications. The optional multi-audience view adds stakeholder sections to the same cited comparison. No separate user accounts are planned.
 
 | Reader | Question the brief answers | Tailored output |
 | --- | --- | --- |

@@ -4,7 +4,42 @@
 
 ## User journey
 
-Enter a company URL, product category, buyer, geography, audience and decision question. Review the public search terms, default 90-day news window, external providers, resource limits and local retention before starting. Optionally select an approved baseline. Inspect why each competitor was selected, follow evidence links, correct a claim or replace a rival, then approve the exact Markdown preview and download it.
+Start with a short query or a structured form. The Orchestrator proposes an [editable research statement](ui_ux_plan.md#from-a-short-query-to-a-research-plan) and identifies suggestions. Confirm the scope, provider access, cost and retention before queuing research. Follow progress across requests, correct matches, inspect cited claims and approve the exact Markdown preview before download.
+
+## Intake and confirmation
+
+```mermaid
+flowchart TD
+  Q[Short query] --> D[Orchestrator drafts statement and fields]
+  F[Structured form] --> D
+  D --> P[Review suggestions and unresolved fields]
+  P -->|Edit or clarify| D
+  P -->|Valid plan| E[Preview queries, time and cost]
+  E -->|Confirm and start| R[Queue immutable RunSpec]
+  E -->|Edit| P
+```
+
+The existing Orchestrator owns intake. Keep a session-only `PlanDraft` with the original query, typed fields, field origins, unresolved questions and revision. Apply edits to the same draft, preserve explicit values and regenerate the statement from the updated fields. If a text edit conflicts with a field, ask which to keep. Block submission while the statement and fields disagree.
+
+Use local defaults and templates for a name-only request. Before using a remote model for intake, disclose the text to be sent and obtain authorization for any charge. Offer local form editing without model access. No discovery, web searches or durable run records before confirmation. Bind confirmation to the displayed revision and cost ceiling. Repeated clicks on one confirmation return the same run.
+
+## Concurrent requests
+
+```mermaid
+flowchart LR
+  UI[Streamlit dashboard] --> Q[SQLite request queue]
+  Q --> A[Run A]
+  Q --> B[Run B]
+  Q --> C[Run C]
+  A --> Pool[Shared provider limits]
+  B --> Pool
+  C --> Pool
+```
+
+- A local Python worker claims confirmed jobs in queue order using short SQLite transactions. Default to three active requests, configurable independently of the three competitor branches within each request. A fourth request waits. Streamlit reads progress across reruns.
+- Give each job a unique run ID and LangGraph thread ID. Isolate checkpoints, source IDs, citations, traces, usage, approvals and artifacts by run. Share provider rate limits across all branches. Reserve costs against each run’s own authorized cap before dispatch.
+- On a human interrupt, checkpoint and release the slot. Requeue the same thread after the matching decision. Scope changes require a fresh preview and confirmation. Discard superseded results. Cancellation stops new calls for that job and ignores late responses.
+- Use expiring worker leases to recover interrupted jobs from checkpoints without duplicate active workers. Reject stale decisions and expired jobs. Count active research time against the run deadline. Include intake, queue and review time in the end-to-end pilot.
 
 ## Proposed agent architecture
 
@@ -71,6 +106,7 @@ Only Discovery and Collector can query search providers. Only Collector can fetc
 | --- | --- | --- |
 | Runtime and dependencies | Python 3.12, uv, committed lockfile | Reproduce the same environment for the app, tests and evaluation runs. |
 | Interface | Streamlit | Keep scope entry, progress, evidence review and download in one local app. |
+| Background execution | Python worker and SQLite queue | Keep research running across Streamlit reruns and limit simultaneous requests. |
 | Agents and tools | LangChain | Give each research role a limited tool set and a common model interface. |
 | Orchestration | LangGraph | Run rival research in parallel, merge results and resume after human decisions. |
 | Language model | Configurable chat model with tool calling and structured output | Compare evidence quality, latency and cost on the same fixtures before choosing a provider. |
@@ -104,7 +140,7 @@ flowchart TD
   B --> C[Discovery ranks candidates]
   C --> D{Three clear matches?}
   D -->|No| E[Interrupt for user selection]
-  E -->|Change scope| C
+  E -->|Change scope| A
   E -->|Confirm| F[Dispatch one branch per rival]
   D -->|Yes| F
   F --> G[Collector searches and reads pages]
@@ -145,7 +181,7 @@ Do not add a fifth agent for formatting, audience selection or citation checks. 
 ## Data flow and memory
 
 ```text
-Scope + consent → RunSpec → Candidate[] → selected domains
+Query or form → PlanDraft → confirmed RunSpec → queue → Candidate[] → selected domains
   → Evidence[] per domain → Profile[] → validated comparison
   → Draft(version, digest) → Decision(run, digest) → ApprovedBrief → Markdown
 ```
@@ -185,6 +221,7 @@ week3/
   app.py                      Streamlit entry
   src/market_research/
     config.py, schemas.py     provider settings and typed contracts
+    intake.py, worker.py      draft reconciliation and queued execution
     graph.py, state.py        routing, parallel branches, reducers and interrupts
     agents/                   orchestrator, discovery, collector, analyst
     tools/                    three adapters, page reader and approved export
@@ -198,4 +235,4 @@ week3/
   storage/                    ignored local databases
 ```
 
-A local process keeps the first demo small. Before shared hosting, add authentication, tenant-specific access checks, managed persistence and background workers. A public source repository does not imply public access to user reports.
+A local process keeps the first demo small. Before shared hosting, add authentication, tenant-specific access checks, managed persistence and a distributed queue. A public source repository does not imply public access to user reports.

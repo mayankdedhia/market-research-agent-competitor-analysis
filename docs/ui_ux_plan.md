@@ -4,7 +4,7 @@
 
 One person operates the local Streamlit app. The **primary audience** is a choice for each brief. It determines the opening question, executive summary and first implications section. The app needs no stakeholder accounts, saved personas or role permissions for this release.
 
-**Proposed extension** — Let the author select additional stakeholder sections. Default to the primary audience alone. For example, a consultant preparing a client presentation could include an executive decision and an agency campaign test in the same document. Show the comparison and bibliography once. Reuse verified facts when changing audiences, regenerate only the affected prose and require approval of the new version.
+**Optional sections** — Let the author select additional stakeholder sections. Default to the primary audience alone. For example, a consultant preparing a client presentation could include an executive decision and an agency campaign test in the same document. Show the comparison and bibliography once. Reuse verified facts when changing audiences, regenerate only the affected prose and require approval of the new version.
 
 | Audience | Section | What the reader can do |
 | --- | --- | --- |
@@ -14,17 +14,57 @@ One person operates the local Streamlit app. The **primary audience** is a choic
 | Founder | Differentiation opportunities | Identify buyer overlap, compare entry prices and select a hypothesis to test. |
 | Social media agency | Messaging and sales experiment | Connect observed positioning to a proposed message, call to action and conversion metric. Label expected effects as hypotheses. |
 
+## From a short query to a research plan
+
+Start with a text box labeled **What would you like to research?** and a **Use a form** alternative. A company name alone is enough to propose a plan. Show the complete statement first so the user can accept useful suggestions without filling in every field.
+
+**User input** — “Slack”
+
+**Suggested research statement**
+
+> Identify Slack’s three closest competitors in workplace messaging for business teams worldwide. Compare pricing, core features and positioning, and summarize verified news from the last 90 days. Prepare a cited brief for an executive deciding which competitive developments to monitor.
+
+**You provided** — Slack.
+
+**Suggested** — Workplace messaging, business teams, worldwide, executive audience, market monitoring, standard comparison fields and 90 days.
+
+**Fixed for this release** — Three competitors and a cited report.
+
+If the user changes the audience to founder and geography to India, update the statement immediately.
+
+> Identify Slack’s three closest competitors in workplace messaging for business teams in India. Compare pricing, core features and positioning, and summarize verified news from the last 90 days. Prepare a cited brief for a founder deciding how to differentiate a new product.
+
+### Plan editor
+
+- Offer **Edit statement** and **Edit fields** on the same draft. Show field origins as Provided, Suggested or Edited. Preserve explicit constraints, including exclusions, across revisions. Allow one-click acceptance of the whole plan.
+- Suggest a title, market, buyer, geography, objective, primary audience, focus and news period. Offer optional website, known rivals, additional stakeholders, instructions and prior baseline. Keep named rivals as candidates to verify. Never invent a company URL or a private business goal.
+- When the target is missing or ambiguous, show the rest of the draft and ask one focused question. For “Mercury competitors”, ask which company or product the user means and offer a website field. Do not silently choose an identity. Flag incompatible instructions before confirmation.
+- Preview the public queries, providers, estimated time and cost, spending cap, storage period and report outline. Keep private notes separate. **Confirm and start** authorizes the displayed plan only. Changes refresh the preview. Saving and exporting the final report requires separate approval.
+
 ## Screen and navigation plan
 
 | View | Main content | Actions and states |
 | --- | --- | --- |
-| Home and history | New research, resumable runs with expiry, approved briefs with dates | Start, resume, download or select a baseline. Explain empty history and expired runs. |
-| Scope | Company URL, product, buyer, geography, question, news window, primary audience and optional sections | Preview report outline, public queries, providers, budget and retention. Require consent to start. |
+| Home and history | New research, active and queued requests, resumable runs with expiry, approved briefs with dates | Start, resume, download or select a baseline. Explain empty history and expired runs. |
+| New research | Short query or form, proposed statement and editable fields | Review suggestions, clarify ambiguities and confirm the plan. |
 | Research progress | Per-rival collection and analysis status, source counts, elapsed time and remaining budget | Show degraded coverage and retry status. Allow cancellation and resume within the checkpoint lifetime. |
 | Shortlist review | Ranked rivals, supporting links, fit scores and alternatives | Pause on uncertainty. Confirm, replace a rival, change scope or cancel. Explain when only a partial brief is possible. |
 | Comparison | Three rival columns with cited pricing, features, positioning and news | Inspect passages, flag conflicts or replace a rival. Show gaps explicitly. |
 | Brief review | Exact export preview, evidence details and revision controls | Request edits, reject or approve and save. Disable approval on broken references. Offer download after successful save. |
 | Evaluation | Separate developer view of fixture results, failed cases, latency and cost | Inspect failed checks and compare versions. Show “No evaluation run yet” before results exist. |
+
+### Dashboard example
+
+| Request | Status | Action |
+| --- | --- | --- |
+| Slack | Collecting evidence for 2 of 3 rivals | Inspect progress |
+| Shopify | Awaiting shortlist review | Review matches |
+| HubSpot | Validating claims | View sources |
+| Nike | Discovering competitors | Cancel |
+| Notion | Queued, next in line | Cancel |
+| Zoom | Completed | Open approved brief |
+
+Three requests are active in this example. Shopify uses no execution slot while waiting. Show the current stage, completed branches, request ID, time and spend for each run. Switching views must never submit a second job or apply a decision to the wrong report.
 
 ### Review wireframe
 

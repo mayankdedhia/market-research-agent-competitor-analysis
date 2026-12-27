@@ -6,9 +6,11 @@ Build one demonstrable workflow at a time. Add fixture tests for each agent duri
 | --- | --- | --- |
 | 0 · Plan | Primer, architecture, evaluation, handoff | Product primer accepted, local links checked and public branch verified |
 | 0.1 · Evaluation design | [Agent metrics and dataset plan](evaluation_strategy.md) | Define reference labels and negative cases before each agent is implemented |
-| 0.2 · Interface design | [Screen plan and citation contract](ui_ux_plan.md) | Review the single-audience default and proposed optional sections before building the report controls |
+| 0.2 · Interface design | [Screen plan and citation contract](ui_ux_plan.md) | Check short-query suggestions, editable scope, dashboard and stakeholder sections |
 | 1 · Offline workflow | uv project, schemas, three fictional rivals, Streamlit form, deterministic graph, SQLite resume and approved Markdown export | Restart during review, reject without a report, edit and approve, resume twice with exactly one saved version |
-| 2 · Discovery | LangChain discovery agent, three provider adapters, ranking and editable shortlist | Replay duplicates, ambiguous targets, ties and outages. Verify each authorized provider separately and compare combined results against human candidate labels |
+| 1.1 · Intake | Session-only statement and form editor with field origins, local defaults and confirmation preview | Test name-only input, ambiguous identity, preserved edits and duplicate submission without live search |
+| 1.2 · Concurrent requests | Background worker, queue, dashboard and per-run checkpoints | Submit four synthetic requests, pause and resume one, cancel another and verify isolation after restart |
+| 2 · Discovery | Model-assisted intake, LangChain discovery agent, three provider adapters, ranking and editable shortlist | Replay duplicates, ambiguous targets, ties and outages. Verify each authorized provider separately and compare combined results against human candidate labels |
 | 3 · Research | Parallel collection, analyst, source validation and targeted retry | Check dates, conflicting prices, missing tiers, hostile page instructions and partial failures. Confirm one slow rival cannot erase other results |
 | 4 · Briefing | Orchestrator synthesis, five audience views, selected baseline comparisons and final review | Run a public company end to end, inspect citations and export a reviewed sample covering three competitors with an as-of date and source manifest |
 | 5 · Evaluation | Offline regression suite, redacted LangSmith experiment and timed user pilot | Publish actual pass counts, failure categories, latency and costs. Record unmet targets openly |
@@ -30,7 +32,7 @@ Place linked citation numbers beside each factual claim, including table cells. 
 
 ## End-to-end acceptance
 
-Recruit ten users, two from each audience, each completing one predefined case. Capture the usual manual completion time first. Start timing when the user begins the scope form and stop when the downloaded file opens. Count review, retries, edits and interruptions. Keep abandoned, failed and partial runs in the denominator.
+Recruit ten users, two from each audience, each completing one predefined case. Capture the usual manual completion time first. Start timing when the user begins typing a query or filling the form and stop when the downloaded file opens. Count queue time, review, retries, edits and interruptions. Keep abandoned, failed and partial runs in the denominator.
 
 A pass requires all of the following.
 
