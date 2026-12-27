@@ -8,6 +8,31 @@ Enter a company URL, product category, buyer, geography, audience and decision q
 
 ## Proposed agent architecture
 
+### Agent workflow
+
+```mermaid
+flowchart TD
+    A[User Research Request] --> B[Orchestrator Agent]
+    B --> C[Competitor Discovery Agent]
+    C --> D{Confident shortlist?}
+    D -->|No| E[Human Review]
+    E --> F
+    D -->|Yes| F[Research Collector Agent]
+    F --> G[Competitor 1]
+    F --> H[Competitor 2]
+    F --> I[Competitor 3]
+    G --> J[Analysis Agent]
+    H --> J
+    I --> J
+    J --> K[Evidence Validation]
+    K --> L[Orchestrator Compiles Brief]
+    L --> M[Human Approval]
+    M -->|Revise| L
+    M -->|Approve| N[Save and Export]
+```
+
+### System components
+
 The orchestrator decides what to research and how to explain the findings. LangGraph controls which tasks can run, what each role can access and when a human must intervene. The diagram shows component dependencies. The [control flow](#control-flow) below shows execution order.
 
 ```mermaid
