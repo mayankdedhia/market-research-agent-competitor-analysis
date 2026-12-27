@@ -12,3 +12,5 @@ storage/
 *.sqlite*
 *.db
 traces/
+
+.ipynb_checkpoints/
