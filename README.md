@@ -1,8 +1,29 @@
 # Market Research Agent — Competitor Analysis
 
-**Phase 0 · Planning** — The primer is approved. Implementation and live evaluation are pending.
+**Phase 1 · Offline demo** — Review a [synthetic three-rival brief](examples/canvasport.md) for Canvasport. The current demo uses fixed fictional records. Free-text intake, background requests, live research and evaluation against real companies are planned.
 
-## One-line primer
+## Run locally
+
+With Python 3.12 and uv, run these commands from the repository root. No API keys are needed.
+
+```sh
+uv sync --locked --group notebooks
+uv run --group notebooks streamlit run app.py --server.address 127.0.0.1
+```
+
+Select a reader and confirm the plan. Try changing the recommended next step and applying the revision. Reopen the draft from the sidebar after restarting the app. Approve and download Markdown, or reject to discard the draft. Drafts expire after 24 hours and are purged on the next service access. Approved briefs persist in the ignored local database under `storage/`. The demo supports one local operator.
+
+### Notebook and tests
+
+Open [07 · Human review](notebooks/07_human_in_the_loop.ipynb) with the project kernel. It simulates decisions on fictional records in a temporary database. To run just the app without Jupyter, omit `--group notebooks` from the setup and app commands.
+
+```sh
+uv run --group notebooks jupyter lab notebooks
+uv run --group notebooks pytest -q
+uv run --group notebooks ruff check app.py src tests
+```
+
+## Approved one-line primer
 
 My agent helps consultants, executives, analysts, founders and social media agencies turn a company and market into a cited three-competitor brief in a web app, replacing an estimated three hours of searching, comparing tabs and writing. It discovers rivals, checks pricing, features, positioning and news, and drafts a role-specific brief using five tools, asks for help when the shortlist is uncertain and requires approval before saving or exporting, and succeeds when users approve and export a shareable brief in under 15 minutes in at least 8 of 10 trials.
 

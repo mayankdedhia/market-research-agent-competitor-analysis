@@ -1,12 +1,22 @@
 # Session handoff
 
-## 2026-12-27 · Phase 0
+## 2026-12-27 · Phase 1 offline workflow
+
+**Delivered** — Shared Python service, Streamlit app, LangGraph review interrupt, SQLite restart, three fictional product sheets in `src/market_research/reports.py`, Markdown sample and [notebook 07](../notebooks/07_human_in_the_loop.ipynb). See [run commands](../README.md#run-locally). No live calls or credentials required.
+
+**Coding journal** — Codex implemented “develop notebooks in phases, then continue implementation.” The roadmap came first (d335bf0), followed by the shared workflow (d0ea495). Streamlit AppTest resolved relative paths from the test directory, so the test now uses the parent app path. Keep notebook decisions isolated from the real local store.
+
+**Checks** — `uv run --group notebooks pytest -q` passed all five tests, including fresh-kernel execution, AppTest, reopen, stale and duplicate approval, rejection and expiry. Ruff passed and the local Streamlit health endpoint returned ok. Browser access was unavailable for visual inspection. The citations point to synthetic records within the report. No live evidence quality or latency claims.
+
+**Next session** — Phase 1.1. Implement the shared short-query and structured intake editor with field origins and ambiguity handling, then notebook 02. Keep the fixture identity clear until live providers are available. Background scheduling follows in 1.2.
+
+## 2026-12-27 · Phase 0 archive
 
 **Delivered** — Approved primer, product decisions, proposed architecture, evaluation protocol and phased release plan. This is a planning checkpoint. No application, research dataset, live sample, model run or evaluation score exists yet.
 
 **Planning update** — Added the [evaluation strategy](evaluation_strategy.md) and [UI plan](ui_ux_plan.md). The default is one primary audience per report. Additional stakeholder sections are optional. The approved intake and concurrency plan covers short queries, suggested statements, structured edits, plan confirmation and three active jobs by default. See Phases 1.1 and 1.2 in the [release plan](release.md). Test inline citations, source support and exported links from the first offline fixture onward.
 
-**Next session** — Begin Phase 1 in this directory. Read the README and architecture, inspect Git status, scaffold Python with uv, then write the approval and resume tests before connecting the Streamlit workflow. Use synthetic data and no credentials. Finish with a locally downloadable three-rival fixture brief labeled synthetic.
+**Original handoff** — Begin Phase 1 in this directory. Read the README and architecture, inspect Git status, scaffold Python with uv, then write the approval and resume tests before connecting the Streamlit workflow. Use synthetic data and no credentials. Finish with a locally downloadable three-rival fixture brief labeled synthetic.
 
 **Open decisions** — Confirm Context.dev is the intended Context API before live integration. Benchmark chat models, confirm authorized spend, and test the proposed resource limits. Measure the three-hour baseline and 8/10 target during the pilot. Automated monitoring and external distribution are outside the first release.
 
