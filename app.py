@@ -9,6 +9,7 @@ from typing import get_args
 import streamlit as st
 
 from market_research import Research
+from market_research.discovery_sample import replay
 from market_research.intake import OBJECTIVES, Chart, Display, PlanDraft
 from market_research.reports import ACTIONS, RIVALS
 from market_research.worker import Workers
@@ -264,11 +265,39 @@ def review(service, key):
     draft = service.review(key)
     st.markdown(draft.markdown)
     st.divider()
+    shortlist = replay()
+    options = {c.fit.domain: c.fit.name for c in shortlist.ranked}
+    st.subheader("Review the shortlist")
+    st.caption(
+        "Choose three of four fictional products for the Canvasport sample. Scores measure fit for US creative teams."
+    )
+    with st.expander("See scores and selection evidence"):
+        for candidate in shortlist.ranked:
+            fit = candidate.fit
+            st.markdown(f"**{fit.name} · {candidate.score}/10**")
+            st.write(
+                f"Product {fit.substitution}/4 · {fit.product_reason}. Buyer {fit.buyer}/3 · {fit.buyer_reason}. Region {fit.geography}/2 · {fit.region_reason}. Independent source {len(candidate.sources) - 1}/1."
+            )
+            st.caption(
+                "Synthetic sources · "
+                + " · ".join(f"`{source}`" for source in candidate.sources)
+            )
+    omitted = next(domain for domain in options if domain not in draft.domains)
+    exclude = st.radio(
+        "Leave out of the brief",
+        list(options),
+        horizontal=True,
+        index=list(options).index(omitted),
+        format_func=options.get,
+        key=f"omit-{key}-{draft.version}",
+    )
+    domains = tuple(domain for domain in options if domain != exclude)
+    st.caption("Selected · " + " · ".join(options[d] for d in domains))
     st.subheader("Review your recommendation")
     edit = st.text_area(
         "Suggested next step", draft.action, key=f"{key}_{draft.version}", max_chars=400
     )
-    changed = edit.strip() != draft.action
+    changed = edit.strip() != draft.action or domains != draft.domains
     if changed:
         st.caption("Apply your edits to preview the new version before approval.")
     with st.container(horizontal=True):
@@ -277,7 +306,7 @@ def review(service, key):
             key=f"revise-{key}-{draft.digest}",
             disabled=not changed or not edit.strip(),
         ):
-            service.respond(draft, "revise", edit)
+            service.respond(draft, "revise", edit, domains=domains)
             dispatch(key)
         if st.button(
             "Approve and save",

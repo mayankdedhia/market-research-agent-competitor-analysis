@@ -4,7 +4,7 @@
 US creative project management software for teams reviewing client work. All companies, prices and events are fictional.
 
 ## Key finding
-The three entry plans span USD 8 to 22 per user per month, billed annually. The lowest-priced option emphasizes guest reviews [1](#source-1), the middle tier emphasizes revisions [2](#source-2), and the highest-priced option emphasizes governance [3](#source-3).
+The three entry plans span USD 8 to 22 per user per month, billed annually. Kiteframe offers kanban boards, guest reviews [1](#source-1). Loopnest offers review queues, version history [2](#source-2). Proofharbor offers audit logs, approval roles [3](#source-3).
 
 ## Comparison
 | Rival | USD / user / month | Core features | Positioning | News in the last 90 days |

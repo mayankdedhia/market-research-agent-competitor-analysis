@@ -1,5 +1,21 @@
 # Session handoff
 
+## 2026-12-27 · Phase 2 · Provider replay and editable shortlist
+
+- Codex continued Phase 2 with [notebook 01](../notebooks/01_search_providers.ipynb), [notebook 03](../notebooks/03_competitor_discovery.ipynb) and Streamlit shortlist review. The fixture now matches the report's US creative teams. Choose Proofharbor under **Leave out of the brief** and apply the revision. Inkpad replaces it, the range changes to USD 8–14 and the revised sources survive restart and export. The target has a separate unknown price observation.
+- Hand-authored fictional records only. The replay adapters use [Tavily](https://docs.tavily.com/documentation/api-reference/endpoint/search), [Exa](https://exa.ai/docs/reference/search) and provisional [Context.dev](https://www.context.dev/search-api) field conventions. Local elapsed time and synthetic relevance cannot establish provider quality. No external dataset, credentials or paid calls.
+- Intake and discovery prompts v1 in assistance.py use simulated model responses in tests only. The app runs deterministic fixture ranking. LangChain can suggest defaults and choose buyer or product focus for one scoped tool call. Identity resolution, independent evidence and fit labels still come from the fixture. A separate graph pause for uncertain matches remains open.
+- The dropdown closed during Playwright scrolling. Replaced it with radio buttons, inspected six changed or new baseline images and reran without updates. `uv run --locked --group visual --group notebooks pytest -q tests/test*.py tests/visual/browser_checks.py` passed 50 tests including five fresh notebook kernels and four browser tests. Zero failures or skips. `.venv/bin/ruff check app.py src tests` passed.
+- Next confirm Context.dev and an explicit spend ceiling before provider setup. Wire authorized providers outside checkpoint transactions, enforce spending and retry limits, and compare individual and combined results against independent human labels. No live or paid use authorized yet.
+
+## 2026-12-27 · Phase 2 started · Offline discovery
+
+- Codex started Phase 2 from 685a4e2 with reference cases in tests/test_discovery.py before implementing discovery.py and discovery_sample.py. [Notebook 03](../notebooks/03_competitor_discovery.ipynb) shows why adding a source creates a tie and requires a choice. The app still runs the Phase 1.2 sample.
+- Canvasport discovery v1 uses original fictional records and example domains for teaching and tests. Fit judgments and independent sources are supplied by the fixture. These checks do not measure human agreement or provider quality. No model, runtime prompt, credentials or paid requests used.
+- First model candidate is openai/gpt-4.1-mini. [OpenRouter pricing](https://openrouter.ai/openai/gpt-4.1-mini) lists $0.40 input and $1.60 output per million tokens. The [endpoint catalog](https://openrouter.ai/api/v1/models/openai/gpt-4.1-mini/endpoints) lists tools and structured outputs. Recheck before authorized benchmarking.
+- `uv run --locked --group visual --group notebooks pytest -q tests/test*.py tests/visual/browser_checks.py` passed 38 tests, including four fresh kernels and both browser journeys. No failures or skips. After strengthening the input-order test, `.venv/bin/pytest -q tests/test_discovery.py` passed all nine and `.venv/bin/ruff check app.py src tests` passed after fixing import order.
+- Next build mocked provider adapters and notebook 01. Confirm Context.dev before live integration. Ask before provider setup or spending. Model-assisted intake, LangChain discovery, graph and UI review, typed observations and human evaluation remain open.
+
 ## 2026-12-27 · Phase 1.2 concurrent offline requests
 
 - Added a FIFO SQLite queue, a local worker pool with three configurable slots, expiring leases, per-request progress, cancellation and a dashboard. Each review releases its slot. A decision resumes the same LangGraph thread. The worker commits the local graph transition and job outcome together. Keep network calls outside that transaction in future phases.

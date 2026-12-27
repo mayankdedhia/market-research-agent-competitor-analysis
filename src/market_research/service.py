@@ -15,6 +15,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 from langsmith import tracing_context
 
+from .discovery_sample import replay
 from .intake import PlanDraft, RunSpec
 from .reports import ACTIONS, RIVALS, Draft, render
 
@@ -49,7 +50,11 @@ def review_node(state: State):
         raise ValueError("Review the latest version.")
     if response["decision"] == "revise":
         draft = render(
-            draft.run_id, draft.audience, draft.version + 1, response["action"]
+            draft.run_id,
+            draft.audience,
+            draft.version + 1,
+            response["action"],
+            response.get("domains", draft.domains),
         )
     return {"draft": draft.model_dump(), "decision": response["decision"]}
 
@@ -330,14 +335,22 @@ class Research:
             raise ValueError("This review is closed or expired.")
         return self._draft(key)
 
-    def respond(self, draft, decision, action=""):
+    def respond(self, draft, decision, action="", *, domains=None):
         key = draft.run_id
         if decision not in ("revise", "approve", "reject"):
             raise ValueError("Invalid decision.")
         if decision == "revise" and (not action.strip() or len(action) > 400):
             raise ValueError("Enter a recommendation of 1 to 400 characters.")
+        if domains is not None and decision != "revise":
+            raise ValueError("Apply shortlist changes before approval.")
+        selected = draft.domains if domains is None else replay().choose(domains)
         response = json.dumps(
-            {"decision": decision, "action": action.strip(), "digest": draft.digest}
+            {
+                "decision": decision,
+                "action": action.strip(),
+                "digest": draft.digest,
+                "domains": selected,
+            }
         )
         with self._write():
             if (

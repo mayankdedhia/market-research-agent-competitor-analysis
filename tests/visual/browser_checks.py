@@ -185,6 +185,11 @@ def test_brief(browser, server, device, width, height):
             link = page.locator(f'a[href="#source-{i}"]').first
             link.click()
             expect(page.locator(f"#source-{i}")).to_be_in_viewport()
+        page.get_by_text("See scores and selection evidence").click()
+        expect(page.get_by_text("Kiteframe · 10/10")).to_be_visible()
+        page.get_by_test_id("stRadio").get_by_text("Proofharbor", exact=True).click()
+        expect(approve).to_be_disabled()
+        capture(page, device + "-shortlist")
         editor = page.get_by_role("textbox", name="Suggested next step")
         note = "Ask five studios about review delays."
         editor.fill(note)
@@ -199,6 +204,7 @@ def test_brief(browser, server, device, width, height):
         with page.expect_download() as event:
             download.click()
         report = event.value.path().read_text()
+        assert "Inkpad" in report and "Proofharbor" not in report
         assert note in report and "Founder · Version 2" in report
         for i in range(1, 4):
             assert f"(#source-{i})" in report and f"### Source {i}" in report

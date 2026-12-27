@@ -1,6 +1,8 @@
 # Market Research Agent — Competitor Analysis
 
-**Phase 1.2 · Offline request queue** — Review a [synthetic three-rival brief](examples/canvasport.md) for Canvasport. Build a plan from a short request or a form. Only the primary audience affects the fixed example. Background workers process up to three requests at once. Live research is planned.
+**Phase 2 in progress · Competitor discovery** — [Notebook 03](notebooks/03_competitor_discovery.ipynb) ranks fictional products, shows evidence for each score and simulates shortlist review. The app uses the same offline ranking for its Canvasport sample. [Notebook 01](notebooks/01_search_providers.ipynb) compares synthetic Tavily, Context.dev and Exa responses.
+
+**Streamlit · Offline request queue** — Review a [synthetic three-rival brief](examples/canvasport.md) for Canvasport. Build a plan from a short request or a form. The primary audience sets the recommendation. You can change the shortlist during review. Background workers process up to three requests at once. Live research is planned.
 
 ## Run locally
 
@@ -13,7 +15,7 @@ uv run --group notebooks streamlit run app.py --server.address 127.0.0.1
 
 Try `Slack in India for founders, exclude Teams, last 30 days` and select **Propose new plan**. The offline parser understands a company name, optional region and reader, and comma-separated exclusions and news periods. Check the preview for other wording. Try `Mercury competitors` to see the clarification step.
 
-Use **Edit statement** to change values within the sentence template or **Edit fields** for structured edits. Check field origins and the report display preference. Confirming saves the scope locally and opens the Canvasport sample. Private notes stay in the session. Try changing the recommended next step and applying the revision. Reopen the draft from the sidebar after restarting the app. Approve and download Markdown, or reject to discard the draft. Drafts expire after 24 hours and are purged on the next service access. Approved briefs persist in the ignored local database under `storage/`. The demo supports one local operator.
+Use **Edit statement** to change values within the sentence template or **Edit fields** for structured edits. Check field origins and the report display preference. Confirming saves the scope locally and opens the Canvasport sample. Private notes stay in the session. Open **See scores and selection evidence**. Under **Leave out of the brief**, select Proofharbor to bring Inkpad into the report. Edit the recommendation if needed, then select **Apply revision**. Check the updated prices and sources before approving. Reopen the draft from the sidebar after restarting the app. Approve and download Markdown, or reject to discard the draft. Drafts expire after 24 hours and are purged on the next service access. Approved briefs persist in the ignored local database under `storage/`. The demo supports one local operator.
 
 ### Request dashboard
 
@@ -33,7 +35,7 @@ uv run --group notebooks ruff check app.py src tests
 
 ### Automated visual testing
 
-[Run the Playwright workflow](docs/visual_testing.md) for desktop and mobile layouts. GitHub Actions compares fourteen screenshots on pull requests and pushes to main, then checks citations, revision, approval and the downloaded report.
+[Run the Playwright workflow](docs/visual_testing.md) for desktop and mobile layouts. GitHub Actions compares sixteen screenshots on pull requests and pushes to main, then checks citations, revision, approval and the downloaded report.
 
 ## Approved one-line primer
 

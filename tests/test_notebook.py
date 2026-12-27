@@ -6,7 +6,9 @@ import pytest
 @pytest.mark.parametrize(
     "filename",
     [
+        "01_search_providers.ipynb",
         "02_research_intake.ipynb",
+        "03_competitor_discovery.ipynb",
         "07_human_in_the_loop.ipynb",
         "10_parallel_research.ipynb",
     ],

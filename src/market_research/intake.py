@@ -193,7 +193,11 @@ class PlanDraft:
         new = RunSpec(**(values | changes))
         edited = self.edited.union(k for k in changes if getattr(new, k) != values[k])
         defaults = suggestions(new.target, new.audience)
-        updates = {k: v for k, v in defaults.items() if k not in edited | self.provided}
+        # Preserve accepted model suggestions through unrelated form edits.
+        refresh = set(defaults) if new.target != self.spec.target else set()
+        if new.audience != self.spec.audience:
+            refresh.add("objective")
+        updates = {k: defaults[k] for k in refresh - edited - self.provided}
         return replace(
             self,
             spec=new.model_copy(update=updates),
