@@ -8,7 +8,7 @@ Numbers give the final reading order. Build each notebook when its underlying ca
 
 | Phase | Notebook | Experiment and completion check |
 | --- | --- | --- |
-| 1 | 07_human_in_the_loop.ipynb | Review a synthetic brief, reopen its checkpoint, revise and explicitly approve a test version. Check rejection and replay. |
+| 1 | [07_human_in_the_loop.ipynb](../notebooks/07_human_in_the_loop.ipynb) | Review a synthetic brief, reopen its checkpoint, revise and explicitly approve a test version. Check rejection and replay. Compare desktop and mobile references or set `run_browser_checks = True` for fresh [Playwright checks](visual_testing.md). |
 | 1.1 | 02_research_intake.ipynb | Compare a short request with a structured form. Inspect field origins and unresolved ambiguity. |
 | 1.2 | 10_parallel_research.ipynb | Submit four jobs for three slots, interrupt one and verify state isolation. Repeat with live latency measurements in Phase 5. |
 | 2 | 01_search_providers.ipynb | Compare Tavily, Context and Exa on identical queries. Measure overlap, relevance, cost and latency. |

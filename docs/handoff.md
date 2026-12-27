@@ -1,5 +1,9 @@
 # Session handoff
 
+## 2026-12-27 · Notebook 07 update
+
+Notebook 07 now inspects the review interrupt and shows the recommendation before and after editing. Its final experiment defaults to reference images. The offline notebook test passed, and a second fresh kernel with `run_browser_checks = True` passed both Playwright cases and displayed two new screenshots. The next implementation step remains Phase 1.1.
+
 ## 2026-12-27 · Visual testing
 
 - Added [Playwright checks and baseline review instructions](visual_testing.md). Run these for UI changes starting with the Phase 1.1 intake editor. GitHub Actions runs on pushes to main and pull requests.
