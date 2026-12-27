@@ -23,6 +23,10 @@ uv run --group notebooks pytest -q
 uv run --group notebooks ruff check app.py src tests
 ```
 
+### Automated visual testing
+
+[Run the Playwright workflow](docs/visual_testing.md) for desktop and mobile layouts. GitHub Actions compares six screenshots on pull requests and pushes to main, then checks citations, revision, approval and the downloaded report.
+
 ## Approved one-line primer
 
 My agent helps consultants, executives, analysts, founders and social media agencies turn a company and market into a cited three-competitor brief in a web app, replacing an estimated three hours of searching, comparing tabs and writing. It discovers rivals, checks pricing, features, positioning and news, and drafts a role-specific brief using five tools, asks for help when the shortlist is uncertain and requires approval before saving or exporting, and succeeds when users approve and export a shareable brief in under 15 minutes in at least 8 of 10 trials.

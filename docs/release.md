@@ -4,6 +4,8 @@ Follow the [notebook roadmap](notebooks.md) alongside each phase. Execute each n
 
 Build one demonstrable workflow at a time. Add fixture tests for each agent during its implementation phase and run the combined suite in Phase 5. At each milestone, run the listed checks, record actual results and blockers in the handoff, review the diff for secrets and client data, then commit and push small coherent changes. Keep offline checks independent of provider keys.
 
+For every UI change, follow the [visual testing workflow](visual_testing.md). Exercise both viewport widths, inspect changed baselines and record results before handoff.
+
 | Phase | Deliverable | Exit check |
 | --- | --- | --- |
 | 0 · Plan | Primer, architecture, evaluation, handoff | Product primer accepted, local links checked and public branch verified |

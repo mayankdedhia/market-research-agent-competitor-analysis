@@ -124,6 +124,8 @@ def capture(page, name):
 )
 def test_brief(browser, server, device, width, height):
     RESULTS.mkdir(exist_ok=True)
+    for old in RESULTS.glob(f"{device}-*.png"):
+        old.unlink()
     page = browser.new_page(
         viewport={"width": width, "height": height},
         reduced_motion="reduce",

@@ -41,6 +41,8 @@ If the user changes the audience to founder and geography to India, update the s
 - When the target is missing or ambiguous, show the rest of the draft and ask one focused question. For “Mercury competitors”, ask which company or product the user means and offer a website field. Do not silently choose an identity. Flag incompatible instructions before confirmation.
 - Preview the public queries, providers, estimated time and cost, spending cap, storage period and report outline. Keep private notes separate. **Confirm and start** authorizes the displayed plan only. Changes refresh the preview. Saving and exporting the final report requires separate approval.
 
+See [automated visual checks](visual_testing.md) for current desktop and mobile references. Extend the browser journey when each planned view ships.
+
 ## Screen and navigation plan
 
 | View | Main content | Actions and states |

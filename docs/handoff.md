@@ -1,5 +1,12 @@
 # Session handoff
 
+## 2026-12-27 · Visual testing
+
+- Added [Playwright checks and baseline review instructions](visual_testing.md). Run these for UI changes starting with the Phase 1.1 intake editor. GitHub Actions runs on pushes to main and pull requests.
+- The first mobile run caught the clipped news column. Below 721 pixels the report now stacks competitor records. The exported Markdown keeps its table.
+- `uv run --locked --group visual --group notebooks pytest -q tests/test*.py tests/visual/browser_checks.py` passed seven tests locally. Ruff passed. A temporary chart color change failed the comparison at 0.471% changed pixels, as intended.
+- The first hosted run was queued at handoff. Check [Actions](https://github.com/mayankdedhia/market-research-agent-competitor-analysis/actions/workflows/visual.yml) for its result. Local coverage is Chromium at two viewport sizes.
+
 ## 2026-12-27 · Phase 1 offline workflow
 
 **Delivered** — Shared Python service, Streamlit app, LangGraph review interrupt, SQLite restart, three fictional product sheets in `src/market_research/reports.py`, Markdown sample and [notebook 07](../notebooks/07_human_in_the_loop.ipynb). See [run commands](../README.md#run-locally). No live calls or credentials required.
