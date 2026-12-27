@@ -136,7 +136,37 @@ def test_brief(browser, server, device, width, height):
         page.goto(server)
         expect(page.get_by_text("Proofharbor", exact=True)).to_be_visible(timeout=20000)
         capture(page, device + "-plan")
-        page.get_by_role("combobox").click()
+        request = page.get_by_role("textbox", name="What would you like to research?")
+        request.fill("Mercury competitors")
+        request.press("Enter")
+        page.get_by_role("button", name="Propose new plan").click()
+        start = page.get_by_role("button", name="Confirm and start")
+        expect(page.get_by_text("Which Mercury", exact=False)).to_be_visible()
+        expect(start).to_be_disabled()
+        page.get_by_text("Use a form · Edit fields", exact=True).click()
+        website = page.get_by_role("textbox", name="Website (optional)")
+        expect(website).to_be_visible()
+        capture(page, device + "-fields")
+        website.fill("https://mercury.example")
+        website.press("Enter")
+        expect(start).to_be_enabled()
+        page.get_by_text("Edit statement", exact=True).click()
+        statement = page.get_by_role(
+            "textbox", name="Keep the sentence structure", exact=False
+        )
+        expect(statement).to_be_visible()
+        capture(page, device + "-statement")
+        request.fill("Canvasport")
+        request.press("Enter")
+        page.get_by_role("button", name="Propose new plan").click()
+        expect(
+            page.get_by_role("heading", name="Canvasport competitor brief")
+        ).to_be_visible()
+        reader = page.get_by_role("combobox")
+        reader.evaluate(
+            "el => el.scrollIntoView({block: 'center', behavior: 'instant'})"
+        )
+        reader.click()
         page.get_by_role("option", name="Founder").click()
         expect(
             page.get_by_text("Test whether small studios", exact=False)

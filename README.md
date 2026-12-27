@@ -1,6 +1,6 @@
 # Market Research Agent — Competitor Analysis
 
-**Phase 1 · Offline demo** — Review a [synthetic three-rival brief](examples/canvasport.md) for Canvasport. The current demo uses fixed fictional records. Free-text intake, background requests, live research and evaluation against real companies are planned.
+**Phase 1.1 · Offline intake** — Review a [synthetic three-rival brief](examples/canvasport.md) for Canvasport. Build a plan from a short request or a form. Only the primary audience affects the fixed example. Background requests and live research are planned.
 
 ## Run locally
 
@@ -11,11 +11,13 @@ uv sync --locked --group notebooks
 uv run --group notebooks streamlit run app.py --server.address 127.0.0.1
 ```
 
-Select a reader and confirm the plan. Try changing the recommended next step and applying the revision. Reopen the draft from the sidebar after restarting the app. Approve and download Markdown, or reject to discard the draft. Drafts expire after 24 hours and are purged on the next service access. Approved briefs persist in the ignored local database under `storage/`. The demo supports one local operator.
+Try `Slack in India for founders, exclude Teams, last 30 days` and select **Propose new plan**. The offline parser understands a company name, optional region and reader, and comma-separated exclusions and news periods. Check the preview for other wording. Try `Mercury competitors` to see the clarification step.
+
+Use **Edit statement** to change values within the sentence template or **Edit fields** for structured edits. Check field origins and the report display preference. Confirming saves the scope locally and opens the Canvasport sample. Private notes stay in the session. Try changing the recommended next step and applying the revision. Reopen the draft from the sidebar after restarting the app. Approve and download Markdown, or reject to discard the draft. Drafts expire after 24 hours and are purged on the next service access. Approved briefs persist in the ignored local database under `storage/`. The demo supports one local operator.
 
 ### Notebook and tests
 
-Open [07 · Human review](notebooks/07_human_in_the_loop.ipynb) with the project kernel. It simulates decisions on fictional records in a temporary database. To run just the app without Jupyter, omit `--group notebooks` from the setup and app commands.
+Open [02 · Research intake](notebooks/02_research_intake.ipynb) to compare the two entry paths. Open [07 · Human review](notebooks/07_human_in_the_loop.ipynb) with the project kernel. It simulates decisions on fictional records in a temporary database. To run just the app without Jupyter, omit `--group notebooks` from the setup and app commands.
 
 ```sh
 uv run --group notebooks jupyter lab notebooks
@@ -25,7 +27,7 @@ uv run --group notebooks ruff check app.py src tests
 
 ### Automated visual testing
 
-[Run the Playwright workflow](docs/visual_testing.md) for desktop and mobile layouts. GitHub Actions compares six screenshots on pull requests and pushes to main, then checks citations, revision, approval and the downloaded report.
+[Run the Playwright workflow](docs/visual_testing.md) for desktop and mobile layouts. GitHub Actions compares ten screenshots on pull requests and pushes to main, then checks citations, revision, approval and the downloaded report.
 
 ## Approved one-line primer
 

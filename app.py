@@ -1,11 +1,14 @@
 """Run with uv run streamlit run app.py."""
 
 import os
+import re
 from pathlib import Path
+from typing import get_args
 
 import streamlit as st
 
 from market_research import Research
+from market_research.intake import OBJECTIVES, Chart, Display, PlanDraft
 from market_research.reports import ACTIONS, RIVALS
 
 st.set_page_config(page_title="Canvasport · Competitor research", layout="wide")
@@ -35,36 +38,210 @@ def open_run(key):
     st.rerun()
 
 
+def update_field(name):
+    state = st.session_state
+    state.plan = state.plan.edit(**{name: state["field_" + name]})
+
+
+def field_input(plan, name, label, widget=st.text_input, **kwargs):
+    key = "field_" + name
+    value = getattr(plan.spec, name)
+    st.session_state[key] = list(value) if isinstance(value, tuple) else value
+    widget(
+        label,
+        key=key,
+        on_change=update_field,
+        args=(name,),
+        help=plan.origin(name),
+        **kwargs,
+    )
+
+
+def edit_fields(plan, saved):
+    with st.container(border=True):
+        left, right = st.columns(2)
+        with left:
+            field_input(plan, "target", "Company or product")
+            field_input(plan, "market", "Market")
+            field_input(plan, "geography", "Geography")
+            field_input(plan, "focus", "Comparison focus")
+            field_input(plan, "title", "Report title")
+        with right:
+            field_input(plan, "website", "Website (optional)")
+            field_input(plan, "buyer", "Buyer")
+            field_input(plan, "objective", "Objective")
+            field_input(plan, "days", "News period in days", st.number_input, step=1)
+            field_input(
+                plan,
+                "stakeholders",
+                "Additional stakeholders",
+                st.multiselect,
+                options=list(ACTIONS),
+            )
+        field_input(plan, "rivals", "Rival candidates to verify (comma-separated)")
+        field_input(plan, "exclusions", "Exclusions (comma-separated)")
+        field_input(plan, "instructions", "Public instructions")
+        field_input(
+            plan,
+            "baseline",
+            "Prior approved brief",
+            st.selectbox,
+            options=["", *saved],
+            format_func=lambda k: k[:8] or "None",
+        )
+        st.text_area("Private notes · session only", key="private_notes")
+
+
+def edit_statement(plan):
+    text = st.text_area(
+        "Keep the sentence structure and edit the details.",
+        plan.spec.statement,
+        height=180,
+        key=f"statement_{plan.session_id}_{plan.revision}",
+    )
+    if text == plan.spec.statement:
+        return False
+    try:
+        changes = plan.statement_changes(text)
+        conflicts = [k for k in changes if plan.origin(k) != "Suggested"]
+        if conflicts:
+            st.warning(
+                "Replace explicit fields or keep the current values? "
+                + ", ".join(conflicts)
+            )
+        if st.button("Use statement changes"):
+            st.session_state.plan = plan.edit(**changes)
+            st.rerun()
+    except ValueError as exc:
+        st.warning(str(exc))
+    if st.button("Keep current fields"):
+        st.session_state.plan = plan.edit()
+        st.rerun()
+    return True
+
+
 def scope(service):
-    st.title("Canvasport competitor research")
-    st.write("Compare three fictional project management tools for US creative teams.")
+    state = st.session_state
+    if "private_notes" in state:
+        # Preserve the session widget value while the form is hidden.
+        state.private_notes = state.private_notes
+    st.title("Plan a competitor brief")
+    if "plan" not in state:
+        state.plan = PlanDraft.propose("Canvasport")
+    plan = state.plan
+    statement_key = f"statement_{plan.session_id}_{plan.revision}"
+    unresolved = state.get(statement_key, plan.spec.statement) != plan.spec.statement
+    query = st.text_input(
+        "What would you like to research?",
+        value=plan.query,
+        key="request",
+        disabled=unresolved,
+        placeholder="Slack in India for founders, exclude Teams, last 30 days",
+    )
+    if query != plan.query:
+        st.caption(
+            "A new request replaces the current plan. Use Edit fields to refine it."
+        )
+        if st.button("Propose new plan"):
+            state.pop("private_notes", None)
+            state.plan = PlanDraft.propose(query)
+            st.rerun()
+        return
+    mode = st.radio(
+        "Plan editor",
+        ["Preview", "Use a form · Edit fields", "Edit statement"],
+        horizontal=True,
+        label_visibility="collapsed",
+        key="mode",
+        disabled=unresolved,
+    )
+    spec = plan.spec
+    # Render the user-supplied title literally, including Markdown image links.
+    st.subheader(re.sub(r"([^\w\s])", r"\\\1", spec.title) or "Research plan")
+    st.text(spec.statement)
+    for origin in ("Provided", "Suggested", "Edited"):
+        names = [
+            k.replace("_", " ")
+            for k, v in spec.model_dump().items()
+            if (v or k in plan.edited) and plan.origin(k) == origin
+        ]
+        if names:
+            st.caption(origin + " · " + ", ".join(names))
+    for question in spec.questions:
+        st.warning(question)
+    pending = False
+    if mode.startswith("Use"):
+        edit_fields(plan, service.saved())
+    elif mode == "Edit statement":
+        pending = edit_statement(plan)
     st.divider()
     left, right = st.columns([1.1, 1], gap="large")
     with left:
-        st.subheader("Research plan")
-        audience = st.selectbox("Who will read this brief?", list(ACTIONS))
-        st.markdown(
-            "Compare entry prices, features and positioning. Review launches from the 90 days ending **27 December 2026**."
+        st.subheader("Confirm the scope")
+        field_input(
+            plan,
+            "audience",
+            "Who will read this brief?",
+            st.selectbox,
+            options=list(OBJECTIVES),
+            disabled=pending,
         )
-        st.caption("Suggested next step")
-        st.write(ACTIONS[audience])
+        field_input(
+            plan,
+            "display",
+            "Report display",
+            st.radio,
+            options=get_args(Display),
+            horizontal=True,
+            disabled=pending,
+        )
+        if spec.display == "Choose charts":
+            field_input(
+                plan,
+                "charts",
+                "Requested charts",
+                st.multiselect,
+                options=get_args(Chart),
+                disabled=pending,
+            )
+        for name in ("website", "rivals", "stakeholders", "instructions", "baseline"):
+            value = getattr(spec, name)
+            if value:
+                st.text(
+                    f"{name.title()} · "
+                    + (", ".join(value) if isinstance(value, tuple) else value)
+                )
         st.caption(
-            "This offline demo uses no APIs or credits. Confirming stores a local draft for up to 24 hours. Approved exports stay on this device."
+            "No public queries or external providers. Estimated time under 1 minute. Cost and spending cap $0. Local review expires in 24 hours. Approved briefs and scopes stay on this device."
         )
-        if st.button("Confirm and start", type="primary"):
-            open_run(service.start(audience, consent=True).run_id)
+        st.caption(
+            "Outline · Key finding, three-rival comparison, recommendation and linked evidence. Saving requires separate approval."
+        )
+        if st.button(
+            "Confirm and start",
+            type="primary",
+            disabled=pending or bool(spec.questions),
+            key=plan.confirmation,
+        ):
+            key = service.submit(plan, plan.confirmation)
+            state.pop("private_notes", None)
+            del state.plan
+            open_run(key)
     with right, st.container(border=True):
-        st.subheader("Entry plan prices")
+        st.subheader("Canvasport sample")
+        st.write(
+            "Only the primary reader changes this fixed US example. Other scope and display choices are recorded for future research."
+        )
         st.caption("Synthetic data · USD per user per month, billed annually")
         for rival in RIVALS:
-            st.html(
-                f'<div class="price"><span>{rival.name}</span><div><i style="display:block;width:{100 * rival.price / max(r.price for r in RIVALS)}%"></i></div><b>${rival.price}</b></div>'
-            )
-        st.divider()
-        st.markdown("**Source preview**")
-        st.write(
-            "Three fictional product sheets and release logs. Each finding links to the matching record in the brief."
-        )
+            if spec.display == "Automatic" or "Price bars" in spec.charts:
+                st.html(
+                    f'<div class="price"><span>{rival.name}</span><div><i style="display:block;width:{100 * rival.price / max(r.price for r in RIVALS)}%"></i></div><b>${rival.price}</b></div>'
+                )
+            else:
+                st.text(f"{rival.name} · ${rival.price}")
+        st.caption("Suggested next step")
+        st.write(ACTIONS[spec.audience])
 
 
 def review(service, key):
@@ -101,6 +278,8 @@ def main(service):
     with st.sidebar:
         st.header("Research desk")
         if st.button("New research", width="stretch"):
+            for name in ("plan", "request", "mode", "private_notes"):
+                st.session_state.pop(name, None)
             open_run(None)
         for label, ids in [("Awaiting review", pending), ("Approved briefs", saved)]:
             st.subheader(label)

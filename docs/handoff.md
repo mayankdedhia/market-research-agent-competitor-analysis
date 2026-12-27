@@ -1,5 +1,12 @@
 # Session handoff
 
+## 2026-12-27 · Phase 1.1 offline intake
+
+- Added the shared query and form editor, template reconciliation, field origins, clarification checks, display preferences and revision-bound confirmation. SQLite keeps confirmed scopes with the review or approved sample. Private notes remain in the session.
+- [Notebook 02](../notebooks/02_research_intake.ipynb) compares the two paths and exercises conflicts and ambiguity. The parser uses local patterns and a known Mercury ambiguity. Only the reader changes the Canvasport fixture. No provider calls or chart dependencies.
+- Ruff passed. The locked combined suite passed all 20 tests, including fresh kernels for 02 and 07 and both Chromium journeys. Reviewed six changed or new intake PNGs. The mobile reader dropdown closed during automatic scrolling, so the test now centers it before clicking. The final run compared all ten baselines without updates.
+- Next is Phase 1.2. Move synchronous submission into the local queue and test four requests, cancellation, restart and isolation. The current submission lock covers a single app process.
+
 ## 2026-12-27 · Visualization planning
 
 Approved [Pandas, Plotly and Kaleido](report_visualizations.md) for the reporting phase. Phase 1.1 remains next. Include display preferences in the draft and confirmed plan. Notebook 11 and the rendering dependencies are scheduled for Phase 4. No chart library was installed in this planning update.

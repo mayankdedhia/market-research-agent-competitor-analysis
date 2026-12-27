@@ -2,6 +2,7 @@
 
 import sqlite3
 from pathlib import Path
+from threading import Lock
 from time import time as now
 from typing import TypedDict
 from uuid import uuid4
@@ -11,7 +12,10 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 from langsmith import tracing_context
 
+from .intake import PlanDraft, RunSpec
 from .reports import ACTIONS, Draft, render
+
+_start_lock = Lock()
 
 
 class State(TypedDict):
@@ -42,6 +46,7 @@ class Research:
         self.db = sqlite3.connect(path / "research.sqlite", check_same_thread=False)
         self.db.executescript("""
         CREATE TABLE IF NOT EXISTS runs(id TEXT PRIMARY KEY, expires REAL);
+        CREATE TABLE IF NOT EXISTS plans(id TEXT PRIMARY KEY, scope TEXT);
         CREATE TABLE IF NOT EXISTS reports(id TEXT PRIMARY KEY, digest TEXT, body BLOB);
         """)
         self.saver = SqliteSaver(self.db)
@@ -63,6 +68,10 @@ class Research:
     def _remove(self, key):
         self.saver.delete_thread(key)
         with self.db:
+            self.db.execute(
+                "DELETE FROM plans WHERE id=? AND id NOT IN (SELECT id FROM reports)",
+                (key,),
+            )
             self.db.execute("DELETE FROM runs WHERE id=?", (key,))
 
     def _expire(self):
@@ -85,13 +94,32 @@ class Research:
     def start(self, audience, *, consent):
         if consent is not True or audience not in ACTIONS:
             raise ValueError("Choose an audience and confirm the plan.")
-        key = uuid4().hex
+        return self._start(uuid4().hex, audience)
+
+    def submit(self, plan: PlanDraft, confirmation: str) -> str:
+        spec = plan.confirm(confirmation)
+        # Streamlit sessions may submit concurrently in the local process.
+        with _start_lock:
+            if self.scope(confirmation) is None:
+                self._start(confirmation, spec.audience, spec)
+        return confirmation
+
+    def scope(self, key):
+        self._expire()
+        row = self.db.execute("SELECT scope FROM plans WHERE id=?", (key,)).fetchone()
+        return RunSpec.model_validate_json(row[0]) if row else None
+
+    def _start(self, key, audience, spec=None):
         draft = render(key, audience, 1, ACTIONS[audience])
         with tracing_context(enabled=False):
             self.graph.invoke(
                 {"draft": draft.model_dump(), "decision": ""}, config(key)
             )
         with self.db:
+            if spec:
+                self.db.execute(
+                    "INSERT INTO plans VALUES (?,?)", (key, spec.model_dump_json())
+                )
             self.db.execute("INSERT INTO runs VALUES (?,?)", (key, now() + 86400))
         return draft
 
