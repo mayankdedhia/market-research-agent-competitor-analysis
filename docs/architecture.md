@@ -6,6 +6,71 @@
 
 Enter a company URL, product category, buyer, geography, audience and decision question. Review the public search terms, default 90-day news window, external providers, resource limits and local retention before starting. Optionally select an approved baseline. Inspect why each competitor was selected, follow evidence links, correct a claim or replace a rival, then approve the exact Markdown preview and download it.
 
+## Proposed agent architecture
+
+The orchestrator decides what to research and how to explain the findings. LangGraph controls which tasks can run, what each role can access and when a human must intervene. The diagram shows component dependencies. The [control flow](#control-flow) below shows execution order.
+
+```mermaid
+flowchart TB
+  UI["Streamlit · scope, review and download"]
+  subgraph Graph["LangGraph"]
+    State["Shared run state · routing, budgets and interrupts"]
+    subgraph Roles["Research roles"]
+      O["Orchestrator"]
+      D["Discovery"]
+      C["Collector"]
+      A["Analyst"]
+    end
+    V["Evidence validation"]
+    W["Approval check and save_and_export"]
+    State <--> Roles
+    State <--> V
+    State -->|Approved version only| W
+  end
+  UI <-->|Inputs, progress and decisions| State
+  Roles --> Model["LangChain chat model"]
+  D --> Search["Tavily · Context.dev · Exa"]
+  C --> Search
+  C --> Reader["Public page reader"]
+  State <--> CP[("SQLite checkpoints · 24 hours")]
+  W --> Reports[("SQLite approved briefs")]
+  Reports -->|Download or selected baseline| UI
+  State -.->|Opt-in redacted traces| LS["LangSmith"]
+```
+
+Only Discovery and Collector can query search providers. Only Collector can fetch pages. The Analyst and Orchestrator work from supplied records. The graph alone can invoke the report writer after review.
+
+## Technology stack
+
+| Layer | Proposed technology | Why it fits |
+| --- | --- | --- |
+| Runtime and dependencies | Python 3.12, uv, committed lockfile | Reproduce the same environment for the app, tests and evaluation runs. |
+| Interface | Streamlit | Keep scope entry, progress, evidence review and download in one local app. |
+| Agents and tools | LangChain | Give each research role a limited tool set and a common model interface. |
+| Orchestration | LangGraph | Run rival research in parallel, merge results and resume after human decisions. |
+| Language model | Configurable chat model with tool calling and structured output | Compare evidence quality, latency and cost on the same fixtures before choosing a provider. |
+| Discovery and news | Tavily, Context.dev and Exa | Compare candidates across providers and retain sources when one provider fails. Confirm the Context provider during integration. |
+| Page reading | HTTPX and Beautiful Soup | Fetch public HTML and extract passages for claim-level citations. |
+| Data contracts | Pydantic | Validate agent inputs, outputs and review decisions before updating state. |
+| Persistence | LangGraph SQLite checkpointer and separate SQLite report table | Resume temporary work while retaining approved briefs independently. |
+| Testing | pytest and mocked HTTP | Replay provider failures, approval decisions and conflicting evidence offline. |
+| Observability and evaluation | LangSmith | Compare versions on approved fixtures and inspect redacted traces with consent. Live tracing defaults to off. |
+| Version control | Git and GitHub | Track code, prompts, documentation and tested milestones together. |
+
+## Agent communication and delegation
+
+Each graph node receives the fields it needs and returns a typed update. LangGraph merges updates into the current run. Agents do not share a conversation transcript or call each other directly.
+
+| Handoff | Data exchanged | Routing decision |
+| --- | --- | --- |
+| Orchestrator → Discovery | `RunSpec` with public scope, query plan and limits | Search within the authorized scope and return ranked `Candidate` records with reasons. |
+| Discovery → graph → Collector | Selected domains and the evidence behind each match | Pause for uncertain matches. Dispatch one Collector task per confirmed domain. |
+| Collector → Analyst | One domain’s `Evidence[]`, including source IDs, passages, dates and gaps | Extract one `Profile` with claims linked to those source IDs. |
+| Analyst → validator → Orchestrator | Profiles, conflicts and missing evidence by domain | Retry only the affected domain once within budget, then assemble the comparison with unresolved gaps visible. |
+| Orchestrator → reviewer → graph | `Draft` and a `Decision` tied to its run and digest | Revise, reject or save the exact approved version. A changed draft needs fresh approval. |
+
+For example, if the pricing page for the second rival times out, the other two branches can finish. The graph stores their results by domain, retries the missing lookup within budget and presents the profiles in shortlist order. A late result for a replaced rival must be discarded before synthesis.
+
 ## Control flow
 
 ```mermaid
@@ -85,8 +150,6 @@ Use [LangGraph persistence](https://docs.langchain.com/oss/python/langgraph/pers
 Start with three concurrent rival branches, 15 search calls, 18 page reads, 12 model calls and a 10-minute research deadline per run. Count retries against shared limits, reserve synthesis capacity and cap model tokens per call. Display estimated usage before consent. No paid calls without explicit budget authorization, no automatic top-ups. Retry timeouts, rate limits and temporary server failures once with bounded backoff. Skip unauthorized providers, surface degraded coverage and stop if none work. Treat retrieved text as untrusted data. Never expose credentials or grant page content control of tools.
 
 ## Proposed implementation layout
-
-Python 3.12, uv and a committed lockfile. Use Pydantic schemas at boundaries, pytest with mocked HTTP and a configurable LangChain chat model supporting tool calls and structured output. Choose the model after a fixture comparison of evidence quality, latency and cost. Use LangSmith for opt-in redacted tracing and evaluation on approved fixtures. Keep live tracing off by default.
 
 ```text
 week3/
