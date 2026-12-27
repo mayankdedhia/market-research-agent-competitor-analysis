@@ -4,7 +4,7 @@
 
 ## User journey
 
-Start with a short query or a structured form. The Orchestrator proposes an [editable research statement](ui_ux_plan.md#from-a-short-query-to-a-research-plan) and identifies suggestions. Confirm the scope, provider access, cost and retention before queuing research. Follow progress across requests, correct matches, inspect cited claims and approve the exact Markdown preview before download.
+Start with a short query or a structured form. The Orchestrator proposes an [editable research statement](ui_ux_plan.md#from-a-short-query-to-a-research-plan) and identifies suggestions. Confirm the scope, provider access, cost and retention before queuing research. Follow progress across requests, correct matches, inspect cited claims and approve the selected export previews before download.
 
 ## Intake and confirmation
 
@@ -112,6 +112,7 @@ Only Discovery and Collector can query search providers. Only Collector can fetc
 | Language model | Configurable chat model with tool calling and structured output | Compare evidence quality, latency and cost on the same fixtures before choosing a provider. |
 | Discovery and news | Tavily, Context.dev and Exa | Compare candidates across providers and retain sources when one provider fails. Confirm the Context provider during integration. |
 | Page reading | HTTPX and Beautiful Soup | Fetch public HTML and extract passages for claim-level citations. |
+| Report visualizations | Pandas, Plotly and Kaleido | Prepare comparable observations, render interactive figures and export static images from the same data. See the [visualization strategy](report_visualizations.md). |
 | Data contracts | Pydantic | Validate agent inputs, outputs and review decisions before updating state. |
 | Persistence | LangGraph SQLite checkpointer and separate SQLite report table | Resume temporary work while retaining approved briefs independently. |
 | Testing | pytest and mocked HTTP | Replay provider failures, approval decisions and conflicting evidence offline. |
@@ -183,7 +184,7 @@ Do not add a fifth agent for formatting, audience selection or citation checks. 
 ```text
 Query or form → PlanDraft → confirmed RunSpec → queue → Candidate[] → selected domains
   → Evidence[] per domain → Profile[] → validated comparison
-  → Draft(version, digest) → Decision(run, digest) → ApprovedBrief → Markdown
+  → Draft(version, digest) → Decision(run, digest) → ApprovedBrief → selected Markdown or HTML artifacts
 ```
 
 | Record | Essential fields | Lifetime and location |
@@ -192,7 +193,7 @@ Query or form → PlanDraft → confirmed RunSpec → queue → Candidate[] → 
 | RunSpec / graph state | Random thread ID, scope, provider permissions, baseline ID, limits, usage, branch status, errors, revision and decision | Local SQLite checkpointer after consent, expires 24 hours after start |
 | Evidence | Source ID, domain, URL, title, provider, short excerpt, published and fetched timestamps | Same checkpoint lifetime, raw HTML discarded after parsing |
 | Profile | Name, selection rationale, pricing, features, positioning, dated news, gaps and conflicts, each claim with source IDs | Per-domain keyed state merged in stable rank order |
-| ApprovedBrief | Run ID, version digest, scope, reviewed Markdown, linked evidence and approval timestamp | Separate local SQLite table until confirmed deletion, unique by run and digest |
+| ApprovedBrief | Run ID, version digest, scope, reviewed files, artifact digests, linked evidence and approval timestamp | Separate local SQLite table until confirmed deletion, unique by run and digest |
 
 Check expiry on startup, before resume and during periodic cleanup while running. Refuse expired resumes immediately and purge on next cleanup if offline. No global conversation memory. Only a selected prior report enters a new run. Keep private notes local and send only reviewed public scope and necessary public passages to configured services.
 
@@ -228,7 +229,9 @@ week3/
     agents/                   orchestrator, discovery, collector, analyst
     tools/                    three adapters, page reader and approved export
     prompts/                  versioned role instructions
-    evidence.py, reports.py   validation and Markdown rendering
+    evidence.py               claim validation and source resolution
+    visualizations/           price, feature, timeline and audience charts, themes and validation
+    reports/                  Phase 4 migration of reports.py to Markdown and HTML renderers
     storage.py                checkpoints, expiry and approved reports
     ui/                       scope, progress, review and download views
   notebooks/                  phased experiments against the shared service

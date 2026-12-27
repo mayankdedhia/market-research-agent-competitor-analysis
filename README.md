@@ -42,7 +42,7 @@ Enter a company name or describe a decision. The Orchestrator suggests a [comple
 | Field | Decision |
 | --- | --- |
 | Agent goal | Turn a target company, market and audience into a shareable comparison of the three most relevant direct competitors, with evidence for each finding. |
-| Where do people use it? | A single-user Streamlit web app with a query box, editable plan, request dashboard, editable shortlist, comparison preview and Markdown download. |
+| Where do people use it? | A single-user Streamlit web app with a query box, editable plan, request dashboard, editable shortlist, comparison preview and Markdown or HTML download. |
 | What steps does it take, in order? | 1. Confirm scope and run permissions → 2. Discover and rank rivals → 3. Resolve ambiguity with the user → 4. Collect evidence per rival → 5. Extract and validate claims → 6. Draft and review → 7. Save and export on approval. |
 | What can it actually do? | Read through Tavily Search, Context Search, Exa Search and a public page reader. A fifth tool saves the approved version and prepares its export. |
 | What does it need to remember? | Keep unsubmitted inputs in the current session and authorized run checkpoints locally for 24 hours. Keep approved briefs locally until the user confirms deletion, and use prior briefs only when selected. |
@@ -67,6 +67,7 @@ Monitoring starts with manual reruns. A changed page alone cannot establish when
 
 ## Project guide
 
+- [Report visualizations and export formats](docs/report_visualizations.md)
 - [Phased notebook roadmap](docs/notebooks.md)
 
 - [Architecture, decisions and data flow](docs/architecture.md)

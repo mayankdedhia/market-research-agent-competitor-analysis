@@ -48,6 +48,13 @@ Use fixed expected fields for each input. Record explicit-field preservation, co
 
 For a negative citation test, attach a valid pricing link to a claim about a security feature. The URL check should pass and the evidence review should fail. This separates working links from factual support.
 
+## Visualization checks
+
+- Compare every plotted mark to its underlying row and cited evidence. Fail fabricated values, unsupported scores and missing units. Verify annual-to-monthly calculations and preserve the billing commitment.
+- Test mixed units, unknown prices, conflicting evidence, missing target data and undated news. Verify a labeled fallback when the requested chart lacks comparable records.
+- Open standalone HTML offline and resolve every relative image in the extracted Markdown bundle. Match exported values, citations and file digests to the approved preview.
+- Extend [Playwright coverage](visual_testing.md) to chart labels, legends, mobile clipping, keyboard access to tables and static image fallbacks. Check the data independently of pixel comparisons.
+
 ## Running and reporting
 
 Use pytest and mocked providers for deterministic checks on each change. Run opt-in LangSmith experiments on sanitized fixtures when changing prompts, models or routing. Compare human labels with model judgments on relevance, support and usefulness before relying on automated grading. Record disagreements for review.

@@ -34,6 +34,10 @@ If the user changes the audience to founder and geography to India, update the s
 
 > Identify Slack’s three closest competitors in workplace messaging for business teams in India. Compare pricing, core features and positioning, and summarize verified news from the last 90 days. Prepare a cited brief for a founder deciding how to differentiate a new product.
 
+### Report display preferences
+
+Default to **Automatic**. Offer **Choose charts** and **Tables only** in the plan editor. Preview supported views and explain skipped charts at review. Keep source links and a data table available on small screens. Let the user preview the [selected report formats](report_visualizations.md) before approving them.
+
 ### Plan editor
 
 - Offer **Edit statement** and **Edit fields** on the same draft. Show field origins as Provided, Suggested or Edited. Preserve explicit constraints, including exclusions, across revisions. Allow one-click acceptance of the whole plan.
@@ -93,7 +97,7 @@ Use a wide comparison table and a collapsible evidence panel. Stack competitor c
 2. End with a numbered bibliography containing publisher, page title, direct URL, publication or update date when known, and retrieval date. Mark missing dates explicitly. Search providers are discovery tools. Cite the underlying publication.
 3. Prefer official pages for prices and features. Keep plan, currency, region, billing interval and unit together. Cite both sides of a contradiction and identify the unresolved difference. Do not count undated material as recent news.
 4. Label recommendations and hypotheses separately from observations. Cite their factual premises. For missing evidence, state the search limitation without claiming that a feature or event does not exist.
-5. Preserve source IDs behind display numbers. Check links against the evidence records after every edit. Render the approved Markdown once so the downloaded version retains the reviewed numbers, links and bibliography.
+5. Preserve source IDs behind display numbers. Check links against the evidence records after every edit. Render each selected artifact once so the download retains the reviewed numbers, links, charts and bibliography.
 
 **Synthetic formatting example** — A fictional pricing claim would read “Acme Starter costs USD 12 per seat per month, billed annually in the US [1].” The illustrative Markdown below uses a reserved example domain.
 

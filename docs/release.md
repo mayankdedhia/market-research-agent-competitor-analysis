@@ -20,9 +20,21 @@ For every UI change, follow the [visual testing workflow](visual_testing.md). Ex
 | 5 · Evaluation | Offline regression suite, redacted LangSmith experiment and timed user pilot | Publish actual pass counts, failure categories, latency and costs. Record unmet targets openly |
 | 6 · Delivery | Setup guide, dataset notes, prompt and iteration history, observations and Loom outline | Reproduce from a clean checkout, verify example links and rehearse the demo. Project owner records Loom |
 
+## Visualization milestones
+
+Follow the [report visualization strategy](report_visualizations.md) across phases.
+
+| Phase | Completion check |
+| --- | --- |
+| 1.1 | Preserve automatic, selected or table-only preferences in the confirmed scope. |
+| 2 | Define typed observations and distinguish the target from the three ranked rivals. |
+| 3 | Trace normalized values to public evidence and reject incompatible comparisons. |
+| 4 | Run notebook 11 and review Plotly views in Streamlit and standalone HTML, plus Markdown with Kaleido images. |
+| 5 | Check source support, calculation accuracy, missing data, accessible fallbacks and desktop/mobile visual regressions. |
+
 ## What the user receives
 
-The opening paragraph answers the selected decision question. The comparison follows this format. The cells below are instructions for the renderer, not research findings.
+The opening paragraph answers the selected decision question. Include a target column when comparable evidence is available. The three-rival comparison follows this format. The cells below are instructions for the renderer, not research findings.
 
 | Comparison | Rival 1 | Rival 2 | Rival 3 |
 | --- | --- | --- | --- |
