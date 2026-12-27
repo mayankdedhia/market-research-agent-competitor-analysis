@@ -15,6 +15,18 @@ h1 {font-family:Georgia,serif!important;font-weight:normal!important;letter-spac
 .price {display:grid;grid-template-columns:7rem 1fr 2rem;align-items:center;gap:.7rem;margin:1.35rem 0}
 .price i {background:#14776b;height:12px;border-radius:0 3px 3px 0}
 .price div {background:#dceae6}
+@media (max-width: 720px) {
+  .block-container table, .block-container tbody {display:block;width:100%}
+  .block-container thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .block-container tbody tr {display:block;margin-bottom:1rem;border:1px solid #c4d7d3}
+  .block-container table tbody td {display:block;text-align:left!important;border:none;padding:.45rem .75rem}
+  .block-container td:first-child {background:#edf3f1;font-weight:700}
+  .block-container td::before {display:block;font-size:.85rem;color:#35625f;font-weight:600}
+  .block-container td:nth-child(2)::before {content:"USD per user per month"}
+  .block-container td:nth-child(3)::before {content:"Core features"}
+  .block-container td:nth-child(4)::before {content:"Positioning"}
+  .block-container td:nth-child(5)::before {content:"News in the last 90 days"}
+}
 </style>""")
 
 

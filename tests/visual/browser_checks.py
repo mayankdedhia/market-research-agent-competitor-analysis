@@ -1,0 +1,171 @@
+"""Opt-in Playwright suite. See docs/visual_testing.md."""
+
+import os
+import socket
+import subprocess
+import sys
+import time
+from pathlib import Path
+from urllib.error import URLError
+from urllib.request import urlopen
+
+import pytest
+from PIL import Image, ImageChops
+from playwright.sync_api import expect, sync_playwright
+
+ROOT = Path(__file__).resolve().parents[2]
+BASELINES = Path(__file__).parent / "baselines"
+RESULTS = ROOT / "visual-results"
+
+
+@pytest.fixture(scope="module")
+def browser():
+    with sync_playwright() as pw:
+        engine = pw.chromium.launch()
+        yield engine
+        engine.close()
+
+
+@pytest.fixture
+def server(tmp_path):
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    url = f"http://127.0.0.1:{port}"
+    app = subprocess.Popen(
+        [
+            sys.executable,
+            "-m",
+            "streamlit",
+            "run",
+            "app.py",
+            "--server.headless=true",
+            "--server.address=127.0.0.1",
+            f"--server.port={port}",
+            "--server.fileWatcherType=none",
+        ],
+        cwd=ROOT,
+        env={**os.environ, "RESEARCH_DIR": str(tmp_path)},
+    )
+    try:
+        deadline = time.monotonic() + 30
+        while time.monotonic() < deadline:
+            if app.poll() is not None:
+                pytest.fail("Streamlit exited during startup")
+            try:
+                with urlopen(url + "/_stcore/health", timeout=1) as response:
+                    if response.read() == b"ok":
+                        break
+            except (URLError, TimeoutError):
+                time.sleep(0.1)
+        else:
+            pytest.fail("Streamlit startup timed out")
+        yield url
+    finally:
+        app.terminate()
+        app.wait(timeout=10)
+
+
+def compare(actual, baseline):
+    assert baseline.exists(), f"Missing baseline {baseline}"
+    with Image.open(actual) as a, Image.open(baseline) as b:
+        assert a.size == b.size, (
+            f"{actual.name} changed dimensions from {b.size} to {a.size}"
+        )
+        diff = ImageChops.difference(a.convert("RGB"), b.convert("RGB"))
+    red, green, blue = diff.split()
+    mask = ImageChops.lighter(red, ImageChops.lighter(green, blue)).point(
+        lambda v: 255 if v > 24 else 0
+    )
+    fraction = mask.histogram()[255] / (mask.width * mask.height)
+    if fraction > 0.001:
+        mask.save(actual.with_suffix(".diff.png"))
+        pytest.fail(f"{actual.name}: {fraction:.3%} changed pixels exceeds 0.1%")
+
+
+def capture(page, name):
+    main = page.get_by_test_id("stMainBlockContainer")
+    page.mouse.move(1, 1)
+    page.evaluate("document.fonts.ready")
+    page.get_by_test_id("stMain").evaluate("el => el.scrollTop = 0")
+    expect(page.get_by_test_id("stException")).to_have_count(0)
+    assert main.evaluate("el => el.scrollWidth <= el.clientWidth + 1"), (
+        "Page overflows horizontally"
+    )
+    for selector in [".price", "button", "h1", "h2", "h3"]:
+        assert main.locator(selector).evaluate_all(
+            "els => els.every(el => el.scrollWidth <= el.clientWidth + 1)"
+        ), f"Clipped {selector}"
+    actual = RESULTS / f"{name}.png"
+    baseline = BASELINES / actual.name
+    # Streamlit scrolls inside a fixed-height shell. Expand only for the PNG
+    # so the evidence and controls below the fold are captured too.
+    viewport = page.viewport_size
+    page.set_viewport_size(
+        {**viewport, "height": int(main.bounding_box()["height"]) + 80}
+    )
+    try:
+        main.screenshot(
+            path=actual,
+            animations="disabled",
+            caret="hide",
+            style='[data-testid="stHeader"] {visibility: hidden !important}',
+        )
+    finally:
+        page.set_viewport_size(viewport)
+    if os.getenv("UPDATE_VISUALS") == "1" and not os.getenv("CI"):
+        baseline.write_bytes(actual.read_bytes())
+    else:
+        compare(actual, baseline)
+
+
+@pytest.mark.parametrize(
+    "device,width,height", [("desktop", 1440, 960), ("mobile", 390, 844)]
+)
+def test_brief(browser, server, device, width, height):
+    RESULTS.mkdir(exist_ok=True)
+    page = browser.new_page(
+        viewport={"width": width, "height": height},
+        reduced_motion="reduce",
+        locale="en-US",
+    )
+    page.set_default_timeout(12000)
+    try:
+        page.goto(server)
+        expect(page.get_by_text("Proofharbor", exact=True)).to_be_visible(timeout=20000)
+        capture(page, device + "-plan")
+        page.get_by_role("combobox").click()
+        page.get_by_role("option", name="Founder").click()
+        expect(
+            page.get_by_text("Test whether small studios", exact=False)
+        ).to_be_visible()
+        page.get_by_role("button", name="Confirm and start").click()
+        approve = page.get_by_role("button", name="Approve and save")
+        expect(approve).to_be_enabled()
+        capture(page, device + "-review")
+        for i in range(1, 4):
+            link = page.locator(f'a[href="#source-{i}"]').first
+            link.click()
+            expect(page.locator(f"#source-{i}")).to_be_in_viewport()
+        editor = page.get_by_role("textbox", name="Suggested next step")
+        note = "Ask five studios about review delays."
+        editor.fill(note)
+        editor.press("Tab")
+        expect(approve).to_be_disabled()
+        page.get_by_role("button", name="Apply revision").click()
+        expect(page.get_by_text(note, exact=True).first).to_be_visible()
+        approve.click()
+        download = page.get_by_text("Download Markdown", exact=True)
+        expect(download).to_be_visible()
+        capture(page, device + "-approved")
+        with page.expect_download() as event:
+            download.click()
+        report = event.value.path().read_text()
+        assert note in report and "Founder · Version 2" in report
+        for i in range(1, 4):
+            assert f"(#source-{i})" in report and f"### Source {i}" in report
+    except BaseException:
+        page.screenshot(path=RESULTS / f"{device}-failure.png")
+        raise
+    finally:
+        page.context.close()
