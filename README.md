@@ -24,7 +24,7 @@ Three hours is a baseline hypothesis. Record the user's usual time before each p
 
 ## One comparison, five decisions
 
-All readers get the same evidence table. The audience selection changes the opening question and closing implications.
+Choose a primary audience per brief. It shapes the opening question and implications. The proposed multi-audience option adds stakeholder sections to the same cited comparison. No separate user accounts are planned.
 
 | Reader | Question the brief answers | Tailored output |
 | --- | --- | --- |
@@ -39,5 +39,7 @@ Monitoring starts with manual reruns. A changed page alone cannot establish when
 ## Project guide
 
 - [Architecture, decisions and data flow](docs/architecture.md)
+- [Evaluation strategy and agent metrics](docs/evaluation_strategy.md)
+- [Screens, stakeholder sections and report citations](docs/ui_ux_plan.md)
 - [Release phases, evaluation and demo](docs/release.md)
 - [Session handoff and development log](docs/handoff.md)

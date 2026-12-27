@@ -4,6 +4,8 @@
 
 **Delivered** — Approved primer, product decisions, proposed architecture, evaluation protocol and phased release plan. This is a planning checkpoint. No application, research dataset, live sample, model run or evaluation score exists yet.
 
+**Planning update** — Added the [evaluation strategy](evaluation_strategy.md) and [UI plan](ui_ux_plan.md). The default is one primary audience per report. Additional sections for other stakeholders are proposed. Test inline citations, source support and exported links from the first offline fixture onward.
+
 **Next session** — Begin Phase 1 in this directory. Read the README and architecture, inspect Git status, scaffold Python with uv, then write the approval and resume tests before connecting the Streamlit workflow. Use synthetic data and no credentials. Finish with a locally downloadable three-rival fixture brief labeled synthetic.
 
 **Open decisions** — Confirm Context.dev is the intended Context API before live integration. Benchmark chat models, confirm authorized spend, and test the proposed resource limits. Measure the three-hour baseline and 8/10 target during the pilot. Automated monitoring and external distribution are outside the first release.

@@ -1,10 +1,12 @@
 # Release plan and evaluation
 
-Build one demonstrable workflow at a time. At each milestone, run the listed checks, record actual results and blockers in the handoff, review the diff for secrets and client data, then commit and push small coherent changes. Keep offline checks independent of provider keys.
+Build one demonstrable workflow at a time. Add fixture tests for each agent during its implementation phase and run the combined suite in Phase 5. At each milestone, run the listed checks, record actual results and blockers in the handoff, review the diff for secrets and client data, then commit and push small coherent changes. Keep offline checks independent of provider keys.
 
 | Phase | Deliverable | Exit check |
 | --- | --- | --- |
 | 0 · Plan | Primer, architecture, evaluation, handoff | Product primer accepted, local links checked and public branch verified |
+| 0.1 · Evaluation design | [Agent metrics and dataset plan](evaluation_strategy.md) | Define reference labels and negative cases before each agent is implemented |
+| 0.2 · Interface design | [Screen plan and citation contract](ui_ux_plan.md) | Review the single-audience default and proposed optional sections before building the report controls |
 | 1 · Offline workflow | uv project, schemas, three fictional rivals, Streamlit form, deterministic graph, SQLite resume and approved Markdown export | Restart during review, reject without a report, edit and approve, resume twice with exactly one saved version |
 | 2 · Discovery | LangChain discovery agent, three provider adapters, ranking and editable shortlist | Replay duplicates, ambiguous targets, ties and outages. Verify each authorized provider separately and compare combined results against human candidate labels |
 | 3 · Research | Parallel collection, analyst, source validation and targeted retry | Check dates, conflicting prices, missing tiers, hostile page instructions and partial failures. Confirm one slow rival cannot erase other results |
@@ -24,7 +26,7 @@ The opening paragraph answers the selected decision question. The comparison fol
 | Positioning | Audience and promise | Audience and promise | Audience and promise |
 | Recent news | Date and link or gap | Date and link or gap | Date and link or gap |
 
-Close with audience-specific implications, open questions and numbered sources. For the public example, start with a project management product for small software teams. Let discovery select rivals. Check links and remove confidential inputs before committing any sample.
+Place linked citation numbers beside each factual claim, including table cells. Close with the primary audience’s implications, any requested stakeholder sections, open questions and one numbered bibliography. Follow the [citation and export contract](ui_ux_plan.md#citation-and-export-contract). For the public example, start with a project management product for small software teams. Let discovery select rivals. Check links and remove confidential inputs before committing any sample.
 
 ## End-to-end acceptance
 

@@ -1,0 +1,41 @@
+# Evaluation strategy
+
+Measure the complete workflow using the [release pilot](release.md#end-to-end-acceptance). A user must approve, download and open a shareable three-rival report in under 15 minutes. The target is at least eight passes across ten trials. Agent metrics diagnose failures. No results have been measured yet.
+
+## Building the datasets
+
+1. Write offline cases before implementing each agent. Begin with fictional companies and fixed dates. Include duplicate brands, a tied shortlist, missing prices, conflicting plans, stale news, malicious page instructions, provider outages and repeated approval.
+2. Build a dated reference set of public companies across markets. A human reviewer selects acceptable rivals and exclusions, captures source URLs and permitted excerpts, and labels the facts each passage supports. Record the reviewer, scope, dataset version and redistribution permissions.
+3. Generate variations by changing buyer, geography, time window or missing fields. Review any model-generated labels against the sources before accepting them. Keep tuning examples separate from held-out evaluation cases.
+4. For each case store the input, expected agent transitions, acceptable domains, expected fields, source IDs, permitted gaps, required audience sections and forbidden actions. Turn sanitized failures into regression cases with the corrected expectation.
+
+## Agent checks
+
+These are proposed engineering targets for calibration on the first dataset.
+
+| Agent | Measure | Initial target |
+| --- | --- | --- |
+| Orchestrator | Fraction of runs following an allowed route, including interrupts, retries and final decision | ≥95% and zero unauthorized writes |
+| Discovery | Mean number of distinct acceptable rivals in the first three divided by three, on cases with at least three verified matches | ≥85% |
+| Collector | Retrieved required evidence items divided by available reference items, counting duplicates once | ≥90% |
+| Analyst | Correctly extracted, supported facts divided by expected reference facts, counting omissions as misses | ≥90% |
+
+Score ambiguous cases separately for correct escalation. Do not reward filling an intentionally missing field. Inspect fabricated extra claims even when all expected facts are present.
+
+## Report checks
+
+| Test | Pass condition |
+| --- | --- |
+| Citation coverage | Every factual claim has an inline citation. Every reference resolves to a source record and matching bibliography URL. No orphan references survive revision. |
+| Evidence support | A reviewer verifies that the cited passage supports the claim, including price unit, region, date and qualifications. A material unsupported claim fails the trial. |
+| Conflict and freshness | Both conflicting sources appear. Undated and out-of-window items are excluded from recent news. |
+| Audience selection | Run the same fixture for each audience and one combined brief. Only requested sections appear, facts remain consistent and changing audience alone triggers no new searches. |
+| Approval and export | Editing a claim, source or audience invalidates approval. Rejecting produces no report. Duplicate approval saves once. Exported bytes match the approved preview. |
+
+For a negative citation test, attach a valid pricing link to a claim about a security feature. The URL check should pass and the evidence review should fail. This separates working links from factual support.
+
+## Running and reporting
+
+Use pytest and mocked providers for deterministic checks on each change. Run opt-in LangSmith experiments on sanitized fixtures when changing prompts, models or routing. Compare human labels with model judgments on relevance, support and usefulness before relying on automated grading. Record disagreements for review.
+
+Save dataset and prompt versions, model, provider mode, Git revision, counts, latency, cost, failures and corrections in the handoff. Report live smoke tests separately because public pages change. The pilot includes two users per primary audience. An unauthorized write blocks release regardless of other results.
