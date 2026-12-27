@@ -1,0 +1,31 @@
+# Session handoff
+
+## 2026-12-27 · Phase 0
+
+**Delivered** — Approved primer, product decisions, proposed architecture, evaluation protocol and phased release plan. This is a planning checkpoint. No application, research dataset, live sample, model run or evaluation score exists yet.
+
+**Next session** — Begin Phase 1 in this directory. Read the README and architecture, inspect Git status, scaffold Python with uv, then write the approval and resume tests before connecting the Streamlit workflow. Use synthetic data and no credentials. Finish with a locally downloadable three-rival fixture brief labeled synthetic.
+
+**Open decisions** — Confirm Context.dev is the intended Context API before live integration. Benchmark chat models, confirm authorized spend, and test the proposed resource limits. Measure the three-hour baseline and 8/10 target during the pilot. Automated monitoring and external distribution are outside the first release.
+
+## Development journal
+
+| Input or observation | Decision and reasoning | Verification |
+| --- | --- | --- |
+| User asked for the primer before framework selection and accepted the proposed wording | Measure a reviewed, exported brief, including human review time | Primer accepted in planning conversation |
+| User asked for stateful research and human control over writes | Authorize temporary checkpoints at start, bind final approval to exact output | Restart and replay tests pending |
+| Five reader groups need different decisions | Reuse evidence across five report views to avoid repeated research | Audience pilot pending |
+
+## Records to maintain at each handoff
+
+- Phase, date, commits, files changed and last working demo path.
+- Coding tool used, sanitized prompt text, resulting change, human correction and lesson learned. Keep coding prompts separate from runtime agent prompts.
+- Dataset origin, retrieval date, license or use limits, prompt and model versions.
+- Exact test commands, passed, failed and skipped counts, links to sanitized results and unresolved issues.
+- Next smallest task, prerequisites and acceptance check. Never commit secrets, local databases, private reports or unredacted traces.
+
+## Planning checks
+
+- Python Markdown scan passed for all three relative links and balanced code fences across four documents.
+- `git check-ignore .env storage/runs.sqlite .streamlit/secrets.toml` matched all three paths.
+- `git diff --cached --check` passed. Application tests and live provider checks are pending implementation.
