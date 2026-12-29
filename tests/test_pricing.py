@@ -180,7 +180,7 @@ def test_tier_and_billing_split_with_cited_export():
         },
     )
     assert (
-        "Premium · USD 12.50 per user per month · monthly billing [¹](https://trello.com/pricing)"
+        'Premium · USD 12.50 per user per month · monthly billing [[1]](https://trello.com/pricing "Source 1")'
         in draft.markdown
     )
 

@@ -9,6 +9,13 @@ from tempfile import TemporaryDirectory
 
 from markdown_it import MarkdownIt
 
+CITATION_CSS = """
+a:is([title^="Source "], [href^="#source-"]) {
+  text-decoration:none !important; vertical-align:super; font-size:.78em;
+  line-height:0; white-space:nowrap; font-weight:500;
+}
+"""
+
 
 def manifest(files):
     return {name: hashlib.sha256(data).hexdigest() for name, data in files.items()}
@@ -39,7 +46,9 @@ def html_report(draft):
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:">
 <title>Competitor briefing</title>
-<style>
+<style>"""
+        + CITATION_CSS
+        + """
 body{font:17px/1.55 system-ui;color:#183b39;margin:auto;padding:4%;max-width:1050px;overflow-wrap:anywhere}
 h1,h2{font-family:Georgia,serif;line-height:1.2}h1{border-top:6px solid #14776b;padding-top:1em}
 a{color:#09665d}table{display:block;overflow:auto;border-collapse:collapse}

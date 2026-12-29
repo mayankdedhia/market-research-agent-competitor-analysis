@@ -60,18 +60,20 @@ def literal(text):
 
 
 SUPERSCRIPTS = "⁰¹²³⁴⁵⁶⁷⁸⁹"
-CITATION_DIGITS = str.maketrans("0123456789", SUPERSCRIPTS)
 
 
 def citation(number, url):
     """Keep links portable across Markdown renderers with raw HTML disabled."""
-    return f"[{str(number).translate(CITATION_DIGITS)}]({url})"
+    title = "" if url.startswith("#source-") else f' "Source {number}"'
+    return f"[[{number}]]({url}{title})"
 
 
 def field_text(record, col):
     # Older comparison snapshots use ordinary digits or "Source N".
     return re.sub(
-        rf"\[(?:Source )?[0-9{SUPERSCRIPTS}]+\]\([^)]+\)", "", record[col]
+        rf"\[(?:\[[0-9]+\]|(?:Source )?[0-9{SUPERSCRIPTS}]+)\]\([^)]+\)",
+        "",
+        record[col],
     ).strip()
 
 

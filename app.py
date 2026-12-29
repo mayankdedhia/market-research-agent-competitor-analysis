@@ -17,11 +17,14 @@ from market_research.discovery_sample import replay
 from market_research.intake import OBJECTIVES, Chart, Display, PlanDraft
 from market_research.product_search import search_products, search_query
 from market_research.reports import ACTIONS, RIVALS
-from market_research.reports.exports import manifest
+from market_research.reports.exports import CITATION_CSS, manifest
 from market_research.worker import Workers
 
 st.set_page_config(page_title="Competitor research", layout="wide")
-st.html("""<style>
+st.html(
+    """<style>"""
+    + CITATION_CSS
+    + """
 .block-container {max-width:1120px;padding-top:3.5rem}
 h1 {font-family:Georgia,serif!important;font-weight:normal!important;letter-spacing:-.035em}
 .price {display:grid;grid-template-columns:7rem 1fr 2rem;align-items:center;gap:.7rem;margin:1.35rem 0}
@@ -44,7 +47,8 @@ h1 {font-family:Georgia,serif!important;font-weight:normal!important;letter-spac
   .block-container table:not(:has(th:nth-child(6))) td:nth-child(4)::before {content:"Evidence"}
   .block-container table:not(:has(th:nth-child(6))) td:nth-child(5)::before {content:"Checked / sources"}
 }
-</style>""")
+</style>"""
+)
 
 
 DIRECTORY = Path(os.getenv("RESEARCH_DIR", Path(__file__).parent / "storage"))

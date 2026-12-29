@@ -152,9 +152,14 @@ def test_superscript_citations_keep_links_and_compare_with_older_reports():
     for n in range(1, 13):
         item = {"url": f"https://example.com/page/{n}"}
         ref = bib.cite(item, "2026-12-30")
-    assert ref == "[¹²](https://example.com/page/12)"
+    assert ref == '[[12]](https://example.com/page/12 "Source 12")'
     assert bib.cite(item, "2026-12-30") == ref
-    for links in (ref, "[Source 12](https://example.com/page/12)", "[1](#source-1)"):
+    for links in (
+        ref,
+        "[¹²](https://example.com/page/12)",
+        "[Source 12](https://example.com/page/12)",
+        "[1](#source-1)",
+    ):
         assert field_text({"feature": f"Boards {links}"}, "feature") == "Boards"
     draft = render("demo", "Founder", 1, ACTIONS["Founder"])
-    assert "[¹](#source-1)" in draft.markdown
+    assert "[[1]](#source-1)" in draft.markdown

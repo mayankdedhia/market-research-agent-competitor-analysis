@@ -191,6 +191,9 @@ def test_brief(browser, server, device, width, height):
         capture(page, device + "-review")
         for i in range(1, 4):
             link = page.locator(f'a[href="#source-{i}"]').first
+            expect(link).to_have_text(f"[{i}]")
+            expect(link).to_have_css("text-decoration-line", "none")
+            expect(link).to_have_css("vertical-align", "super")
             link.click()
             expect(page.locator(f"#source-{i}")).to_be_in_viewport()
         page.get_by_text("See scores and selection evidence").click()
@@ -353,6 +356,10 @@ def test_offline_exports(browser, tmp_path, monkeypatch):
             for table in page.locator("table").all():
                 expect(table.locator("tbody tr")).to_have_count(3)
             expect(page.locator("#source-1")).to_be_visible()
+            ref = page.locator('a[href="#source-1"]').first
+            expect(ref).to_have_text("[1]")
+            expect(ref).to_have_css("text-decoration-line", "none")
+            expect(ref).to_have_css("vertical-align", "super")
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
             page.screenshot(path=RESULTS / f"offline-{width}.png", full_page=True)
         assert not external
