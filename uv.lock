@@ -973,6 +973,7 @@ name = "market-research-agent-competitor-analysis"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "beautifulsoup4" },
     { name = "httpx" },
     { name = "kaleido" },
     { name = "langchain-core" },
@@ -980,6 +981,7 @@ dependencies = [
     { name = "langgraph-checkpoint-sqlite" },
     { name = "markdown-it-py" },
     { name = "pandas" },
+    { name = "playwright" },
     { name = "plotly" },
     { name = "pydantic" },
     { name = "python-dotenv" },
@@ -1005,6 +1007,7 @@ visual = [
 
 [package.metadata]
 requires-dist = [
+    { name = "beautifulsoup4", specifier = ">=4.15.0" },
     { name = "httpx", specifier = ">=0.28,<1" },
     { name = "kaleido", specifier = ">=1.5.2" },
     { name = "langchain-core", specifier = ">=1,<2" },
@@ -1012,6 +1015,7 @@ requires-dist = [
     { name = "langgraph-checkpoint-sqlite", specifier = ">=3,<5" },
     { name = "markdown-it-py", specifier = ">=4.4.0" },
     { name = "pandas", specifier = ">=3.1.2" },
+    { name = "playwright", specifier = ">=1.66.1" },
     { name = "plotly", specifier = ">=7.3.0" },
     { name = "pydantic", specifier = ">=2,<3" },
     { name = "python-dotenv", specifier = ">=1,<2" },

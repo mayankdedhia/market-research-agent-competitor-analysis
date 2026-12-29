@@ -48,10 +48,12 @@ def findings(key, profiles, version=1, action=None, *, spec=SCOPE, baseline=None
     for domain, p in profiles.items():
         product = products[domain]
         when = p["observed"] or "unknown"
+        priced = p.get("priced") or when
         row = {
             "domain": domain,
             "name": product.name,
             "observed": when,
+            "priced": priced,
             "offers": [],
             "price_lines": [],
             "sources": {},
@@ -85,7 +87,9 @@ def findings(key, profiles, version=1, action=None, *, spec=SCOPE, baseline=None
                 {k: entry.get(k) for k in ("url", "title", "published")}
                 for entry in items
             ]
-            citations = [bib.cite(entry, when) for entry in items]
+            citations = [
+                bib.cite(entry, priced if col == "price" else when) for entry in items
+            ]
             refs = list(dict.fromkeys(citations))
             summaries = []
             for entry, cite in zip(items, citations, strict=True):
@@ -118,12 +122,12 @@ def findings(key, profiles, version=1, action=None, *, spec=SCOPE, baseline=None
                 summaries = row["features"]
             if col == "price":
                 row["offers"], row["price_lines"] = prepare_rates(
-                    items, citations, when
+                    items, citations, priced, domain
                 )
                 count = len(row["offers"])
                 if count:
                     summaries = [
-                        f"{count} corroborated {'rate' if count == 1 else 'rates'}"
+                        f"{count} eligible {'rate' if count == 1 else 'rates'}"
                     ]
                 elif items:
                     statuses = {line[2] for line in row["price_lines"]}
@@ -157,7 +161,13 @@ def findings(key, profiles, version=1, action=None, *, spec=SCOPE, baseline=None
                 row["prior_refs"] = {
                     col: " ".join(
                         dict.fromkeys(
-                            bib.cite(source, old["observed"]) for source in sources
+                            bib.cite(
+                                source,
+                                old.get("priced", old["observed"])
+                                if col == "price"
+                                else old["observed"],
+                            )
+                            for source in sources
                         )
                     )
                     for col, sources in old.get("sources", {}).items()

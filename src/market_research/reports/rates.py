@@ -3,6 +3,7 @@
 import re
 from decimal import Decimal
 
+from ..official import canonical
 from ..pricing import assess_rates, format_offer, monthly_amount, rate_key
 
 # Candidates for an entry comparison, not a claim about the entire catalog.
@@ -18,7 +19,7 @@ ENTRY_LABELS = {
 }
 
 
-def prepare_rates(items, citations, observed):
+def prepare_rates(items, citations, observed, domain):
     statuses = assess_rates(items)
     lines = {}
     verified = {}
@@ -46,18 +47,29 @@ def prepare_rates(items, citations, observed):
         for o in rates:
             key = rate_key(o)
             status = statuses.get(key, "Needs review")
+            if (
+                status == "Single source"
+                and item.get("provider") == "Official pricing page"
+                and canonical(domain, item["url"])
+            ):
+                status = "Official page"
             if o.get("gaps") or o.get("reference"):
                 status = "Needs review"
             if observed == "unknown":
                 status = "Date missing"
             monthly = "—"
-            if status in {"Corroborated", "Single source", "Conflicting"}:
+            if status in {
+                "Official page",
+                "Corroborated",
+                "Single source",
+                "Conflicting",
+            }:
                 amount = monthly_amount(o)
                 monthly = f"{o['currency']} {amount} per {o['unit']}"
                 if o["period"] == "year":
                     monthly += f" ({o['amount']} ÷ 12)"
                 if (
-                    status == "Corroborated"
+                    status in {"Official page", "Corroborated"}
                     and Decimal(amount) > 0
                     and not o["plan"].startswith("free")
                 ):
@@ -131,6 +143,6 @@ def price_table(rows):
             ["Unknown", "—", "No pricing evidence", ""]
         ]:
             table.append(
-                f"| {r['name']} | {label} | {monthly} | {status} | {r['observed']} {refs} |"
+                f"| {r['name']} | {label} | {monthly} | {status} | {r.get('priced', r['observed'])} {refs} |"
             )
     return "\n".join(table)

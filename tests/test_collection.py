@@ -5,7 +5,7 @@ from threading import Barrier, Event
 
 import pytest
 
-from market_research import Research, collection, service
+from market_research import Research, collection, official, service
 
 DOMAINS = ("trello.com", "atlassian.com", "clickup.com")
 
@@ -112,10 +112,15 @@ def test_agent_grounding(monkeypatch, tmp_path):
         }
 
     monkeypatch.setattr(collection, "post", search)
+    monkeypatch.setattr(
+        collection,
+        "fetch_prices",
+        lambda *a: [official.record("trello.com", "Pricing", quotes[0], [])],
+    )
     raw = {
         field: {"id": i, "passage": q}
         for field, i, q in zip(
-            collection.FIELDS, [0, 1, 1, 2], [1, 2, 3, 1], strict=True
+            collection.FIELDS, [0, 0, 0, 1], [1, 2, 3, 1], strict=True
         )
     }
     monkeypatch.setattr(collection, "complete", lambda *args, **kw: json.dumps(raw))
@@ -126,14 +131,13 @@ def test_agent_grounding(monkeypatch, tmp_path):
         "product",
         "news",
         "checking evidence",
-        "retrying pricing",
-        "checking evidence",
     ]
     assert tuple(profile["evidence"]) == collection.FIELDS
-    assert "unit" in profile["issues"][0]
+    assert "No complete paid rate" in profile["issues"][0]
     raw["Pricing"]["quote"] = "Fabricated $99"
-    raw["Core features"]["id"] = 0
+    raw["Core features"]["id"] = 1
     assert set(collection.collect("trello.com", steps.append)["evidence"]) == {
+        "Pricing",
         "Positioning",
         "Recent news",
     }
@@ -202,10 +206,11 @@ def test_partial_provider_outage_reaches_review(tmp_path, monkeypatch):
         }
 
     def extract(*args, **kwargs):
-        return json.dumps({"Positioning": {"id": 1, "passage": 1}})
+        return json.dumps({"Positioning": {"id": 0, "passage": 1}})
 
     monkeypatch.setattr(collection, "post", search)
     monkeypatch.setattr(collection, "complete", extract)
+    monkeypatch.setattr(collection, "fetch_prices", lambda *a: [])
     with Research(tmp_path) as db:
         key = db.confirm_shortlist(DOMAINS)
         assert db.execute(db.claim())

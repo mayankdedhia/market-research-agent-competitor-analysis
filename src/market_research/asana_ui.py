@@ -133,8 +133,8 @@ def show_asana(service, dispatch):
         )
     ]
     st.caption(
-        "Confirming authorizes Tavily searches and targeted Exa or Context.dev follow-ups. These providers receive public product names and domains "
-        "for up to 18 search attempts. OpenRouter receives public excerpts for up to six model "
+        "Confirming opens official pricing pages in an isolated session (Jira uses 10 users) and authorizes Tavily searches and targeted Exa or Context.dev follow-ups. These providers receive public product names and domains "
+        "for up to 12 search attempts. OpenRouter receives public excerpts for up to six model "
         "attempts (USD 0.06 reserved against the shared $1 cap). Search credits are separate. "
         "Shortlists and drafts expire after 24 hours. Approved findings stay on this device."
     )

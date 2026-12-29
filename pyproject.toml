@@ -3,6 +3,7 @@ name = "market-research-agent-competitor-analysis"
 version = "0.1.0"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "beautifulsoup4>=4.15.0",
     "httpx>=0.28,<1",
     "kaleido>=1.5.2",
     "langchain-core>=1,<2",
@@ -10,6 +11,7 @@ dependencies = [
     "langgraph-checkpoint-sqlite>=3,<5",
     "markdown-it-py>=4.4.0",
     "pandas>=3.1.2",
+    "playwright>=1.66.1",
     "plotly>=7.3.0",
     "pydantic>=2,<3",
     "python-dotenv>=1,<2",

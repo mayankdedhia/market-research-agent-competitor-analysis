@@ -1,6 +1,6 @@
 # Report visualization strategy
 
-**Phase 4.1** — Price bars, a feature mention matrix and an event timeline are available in review and standalone HTML. Markdown retains the evidence table. Optional ZIPs include static images. Other views below remain planned.
+**Phase 4.2** — Price bars, a feature mention matrix and an event timeline are available in review and standalone HTML. Markdown retains the evidence table. Optional ZIPs include static images. Other views below remain planned.
 
 ## Reader experience
 
@@ -35,9 +35,9 @@ The Collector retrieves public evidence for the target and rivals within the con
 
 ## Pricing decisions
 
-The pricing table is available even when the reader skips charts or no offers qualify. A numeric comparison uses the full commitment amount before display rounding. For example, USD 8 per user per month billed annually matches USD 96 per user per year, while USD 96.01 conflicts. Two page paths must agree. Campaign parameters on a single path do not count twice.
+The pricing table is available even when the reader skips charts or no offers qualify. A numeric comparison uses the full commitment amount before display rounding. For example, USD 8 per user per month billed annually matches USD 96 per user per year, while USD 96.01 conflicts. A complete rate on the official pricing page qualifies directly. Historical search-based records require agreement across distinct paths. Different billing settings on the same page count as a single source.
 
-The optional cross-tier comparison groups only the lowest corroborated positive rate per product among Entry, Basic, Starter, Standard, Unlimited, Core, Team and Essentials. It labels the product and actual plan. Unit, billing commitment, geography, date and currency must match. The candidate list is a heuristic. A feature comparison still needs separate evidence.
+The optional cross-tier comparison groups only the lowest eligible positive rate per product among Entry, Basic, Starter, Standard, Unlimited, Core, Team and Essentials. It labels the product and actual plan. Unit, billing commitment, geography, date and currency must match. The candidate list is a heuristic. A feature comparison still needs separate evidence.
 
 ## Delivery formats
 

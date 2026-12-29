@@ -6,45 +6,83 @@
 
 Watch Jira · 2026-12-25 · Introducing Atlassian's Jira adapter for Vercel Chat SDK [Source 3](https://www.atlassian.com/blog/jira/chat-sdk-adapter)
 
-No corroborated price comparison is available. Request written quotes before ranking costs.
-
-Price bars skipped. Fewer than two corroborated offers share a comparable tier, date, region, currency, unit and billing commitment.
-
 ## Comparison
 
 **Event timeline** · Latest dated item per product in the review window. [Source 3](https://www.atlassian.com/blog/jira/chat-sdk-adapter)
 
 **Feature matrix** · Cited terms show what the sources mention. ? means unknown.  [Source 6](https://clickup.com/blog/software-development-project-management-tools) [Source 9](https://www.trello.com/en-US/guide/enterprise/advanced-features)
 
+**Price bars** · Lowest eligible entry prices. Features may differ. ClickUp · Core · USD inferred from US view. US · Entry Paid · USD 5 to 9 per user per month, annual billing · 2026-12-29 [Source 5](https://clickup.com/pricing) [Source 8](https://trello.com/en-US/pricing)
+
+**Price bars** · Lowest eligible entry prices. Features may differ. Jira · Standard · Calculator · 10 users · ClickUp · Core · USD inferred from US view. US · Entry Paid · USD 6 to 12 per user per month, monthly billing · 2026-12-29 [Source 1](https://www.atlassian.com/software/jira/pricing?country=US) [Source 5](https://clickup.com/pricing) [Source 8](https://trello.com/en-US/pricing)
+
+**Price bars** · Jira · Calculator · 10 users. US · Premium · USD 12.50 to 19.60 per user per month, monthly billing · 2026-12-29 [Source 1](https://www.atlassian.com/software/jira/pricing?country=US) [Source 8](https://trello.com/en-US/pricing)
+
+**Price bars** · Jira · Calculator · 10 users. US · Standard · USD 6 to 9.70 per user per month, monthly billing · 2026-12-29 [Source 1](https://www.atlassian.com/software/jira/pricing?country=US) [Source 8](https://trello.com/en-US/pricing)
+
 | Product | Pricing | Core features | Positioning | News · 90 days | Why selected |
 | --- | --- | --- | --- | --- | --- |
-| Jira | Unverified · See pricing table [Source 1](https://www.atlassian.com/software/jira/pricing) | Unknown | But now software teams can enjoy functionality for agile planning, tracking, releasing, and reporting [Source 2](https://www.atlassian.com/blog/development/introducing-jira-software) | 2026-12-25 · Introducing Atlassian's Jira adapter for Vercel Chat SDK [Source 3](https://www.atlassian.com/blog/jira/chat-sdk-adapter) | Targets software delivery teams. [Source 4](https://www.atlassian.com/software/jira/features/scrum-boards) |
-| ClickUp | Unverified · See pricing table [Source 5](https://clickup.com/blog/team-collaboration-software) | gantt · templates · whiteboards [Source 6](https://clickup.com/blog/software-development-project-management-tools) | Unknown | Unknown | Designed for software teams. [Source 7](https://clickup.com/teams/software) |
-| Trello | Unverified · See pricing table [Source 8](https://trello.com/en-US/pricing) | automations [Source 9](https://www.trello.com/en-US/guide/enterprise/advanced-features) | 6 ways to use Trello for software development at your enterprise [Source 10](https://blog.trello.com/enterprise/trello-for-software-development) | Unknown | Small teams are an explicit audience across disciplines. [Source 11](https://trello.com/pricing) |
+| Jira | 4 eligible rates [Source 1](https://www.atlassian.com/software/jira/pricing?country=US) | Unknown | But now software teams can enjoy functionality for agile planning, tracking, releasing, and reporting [Source 2](https://www.atlassian.com/blog/development/introducing-jira-software) | 2026-12-25 · Introducing Atlassian's Jira adapter for Vercel Chat SDK [Source 3](https://www.atlassian.com/blog/jira/chat-sdk-adapter) | Targets software delivery teams. [Source 4](https://www.atlassian.com/software/jira/features/scrum-boards) |
+| ClickUp | 6 eligible rates [Source 5](https://clickup.com/pricing) | gantt · templates · whiteboards [Source 6](https://clickup.com/blog/software-development-project-management-tools) | Unknown | Unknown | Designed for software teams. [Source 7](https://clickup.com/teams/software) |
+| Trello | 5 eligible rates [Source 8](https://trello.com/en-US/pricing) | automations [Source 9](https://www.trello.com/en-US/guide/enterprise/advanced-features) | 6 ways to use Trello for software development at your enterprise [Source 10](https://blog.trello.com/enterprise/trello-for-software-development) | Unknown | Small teams are an explicit audience across disciplines. [Source 11](https://trello.com/pricing) |
 
 Asana · No comparable target observations in this run.
 
 ## Pricing by plan
 
-US offers · Annual totals are divided by 12 and rounded to cents. Annual commitments stay separate from monthly subscriptions. Only corroborated paid rates qualify for charts.
+US offers · Annual totals are divided by 12 and rounded to cents. Annual commitments stay separate from monthly subscriptions. Charts use complete paid rates from official pricing pages or corroborated historical records.
 
 | Product | Quoted terms | Monthly equivalent | Evidence | Checked / sources |
 | --- | --- | --- | --- | --- |
-| Jira | Free plan mentioned | — | Check limits | 2026-12-29 [Source 1](https://www.atlassian.com/software/jira/pricing) |
-| ClickUp | Business · currency unclear 17 per user per month · annual billing · Verify currency | — | Needs review | 2026-12-29 [Source 5](https://clickup.com/blog/team-collaboration-software) |
-| ClickUp | Business · currency unclear 25 per user per month · monthly billing · Verify currency | — | Needs review | 2026-12-29 [Source 5](https://clickup.com/blog/team-collaboration-software) |
-| Trello | Standard · USD 5 per user per month · annual billing | USD 5 per user | Single source | 2026-12-29 [Source 8](https://trello.com/en-US/pricing) |
-| Trello | Standard · USD 6 per user per month · monthly billing | USD 6 per user | Single source | 2026-12-29 [Source 8](https://trello.com/en-US/pricing) |
+| Jira | Free plan mentioned | — | Check limits | 2026-12-29 [Source 1](https://www.atlassian.com/software/jira/pricing?country=US) |
+| Jira | Contact sales | — | Quote required | 2026-12-29 [Source 1](https://www.atlassian.com/software/jira/pricing?country=US) |
+| Jira | Standard · USD 950 per team of 10 per year · annual billing · User tier 1–10 | USD 79.17 per team of 10 (950 ÷ 12) | Official page | 2026-12-29 [Source 1](https://www.atlassian.com/software/jira/pricing?country=US) |
+| Jira | Premium · USD 1950 per team of 10 per year · annual billing · User tier 1–10 | USD 162.50 per team of 10 (1950 ÷ 12) | Official page | 2026-12-29 [Source 1](https://www.atlassian.com/software/jira/pricing?country=US) |
+| Jira | Standard · USD 9.70 per user per month · monthly billing · Calculator · 10 users | USD 9.70 per user | Official page | 2026-12-29 [Source 1](https://www.atlassian.com/software/jira/pricing?country=US) |
+| Jira | Premium · USD 19.60 per user per month · monthly billing · Calculator · 10 users | USD 19.60 per user | Official page | 2026-12-29 [Source 1](https://www.atlassian.com/software/jira/pricing?country=US) |
+| ClickUp | Free plan mentioned | — | Check limits | 2026-12-29 [Source 5](https://clickup.com/pricing) |
+| ClickUp | Core · USD 9 per user per month · annual billing · USD inferred from US view | USD 9 per user | Official page | 2026-12-29 [Source 5](https://clickup.com/pricing) |
+| ClickUp | Business · USD 17 per user per month · annual billing · USD inferred from US view | USD 17 per user | Official page | 2026-12-29 [Source 5](https://clickup.com/pricing) |
+| ClickUp | Contact sales | — | Quote required | 2026-12-29 [Source 5](https://clickup.com/pricing) |
+| ClickUp | Max · USD 100 per user per month · annual billing · USD inferred from US view | USD 100 per user | Official page | 2026-12-29 [Source 5](https://clickup.com/pricing) |
+| ClickUp | Core · USD 12 per user per month · monthly billing · USD inferred from US view | USD 12 per user | Official page | 2026-12-29 [Source 5](https://clickup.com/pricing) |
+| ClickUp | Business · USD 25 per user per month · monthly billing · USD inferred from US view | USD 25 per user | Official page | 2026-12-29 [Source 5](https://clickup.com/pricing) |
+| ClickUp | Max · USD 120 per user per month · monthly billing · USD inferred from US view | USD 120 per user | Official page | 2026-12-29 [Source 5](https://clickup.com/pricing) |
+| Trello | Free plan mentioned | — | Check limits | 2026-12-29 [Source 8](https://trello.com/en-US/pricing) |
+| Trello | Standard · USD 5 per user per month · annual billing | USD 5 per user | Official page | 2026-12-29 [Source 8](https://trello.com/en-US/pricing) |
+| Trello | Standard · USD 6 per user per month · monthly billing | USD 6 per user | Official page | 2026-12-29 [Source 8](https://trello.com/en-US/pricing) |
+| Trello | Premium · USD 10 per user per month · annual billing | USD 10 per user | Official page | 2026-12-29 [Source 8](https://trello.com/en-US/pricing) |
+| Trello | Premium · USD 12.50 per user per month · monthly billing | USD 12.50 per user | Official page | 2026-12-29 [Source 8](https://trello.com/en-US/pricing) |
+| Trello | Enterprise · USD 17.50 per user per month · annual billing | USD 17.50 per user | Official page | 2026-12-29 [Source 8](https://trello.com/en-US/pricing) |
+| Trello | Enterprise · USD 210.00 per user per year · annual billing | USD 17.50 per user (210.00 ÷ 12) | Official page | 2026-12-29 [Source 8](https://trello.com/en-US/pricing) |
 
 ## Jira
 
 Checked 2026-12-29 UTC
 
-Pricing needs review for plan name or rate.
+**Pricing** · 2/3 · Direct vendor pricing page. Check the displayed billing and team size.
 
-**Pricing** · 1/3 · Pricing needs review for plan name or rate.
+Free Free forever for 10 users \$0 Get it now [Source 1](https://www.atlassian.com/software/jira/pricing?country=US)
 
-users \#\# Free Free forever for 10 users [Source 1](https://www.atlassian.com/software/jira/pricing)
+Enterprise Advanced analytics, scale and security for enterprises Enterprise plan pricing is available when you enter 801 or more users above Contact sales [Source 1](https://www.atlassian.com/software/jira/pricing?country=US)
+
+Standard · USD 950 per team of 10 per year · annual billing · User tier 1–10 [Source 1](https://www.atlassian.com/software/jira/pricing?country=US)
+
+Calculator · 10 users · Standard Everything you need to get started \$950 per year User tier: 1 - 10 Start free trial · priceCurrency USD [Source 1](https://www.atlassian.com/software/jira/pricing?country=US)
+
+Premium · USD 1950 per team of 10 per year · annual billing · User tier 1–10 [Source 1](https://www.atlassian.com/software/jira/pricing?country=US)
+
+Calculator · 10 users · Premium Align multiple teams \$1,950 per year User tier: 1 - 10 Start free trial · priceCurrency USD [Source 1](https://www.atlassian.com/software/jira/pricing?country=US)
+
+Enterprise Advanced analytics, scale and security for enterprises Billed annually. Switch to Annual billing above to view Enterprise pricing. Contact sales [Source 1](https://www.atlassian.com/software/jira/pricing?country=US)
+
+Standard · USD 9.70 per user per month · monthly billing · Calculator · 10 users [Source 1](https://www.atlassian.com/software/jira/pricing?country=US)
+
+Calculator · 10 users · Standard Everything you need to get started \$9.70 per user / month Start free trial · priceCurrency USD [Source 1](https://www.atlassian.com/software/jira/pricing?country=US)
+
+Premium · USD 19.60 per user per month · monthly billing · Calculator · 10 users [Source 1](https://www.atlassian.com/software/jira/pricing?country=US)
+
+Calculator · 10 users · Premium Align multiple teams \$19.60 per user / month Start free trial · priceCurrency USD [Source 1](https://www.atlassian.com/software/jira/pricing?country=US)
 
 **Core features** · 0/3 · No accepted excerpt.
 
@@ -62,15 +100,35 @@ See comparison [Source 3](https://www.atlassian.com/blog/jira/chat-sdk-adapter)
 
 Checked 2026-12-29 UTC
 
-Business needs review for currency.
+**Pricing** · 2/3 · Direct vendor pricing page. Check the displayed billing and team size.
 
-**Pricing** · 1/3 · Business needs review for currency.
+Free Forever \$ 0 No credit card required Get Started [Source 5](https://clickup.com/pricing)
 
-Business · currency unclear 17 per user per month · annual billing · Verify currency [Source 5](https://clickup.com/blog/team-collaboration-software)
+Core · USD 9 per user per month · annual billing · USD inferred from US view [Source 5](https://clickup.com/pricing)
 
-Business · currency unclear 25 per user per month · monthly billing · Verify currency [Source 5](https://clickup.com/blog/team-collaboration-software)
+Core \$ 9 Regular price \$ 12 user / mo · billed yearly Get Started [Source 5](https://clickup.com/pricing)
 
-Business: \$17 per user per month, billed yearly (\$25 billed monthly) [Source 5](https://clickup.com/blog/team-collaboration-software)
+Business · USD 17 per user per month · annual billing · USD inferred from US view [Source 5](https://clickup.com/pricing)
+
+Business Most Popular \$ 17 Regular price \$ 25 user / mo · billed yearly Get Started [Source 5](https://clickup.com/pricing)
+
+Enterprise Custom Talk to our team Contact Sales [Source 5](https://clickup.com/pricing)
+
+Max · USD 100 per user per month · annual billing · USD inferred from US view [Source 5](https://clickup.com/pricing)
+
+ONE PLAN. EVERYTHING MAXED. MAX The full Max AI engine plus every Enterprise-grade control. \$ 100 Regular price \$ 120 user / mo · billed yearly Get Started Contact sales [Source 5](https://clickup.com/pricing)
+
+Core · USD 12 per user per month · monthly billing · USD inferred from US view [Source 5](https://clickup.com/pricing)
+
+Core \$ 12 user / mo · billed monthly Get Started [Source 5](https://clickup.com/pricing)
+
+Business · USD 25 per user per month · monthly billing · USD inferred from US view [Source 5](https://clickup.com/pricing)
+
+Business Most Popular \$ 25 user / mo · billed monthly Get Started [Source 5](https://clickup.com/pricing)
+
+Max · USD 120 per user per month · monthly billing · USD inferred from US view [Source 5](https://clickup.com/pricing)
+
+ONE PLAN. EVERYTHING MAXED. MAX The full Max AI engine plus every Enterprise-grade control. \$ 120 user / mo · billed monthly Get Started Contact sales [Source 5](https://clickup.com/pricing)
 
 **Core features** · 2/3 · A product page describes a capability.
 
@@ -88,19 +146,27 @@ No verified news found in the last 90 days.
 
 Checked 2026-12-29 UTC
 
-Different plans, units or billing terms are shown separately.
+**Pricing** · 2/3 · Direct vendor pricing page. Check the displayed billing and team size.
 
-Only one source for Standard · USD per user · annual billing.
-
-Only one source for Standard · USD per user · monthly billing.
-
-**Pricing** · 1/3 · Different plans, units or billing terms are shown separately.
+Free \$ 0 USD Free for up to 10 collaborators per Workspace [Source 8](https://trello.com/en-US/pricing)
 
 Standard · USD 5 per user per month · annual billing [Source 8](https://trello.com/en-US/pricing)
 
 Standard · USD 6 per user per month · monthly billing [Source 8](https://trello.com/en-US/pricing)
 
-Standard \$5USD Per user/month if billed annually (\$6 billed monthly) [Source 8](https://trello.com/en-US/pricing)
+Standard \$ 5 USD Per user/month if billed annually (\$6 billed monthly) [Source 8](https://trello.com/en-US/pricing)
+
+Premium · USD 10 per user per month · annual billing [Source 8](https://trello.com/en-US/pricing)
+
+Premium · USD 12.50 per user per month · monthly billing [Source 8](https://trello.com/en-US/pricing)
+
+Premium \$ 10 USD Per user/month if billed annually (\$12.50 billed monthly) [Source 8](https://trello.com/en-US/pricing)
+
+Enterprise · USD 17.50 per user per month · annual billing [Source 8](https://trello.com/en-US/pricing)
+
+Enterprise · USD 210.00 per user per year · annual billing [Source 8](https://trello.com/en-US/pricing)
+
+Enterprise \$ 17.50 USD Per user/month - billed annually (\$210.00 annual price per user) [Source 8](https://trello.com/en-US/pricing)
 
 **Core features** · 2/3 · A product page describes a capability.
 
@@ -126,7 +192,7 @@ Which terms and capabilities apply to this buyer? Unknown means evidence is miss
 
 ### Source 1
 
-www.atlassian.com · [Page title unavailable](https://www.atlassian.com/software/jira/pricing) · Published unknown · Retrieved 2026-12-29
+www.atlassian.com · [Jira pricing: Free, Standard, Premium, Enterprise \| Atlassian](https://www.atlassian.com/software/jira/pricing?country=US) · Published unknown · Retrieved 2026-12-29
 
 ### Source 2
 
@@ -142,7 +208,7 @@ www.atlassian.com · [Jira · shortlist assessment](https://www.atlassian.com/so
 
 ### Source 5
 
-clickup.com · [Page title unavailable](https://clickup.com/blog/team-collaboration-software) · Published unknown · Retrieved 2026-12-29
+clickup.com · [ClickUp Pricing and Plans](https://clickup.com/pricing) · Published unknown · Retrieved 2026-12-29
 
 ### Source 6
 
@@ -154,7 +220,7 @@ clickup.com · [ClickUp · shortlist assessment](https://clickup.com/teams/softw
 
 ### Source 8
 
-trello.com · [Page title unavailable](https://trello.com/en-US/pricing) · Published unknown · Retrieved 2026-12-29
+trello.com · [Which Trello Plan Is Best for You? Our Pricing Guide Can Help](https://trello.com/en-US/pricing) · Published unknown · Retrieved 2026-12-29
 
 ### Source 9
 

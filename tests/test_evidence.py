@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 import httpx
 import pytest
 
-from market_research import Research, collection
+from market_research import Research, collection, official
 from market_research.evidence import (
     FIELDS,
     confidence,
@@ -77,6 +77,19 @@ def test_three_competitors_coverage(tmp_path, monkeypatch):
     monkeypatch.setattr(collection, "ROOT", tmp_path)
     monkeypatch.setattr(collection, "dotenv_values", lambda *a, **kw: env)
     calls = []
+
+    def fetch(client, domain, diagnostics):
+        calls.append(("vendor", collection.BY_DOMAIN[domain].name))
+        return [
+            official.record(
+                domain,
+                "Pricing",
+                "Standard USD 7 per user per month billed annually",
+                [official.rate("Standard", "7", "annual")],
+            )
+        ]
+
+    monkeypatch.setattr(collection, "fetch_prices", fetch)
 
     def reply(request):
         payload = json.loads(request.content)
@@ -176,7 +189,7 @@ def test_three_competitors_coverage(tmp_path, monkeypatch):
             status for p in profiles.values() for status in critique(p).values()
         )
         assert statuses == {"Cited": 11, "Missing": 1}
-        assert "3/3 · Complete USD rates agree" in draft.markdown
+        assert "2/3 · Direct vendor pricing page" in draft.markdown
         assert profiles["atlassian.com"]["confidence"]["Recent news"]["score"] == 0
         assert profiles["trello.com"]["confidence"]["Recent news"]["score"] == 2
         assert critique(profiles["atlassian.com"])["Recent news"] == "Missing"
@@ -190,14 +203,15 @@ def test_three_competitors_coverage(tmp_path, monkeypatch):
             assert "僅供測試" not in str(profile)
         for name in domains:
             assert Counter(p for p, n in calls if n == name) == {
-                "Tavily": 3,
+                "vendor": 1,
+                "Tavily": 2,
                 "Context": 1,
-                "Exa": 2,
+                "Exa": 1,
                 "model": 2,
             }
         db.decide(draft, "approve")
         assert db.download(key) == draft.markdown.encode()
-        assert len(calls) == 24
+        assert len(calls) == 21
 
 
 @pytest.mark.parametrize(

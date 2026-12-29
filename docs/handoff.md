@@ -2,6 +2,12 @@
 
 **Repository workflow** — Push each commit to its upstream branch and verify synchronization.
 
+## 2026-12-30 · Phase 4.2 · Direct vendor pricing
+
+- New Asana collection uses official price cards only. Pricing is outside provider search and model extraction. The remaining two search categories allow up to 12 search attempts across the shortlist. An unavailable page leaves a gap.
+- Verified the Jira US calculator at 10 users, both ClickUp billing settings and the Trello US page. Jira's annual team total stays separate from per-user offers. ClickUp's dollar sign is interpreted as USD in the US view and marked as inferred. Chromium is required for interactive settings. See the README for installation. Static retrieval may only show defaults.
+- Created a separate local review using refreshed pricing and prior non-price evidence. Verified 21 pricing rows and four price charts, HTML and ZIP previews. No additional paid provider calls. Reviewed desktop and mobile screenshots. Ruff and 126 isolated tests passed, including fresh notebook kernels and browser tests. Other vendors' layouts have not been live-tested.
+
 ## 2026-12-30 · Phase 4.1 · Live pricing follow-up
 
 The fresh Asana run yielded 30 pricing rows across three competitors. A parenthesized annual price inherited the preceding monthly basis. The parser now recognizes explicit annual totals. Offline replay produced five corroborated Trello rates, with Jira and ClickUp still requiring review. A separate corrected draft retained all 30 rows. Verified Streamlit, HTML and ZIP, Ruff and 107 non-notebook tests. No additional provider calls.

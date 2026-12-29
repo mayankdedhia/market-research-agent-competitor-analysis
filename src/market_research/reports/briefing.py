@@ -105,11 +105,11 @@ def changes(rows, baseline, days):
             prior = r.get("prior_refs", {}).get("price", r["price_refs"])
             label = (
                 "Same observation date"
-                if old["observed"] == r["observed"]
+                if old.get("priced", old["observed"]) == r.get("priced", r["observed"])
                 else "Prior and current rates"
             )
             lines.append(
-                f"{r['name']} · {label} · {' / '.join(terms)} · {old['observed']} at {before[terms]} {prior} → {r['observed']} at {after[terms]} {r['price_refs']}"
+                f"{r['name']} · {label} · {' / '.join(terms)} · {old.get('priced', old['observed'])} at {before[terms]} {prior} → {r.get('priced', r['observed'])} at {after[terms]} {r['price_refs']}"
             )
     return "\n\n".join(lines)
 
@@ -170,7 +170,7 @@ def compose(key, spec, version, action, rows, details, bib, baseline, *, public)
         )
     if public and not any(r["offers"] for r in rows):
         lines.append(
-            "No corroborated price comparison is available. Request written quotes before ranking costs."
+            "No comparable paid rates are available. Request written quotes before ranking costs."
         )
     lines.extend([*omitted, "## Comparison"])
     lines.extend(f"**{v.kind}** · {v.caption}" for v in views)
@@ -191,7 +191,7 @@ def compose(key, spec, version, action, rows, details, bib, baseline, *, public)
             "\n".join(table),
             f"{target} · No comparable target observations in this run.",
             "## Pricing by plan",
-            "US offers · Annual totals are divided by 12 and rounded to cents. Annual commitments stay separate from monthly subscriptions. Only corroborated paid rates qualify for charts.",
+            "US offers · Annual totals are divided by 12 and rounded to cents. Annual commitments stay separate from monthly subscriptions. Charts use complete paid rates from official pricing pages or corroborated historical records.",
             price_table(rows),
             *details,
             "## Suggested next step",

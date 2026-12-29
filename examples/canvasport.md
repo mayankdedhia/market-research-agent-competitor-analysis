@@ -26,7 +26,7 @@ Canvasport · No comparable target observations in this run.
 
 ## Pricing by plan
 
-US offers · Annual totals are divided by 12 and rounded to cents. Annual commitments stay separate from monthly subscriptions. Only corroborated paid rates qualify for charts.
+US offers · Annual totals are divided by 12 and rounded to cents. Annual commitments stay separate from monthly subscriptions. Charts use complete paid rates from official pricing pages or corroborated historical records.
 
 | Product | Quoted terms | Monthly equivalent | Evidence | Checked / sources |
 | --- | --- | --- | --- | --- |

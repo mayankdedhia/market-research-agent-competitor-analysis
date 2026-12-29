@@ -148,6 +148,8 @@ def format_offer(offer):
             label += f" per {offer[key]}"
     if offer["billing"]:
         label += f" · {offer['billing']} billing"
+    if offer.get("note"):
+        label += " · " + offer["note"]
     if offer.get("gaps"):
         label += " · Verify " + ", ".join(offer["gaps"])
     return label

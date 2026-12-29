@@ -97,9 +97,21 @@ def select_views(spec, records):
                         continue
                     region, plan, currency, unit, period, billing, when = keys
                     if plan == "entry paid":
-                        views_note = "Lowest corroborated entry candidates in the collected evidence. Features may differ. "
+                        views_note = (
+                            "Lowest eligible entry prices. Features may differ. "
+                        )
                     else:
                         views_note = ""
+                    if "note" in rows:
+                        notes = list(
+                            dict.fromkeys(
+                                f"{r.name} · {r.note}"
+                                for r in rows.dropna(subset=["note"]).itertuples()
+                                if r.note
+                            )
+                        )
+                        if notes:
+                            views_note += " · ".join(notes) + ". "
                     low, high = map(
                         str,
                         (
@@ -145,7 +157,7 @@ def select_views(spec, records):
                 )
         if before == len(views):
             reason = {
-                PRICE: "Fewer than two corroborated offers share a comparable tier, date, region, currency, unit and billing commitment.",
+                PRICE: "Fewer than two eligible offers share a comparable tier, date, region, currency, unit and billing commitment.",
                 EVENTS: "No dated developments in this window.",
                 FEATURES: "No supported capability terms.",
             }.get(
