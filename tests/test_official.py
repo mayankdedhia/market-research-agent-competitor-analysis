@@ -115,3 +115,8 @@ def test_plan_categories_share_one_chart_without_inventing_missing_prices():
     trace = view.figure().data[0]
     assert trace.marker.color[0] == trace.marker.color[-1]
     assert set(trace.marker.pattern.shape) == {"", "/"}
+    for bar, label in zip(view.bars, trace.text, strict=True):
+        if bar.billing == "annual":
+            assert "/mo avg." in label and "billed annually" in label
+        else:
+            assert "/mo" in label and "billed monthly" in label and "avg." not in label

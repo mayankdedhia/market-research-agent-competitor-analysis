@@ -136,6 +136,7 @@ def price_views(frame):
 def price_figure(bars, values, axis):
     import plotly.graph_objects as go
 
+    symbol = "$" if axis.startswith("USD ") else ""
     palette = ["#14776b", "#4165aa", "#b75027", "#8054a3"]
     colors = {
         name: palette[i % len(palette)]
@@ -161,17 +162,23 @@ def price_figure(bars, values, axis):
         marker_color=[colors[b.vendor] for b in bars],
         marker_pattern_shape=["/" if b.billing == "annual" else "" for b in bars],
         text=[
-            f"{Decimal(v):.2f} · {b.billing}" for b, v in zip(bars, values, strict=True)
+            (
+                f"<b>{symbol}{Decimal(v):.2f}/mo avg.</b><br>billed annually"
+                if b.billing == "annual"
+                else f"<b>{symbol}{Decimal(v):.2f}/mo</b><br>billed monthly"
+            )
+            for b, v in zip(bars, values, strict=True)
         ],
         textposition="outside",
+        outsidetextfont={"size": 12, "color": "#143c38"},
+        textangle=0,
         cliponaxis=False,
-        textfont_size=12,
         customdata=[f"{b.vendor} · {b.plan}" for b in bars],
         hovertemplate="%{customdata}<br>%{text}<extra></extra>",
     )
     fig.update_layout(
-        height=int(23 * y) + 48,
-        margin={"l": 5, "r": 112, "t": 8, "b": 12},
+        height=int(36 * y) + 48,
+        margin={"l": 5, "r": 120, "t": 8, "b": 12},
         template="plotly_white",
         font_color="#143c38",
         dragmode=False,
