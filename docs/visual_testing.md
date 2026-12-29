@@ -27,12 +27,13 @@ uv run --locked --group visual --group notebooks pytest -q tests/test*.py tests/
 | Dashboard | [Three active requests](../tests/visual/baselines/desktop-dashboard.png) | [Stacked requests](../tests/visual/baselines/mobile-dashboard.png) |
 | Review | [Comparison table and controls](../tests/visual/baselines/desktop-review.png) | [Competitor cards and controls](../tests/visual/baselines/mobile-review.png) |
 | Shortlist | [Scores and replacement](../tests/visual/baselines/desktop-shortlist.png) | [Mobile choice](../tests/visual/baselines/mobile-shortlist.png) |
-| Asana discovery | [Confirmed public shortlist](../tests/visual/baselines/desktop-asana.png) | [Stacked product evidence](../tests/visual/baselines/mobile-asana.png) |
+| Research coverage | [Desktop matrix](../tests/visual/baselines/desktop-coverage.png) | [Mobile matrix](../tests/visual/baselines/mobile-coverage.png) |
+| Asana discovery | [Public shortlist before confirmation](../tests/visual/baselines/desktop-asana.png) | [Stacked product evidence](../tests/visual/baselines/mobile-asana.png) |
 | Approved | [Revised report and download](../tests/visual/baselines/desktop-approved.png) | [Revised report and download](../tests/visual/baselines/mobile-approved.png) |
 
 Both journeys verify Mercury blocks confirmation, enter a fictional website, open the statement editor, return to Canvasport, switch to Founder, start a synthetic run, follow three source links, replace Proofharbor with Inkpad, edit the recommendation, check approval is blocked with unapplied edits, apply the change, approve and inspect the downloaded Markdown. Layout assertions check horizontal overflow and selected headings, buttons and price rows. Screenshots cover the main content including evidence below the fold. The browser height expands only during capture. The Streamlit toolbar and sidebar are outside the comparison.
 
-The Asana tests open the saved search, select three products, confirm and invalidate the selection without contacting live providers. The mobile test dismisses the sidebar by tapping the backdrop.
+The Asana tests open the saved search, select three products, capture the charge disclosure and confirm that a missing-credentials run reaches review with all twelve fields marked missing with a 0/3 confidence score without contacting live providers. The mobile test dismisses the sidebar by tapping the backdrop.
 
 The dashboard tests first claim three slots in temporary storage. Confirming the fourth plan displays its queue position. Cancelling the first lets the fourth reach review. The progress and dashboard images mask the metadata line containing random IDs and changing times. Playwright checks the record count before capture.
 

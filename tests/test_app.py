@@ -53,6 +53,7 @@ def test_statement_conflict(tmp_path, monkeypatch):
 
 def test_asana_review(tmp_path, monkeypatch):
     monkeypatch.setenv("RESEARCH_DIR", str(tmp_path))
+    monkeypatch.setattr("market_research.collection.dotenv_values", lambda *a, **kw: {})
     calls = []
 
     def search():
@@ -69,7 +70,11 @@ def test_asana_review(tmp_path, monkeypatch):
             box.check()
     app.run()
     click(app, "Confirm shortlist")
-    assert app.success and not app.get("download_button")
+    assert not app.get("download_button")
+    assert any("Missing evidence" in m.value for m in app.markdown)
+    click(app, "Approve and save")
+    assert app.get("download_button")
+    click(app, "Asana discovery")
     next(b for b in app.checkbox if b.label.startswith("I authorize")).check()
     click(app, "Search now")
     assert calls == [1] and not app.success

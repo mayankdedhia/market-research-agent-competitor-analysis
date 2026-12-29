@@ -2,6 +2,39 @@
 
 **Repository workflow** — Push each commit to its upstream branch and verify synchronization.
 
+## 2026-12-30 · Phase 3 · Confidence and precision
+
+- The last live run returned 11 fields with excerpts, including a generic ClickUp workflow description and a Trello benefit interpreted as an Unlimited tier. Offline replay with the new rules removed the unsupported feature and preserved the Standard plan. All three products still have pricing gaps. No live calls or draft edits during this change.
+- New profiles save per-field evidence scores and explanations. See the 0–3 rubric in the README. Distinct pages can share a publisher. News is capped at 2. These are rules for triage and require human review.
+- Reviewed desktop and mobile coverage screenshots. Ruff and the locked suite passed all 108 tests. Live coverage under these rules remains unmeasured.
+
+## 2026-12-30 · Phase 3 · Passage selection and offer parsing
+
+- The preceding live run produced excerpts for 10 of 12 fields, including three pricing flags and generic news selections. Its diagnostics recorded eight quote mismatches. It remains in review.
+- New research requests schema-constrained page and passage IDs. The collector checks the referenced text for concrete capabilities, audience signals and specific news developments before deciding what to retry. Plan-level rates and billing cycles appear beside the cited source excerpts. Unknown currencies and conditional pricing remain flagged.
+- A read-only replay of the prior excerpts separated Trello and ClickUp billing options and rejected generic news for Jira and Trello. These rule-based checks can miss valid phrasing. The stricter model response format still needs a live run. No paid calls during this change.
+- Ruff and the locked 100-test suite passed, including notebook kernels and desktop and mobile browser tests.
+
+## 2026-12-30 · Phase 3 · Evidence coverage
+
+- The original live retry completed with two Trello fields and no accepted Jira or ClickUp excerpts. That collector had no per-stage diagnostics. The earlier failure was consistent with a cached sample worker. The app now replaces stale pools and derives progress from saved profiles.
+- The revised collector uses numbered passages, Pydantic validation, targeted queries, Tavily primary searches, Exa and Context.dev follow-ups, and a rule-based critic. The coverage matrix separates cited fields, review flags and gaps. Expand search details for rejection reasons on new runs.
+- Mocked three-competitor evaluation produced 11 cited fields out of 12. The fixture deliberately lacks recent Jira news. This measures workflow behavior on synthetic inputs. The new collector still needs a live evaluation after charge confirmation.
+- Reviewed desktop and mobile coverage baselines. Ruff passed. The locked suite passed 86 tests including notebooks and browser journeys. No additional paid calls during this change.
+
+## 2026-12-30 · Phase 3 · Price checks and targeted retries
+
+- The second collector prompt requests multiple cited pricing excerpts. The app groups explicit USD amounts by tier, unit, price period and billing cycle. It flags single sources, incompatible terms, incomplete offers and disagreements. A follow-up cannot erase earlier conflicting evidence.
+- A second pass searches unresolved categories only. Failed extraction reuses available pages. Transport and content retries share the existing 18-search and six-model-attempt limits per shortlist. No paid calls were made.
+- Ruff passed. The locked notebook, application and browser suite passed all 83 tests. Live quality, independent source coverage and analyst evaluation remain open.
+
+## 2026-12-30 · Phase 3 started · Asana research
+
+- Confirming three qualifying products queues an ordered SQLite shortlist. Three collectors run concurrently outside LangGraph transactions. The dashboard follows each branch. Review, recommendation edits, approval and Markdown export use the saved evidence.
+- Each confirmation authorizes up to 18 Tavily attempts and six GPT-4.1 Mini attempts via OpenRouter, reserving up to USD 0.06 against the shared ledger. An interrupted branch becomes a visible gap on recovery to avoid replaying paid work. Completed profiles survive recovery.
+- The first collector prompt requests exact excerpts. Checks cover official domains, product mentions, citation matching, pricing context and dated news. Review relevance manually. Cross-source price reconciliation, normalized observations and targeted retry remain open.
+- Reviewed desktop and mobile Asana baselines. Ruff passed. `uv run --locked --group visual --group notebooks pytest -q tests/test*.py tests/visual/browser_checks.py` passed 69 tests. No paid calls. Live output quality and provider costs remain unmeasured for this phase.
+
 ## 2026-12-30 · Phase 2 · Three-provider comparison
 
 - Pushed 4a7717e. Codex connected Tavily after local key setup. The Asana screen now compares providers using separate GPT-4.1 Mini extractions with the same query, up to five excerpts and six names each. The first Context extraction failed validation. Validate candidates individually and preserve valid siblings. No raw provider responses or credentials committed.

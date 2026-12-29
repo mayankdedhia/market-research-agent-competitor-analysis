@@ -1,21 +1,23 @@
-"""Session-only review for the fixed public Asana discovery example."""
+"""Shortlist review for the fixed public Asana discovery example."""
 
 import time
+from collections import Counter
 
 import streamlit as st
 
 from .asana import INDEX, REFERENCES, SNAPSHOT, rank_asana
+from .collection import BY_DOMAIN
+from .evidence import critique
 from .live import KEYS, refresh_asana
 
 
-def show_asana():
+def show_asana(service, dispatch):
     state = st.session_state
-    st.badge("Public research · Discovery only", color="blue")
+    st.badge("Public research · Asana", color="blue")
     st.title("Asana alternatives")
     st.write("Project management for small software teams in the US")
     if "asana_result" in state and time.time() - state.asana_result[0] >= 86400:
         state.pop("asana_result")
-        state.pop("asana_confirmed", None)
         st.info("The live search expired. Showing the dated example.")
     with st.expander("Run a new search"):
         st.write(
@@ -46,7 +48,6 @@ def show_asana():
                 )
             else:
                 state.asana_result = (time.time(), mentions, providers)
-                state.pop("asana_confirmed", None)
                 st.rerun()
     stamp, mentions, providers = state.get("asana_result", (0, SNAPSHOT, tuple(KEYS)))
     label = (
@@ -74,7 +75,6 @@ def show_asana():
         )
     if stamp and st.button("Return to saved search"):
         state.pop("asana_result")
-        state.pop("asana_confirmed", None)
         st.rerun()
     result = rank_asana(mentions)
     st.subheader("Review the matches")
@@ -127,18 +127,63 @@ def show_asana():
         for domain, name in options.items()
         if st.checkbox(
             name,
-            value=domain in state.get("asana_confirmed", ()),
             key=f"pick-{stamp}-{domain}",
         )
     ]
-    if state.get("asana_confirmed") != tuple(selected):
-        state.pop("asana_confirmed", None)
-    if st.button("Confirm shortlist", disabled=len(selected) != 3, type="primary"):
-        state.asana_confirmed = result.choose(selected)
-    if state.get("asana_confirmed"):
-        st.success(
-            "Confirmed for this session · " + " · ".join(options[d] for d in selected)
-        )
     st.caption(
-        "This selection does not create a report or change the Canvasport sample."
+        "Confirming authorizes Tavily searches and targeted Exa or Context.dev follow-ups. These providers receive public product names and domains "
+        "for up to 18 search attempts. OpenRouter receives public excerpts for up to six model "
+        "attempts (USD 0.06 reserved against the shared $1 cap). Search credits are separate. "
+        "Shortlists and drafts expire after 24 hours. Approved findings stay on this device."
     )
+    if st.button("Confirm shortlist", disabled=len(selected) != 3, type="primary"):
+        dispatch(service.confirm_shortlist(result.choose(selected)))
+
+
+def show_coverage(profiles):
+    rows = {
+        BY_DOMAIN[domain].name: critique(profile)
+        for domain, profile in profiles.items()
+    }
+    counts = Counter(status for row in rows.values() for status in row.values())
+    st.subheader("Evidence coverage")
+    st.caption(
+        f"{counts['Cited']} of {sum(counts.values())} fields cited · {counts['Review']} need review · {counts['Missing']} missing"
+    )
+    labels = ["Competitor", "Pricing", "Features", "Positioning", "News"]
+    headings = "".join(f"<strong>{label}</strong>" for label in labels)
+    cells = ""
+    for (name, row), profile in zip(rows.items(), profiles.values(), strict=True):
+        cells += f"<strong>{name}</strong>"
+        for field, status in row.items():
+            rating = profile.get("confidence", {}).get(field)
+            score = f"<br><b>{rating['score']}/3</b>" if rating else ""
+            cells += f'<span class="{status.lower()}">{status}{score}</span>'
+    # Only fixed catalog names and the critic's three status labels enter HTML.
+    st.html(
+        """<style>
+    .evidence-grid {display:grid;grid-template-columns:1.15fr repeat(4,1fr);align-items:center;
+        gap:4px;font-size:.92rem;margin-bottom:.4rem}
+    .evidence-grid>* {padding:.55rem .35rem;text-align:center;border-radius:5px}
+    .evidence-grid>*:nth-child(5n+1){text-align:left}
+    .evidence-grid .cited{background:#d9f3e9;color:#105746}
+    .evidence-grid .review{background:#ffedc8;color:#75460a}
+    .evidence-grid .missing{background:#eef0f3;color:#485463}
+    @media(max-width:540px){
+        .evidence-grid{font-size:clamp(10px,2.8vw,13px);gap:2px;grid-template-columns:1.1fr 1fr 1fr 1.2fr 1fr}
+        .evidence-grid>*{padding:.48rem 0;overflow-wrap:anywhere}
+    }</style>"""
+        + f'<div class="evidence-grid">{headings}{cells}</div>'
+    )
+    st.caption(
+        "Cited excerpts match their sources. Check relevance and flagged pricing or language before approval."
+    )
+    if any(profile.get("confidence") for profile in profiles.values()):
+        st.caption(
+            "Evidence confidence · 0 missing · 1 needs review · 2 cited · 3 matching details on distinct pages. Pages may share a publisher."
+        )
+    with st.expander("Search and validation details"):
+        for domain, profile in profiles.items():
+            st.markdown(f"**{BY_DOMAIN[domain].name}**")
+            events = profile.get("diagnostics") or profile["issues"]
+            st.text("\n".join(events) or "No search diagnostics recorded for this run.")

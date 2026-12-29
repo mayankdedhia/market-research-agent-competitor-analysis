@@ -35,13 +35,20 @@ def server(tmp_path):
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
     url = f"http://127.0.0.1:{port}"
+    # Never consume local credentials in browser journeys.
+    entry = tmp_path / "offline.py"
+    entry.write_text(
+        "import runpy, market_research.collection as collection\n"
+        "collection.dotenv_values = lambda *args, **kwargs: {}\n"
+        "runpy.run_path('app.py', run_name='__main__')\n"
+    )
     app = subprocess.Popen(
         [
             sys.executable,
             "-m",
             "streamlit",
             "run",
-            "app.py",
+            str(entry),
             "--server.headless=true",
             "--server.address=127.0.0.1",
             f"--server.port={port}",
@@ -279,12 +286,17 @@ def test_asana(browser, server, device, width, height):
         for name in ("Jira", "ClickUp", "Trello"):
             page.get_by_test_id("stCheckbox").get_by_text(name, exact=True).click()
         expect(confirm).to_be_enabled()
-        confirm.click()
-        success = page.get_by_text("Confirmed for this session", exact=False)
-        expect(success).to_be_visible()
         capture(page, device + "-asana")
-        page.get_by_test_id("stCheckbox").get_by_text("Trello", exact=True).click()
-        expect(success).to_have_count(0)
-        expect(confirm).to_be_disabled()
+        confirm.click()
+        expect(page.get_by_role("button", name="Approve and save")).to_be_visible(
+            timeout=15000
+        )
+        expect(page.get_by_text("Missing evidence", exact=False).first).to_be_visible()
+        expect(page.get_by_text("Evidence coverage", exact=True)).to_be_visible()
+        expect(page.locator(".evidence-grid .missing")).to_have_count(12)
+        expect(page.locator(".evidence-grid .missing b", has_text="0/3")).to_have_count(
+            12
+        )
+        capture(page, device + "-coverage")
     finally:
         page.context.close()

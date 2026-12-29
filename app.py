@@ -9,7 +9,8 @@ from typing import get_args
 import streamlit as st
 
 from market_research import Research
-from market_research.asana_ui import show_asana
+from market_research.asana_ui import show_asana, show_coverage
+from market_research.collection import BY_DOMAIN
 from market_research.discovery_sample import replay
 from market_research.intake import OBJECTIVES, Chart, Display, PlanDraft
 from market_research.reports import ACTIONS, RIVALS
@@ -264,8 +265,42 @@ def scope(service):
 
 def review(service, key):
     draft = service.review(key)
+    if profiles := service.profiles(key):
+        show_coverage(profiles)
     st.markdown(draft.markdown)
     st.divider()
+    domains = None if service.progress(key) else sample_selection(draft, key)
+    st.subheader("Review your recommendation")
+    edit = st.text_area(
+        "Suggested next step", draft.action, key=f"{key}_{draft.version}", max_chars=400
+    )
+    changed = edit.strip() != draft.action or (
+        domains is not None and domains != draft.domains
+    )
+    if changed:
+        st.caption("Apply your edits to preview the new version before approval.")
+    with st.container(horizontal=True):
+        if st.button(
+            "Apply revision",
+            key=f"revise-{key}-{draft.digest}",
+            disabled=not changed or not edit.strip(),
+        ):
+            service.respond(draft, "revise", edit, domains=domains)
+            dispatch(key)
+        if st.button(
+            "Approve and save",
+            type="primary",
+            key=f"approve-{key}-{draft.digest}",
+            disabled=changed,
+        ):
+            service.respond(draft, "approve")
+            dispatch(key)
+        if st.button("Reject draft", key=f"reject-{key}-{draft.digest}"):
+            service.respond(draft, "reject")
+            dispatch(None)
+
+
+def sample_selection(draft, key):
     shortlist = replay()
     options = {c.fit.domain: c.fit.name for c in shortlist.ranked}
     st.subheader("Review the shortlist")
@@ -294,32 +329,7 @@ def review(service, key):
     )
     domains = tuple(domain for domain in options if domain != exclude)
     st.caption("Selected · " + " · ".join(options[d] for d in domains))
-    st.subheader("Review your recommendation")
-    edit = st.text_area(
-        "Suggested next step", draft.action, key=f"{key}_{draft.version}", max_chars=400
-    )
-    changed = edit.strip() != draft.action or domains != draft.domains
-    if changed:
-        st.caption("Apply your edits to preview the new version before approval.")
-    with st.container(horizontal=True):
-        if st.button(
-            "Apply revision",
-            key=f"revise-{key}-{draft.digest}",
-            disabled=not changed or not edit.strip(),
-        ):
-            service.respond(draft, "revise", edit, domains=domains)
-            dispatch(key)
-        if st.button(
-            "Approve and save",
-            type="primary",
-            key=f"approve-{key}-{draft.digest}",
-            disabled=changed,
-        ):
-            service.respond(draft, "approve")
-            dispatch(key)
-        if st.button("Reject draft", key=f"reject-{key}-{draft.digest}"):
-            service.respond(draft, "reject")
-            dispatch(None)
+    return domains
 
 
 STAGES = {
@@ -335,7 +345,12 @@ def request_card(service, job, position=0):
     key, status = job["id"], job["status"]
     spec = service.scope(key)
     with st.container(border=True):
-        stage = STAGES[status]
+        progress = service.progress(key)
+        stage = (
+            "Researching competitors"
+            if progress and status == "running"
+            else STAGES[status]
+        )
         if status == "queued":
             stage += f" · #{position}"
         if status == "running" and job["completed"] == 3:
@@ -344,9 +359,16 @@ def request_card(service, job, position=0):
         if spec:
             st.text(f"{spec.target} · {spec.geography} · {spec.audience}")
         expires = datetime.fromtimestamp(job["expires"]).strftime("%d %b %H:%M")
-        st.caption(
-            f"{key[:8]} · {job['completed']}/3 sample records · {job['seconds']:.1f}s active · $0 spent · Expires {expires}"
-        )
+        if progress:
+            st.caption(
+                f"{key[:8]} · {job['completed']}/3 competitors · Expires {expires}"
+            )
+            for domain, step in progress.items():
+                st.write(f"**{BY_DOMAIN[domain].name}** · {step.capitalize()}")
+        else:
+            st.caption(
+                f"{key[:8]} · {job['completed']}/3 sample records · {job['seconds']:.1f}s active · $0 spent · Expires {expires}"
+            )
         with st.container(horizontal=True):
             if status == "review" and st.button("Review brief", key="open-" + key):
                 open_run(key)
@@ -384,7 +406,12 @@ def dashboard(service, jobs, saved):
         spec = service.scope(item)
         if spec:
             st.text(f"{spec.target} · {spec.geography} · {spec.audience}")
-        if st.button(f"Open sample · {item[:8]}", key="saved-" + item):
+        if st.button(
+            f"Open Asana · {item[:8]}"
+            if service.progress(item)
+            else f"Open sample · {item[:8]}",
+            key="saved-" + item,
+        ):
             open_run(item)
     if st.button("Plan a brief", type="primary"):
         open_run(None)
@@ -394,12 +421,14 @@ def dashboard(service, jobs, saved):
 def watch(snapshot):
     # Fragment reruns outlive the service connection used by the full page.
     with Research(DIRECTORY, slots=SLOTS) as desk:
-        if job_snapshot(desk.jobs()) != snapshot:
+        if job_snapshot(desk, desk.jobs()) != snapshot:
             st.rerun()
 
 
-def job_snapshot(jobs):
-    return [(j["id"], j["status"], j["completed"]) for j in jobs]
+def job_snapshot(service, jobs):
+    return [
+        (j["id"], j["status"], j["completed"], service.progress(j["id"])) for j in jobs
+    ]
 
 
 def main(service):
@@ -422,15 +451,27 @@ def main(service):
                 st.caption("None yet")
             for item in ids:
                 spec = service.scope(item)
-                audience = spec.audience if spec else "Canvasport"
-                if st.button(f"{audience} · {item[:6]}", key=item, width="stretch"):
+                label = spec.audience if spec else "Canvasport"
+                if service.progress(item):
+                    label = "Asana"
+                if st.button(
+                    f"{label} · {item[:6]}",
+                    key=item,
+                    width="stretch",
+                ):
                     open_run(item)
     if key == "dashboard" or any(j["status"] in ("queued", "running") for j in jobs):
-        watch(job_snapshot(jobs))
+        watch(job_snapshot(service, jobs))
     if key == "asana":
-        show_asana()
+        show_asana(service, dispatch)
         return
-    st.badge("Offline demonstration · Synthetic data", color="green")
+    public = bool(key and service.progress(key))
+    if public:
+        st.badge("Public research · Asana", color="blue")
+    elif key != "dashboard" or not any(
+        service.progress(k) for k in [*saved, *(j["id"] for j in jobs)]
+    ):
+        st.badge("Offline demonstration · Synthetic data", color="green")
     if key == "dashboard":
         dashboard(service, jobs, saved)
     elif key in saved:
@@ -438,10 +479,12 @@ def main(service):
         st.download_button(
             "Download Markdown",
             body,
-            f"canvasport-{key[:6]}.md",
+            f"asana-{key[:8]}.md" if public else f"canvasport-{key[:6]}.md",
             "text/markdown",
             type="primary",
         )
+        if public:
+            show_coverage(service.profiles(key))
         st.markdown(body.decode())
     elif key in pending:
         review(service, key)
@@ -463,7 +506,12 @@ def main(service):
 
 
 with Research(DIRECTORY, slots=SLOTS) as service:
-    worker_pool(DIRECTORY, SLOTS)
+    # Streamlit can reload imported modules while retaining the cached pool.
+    # Release its old threads before letting a new worker claim a request.
+    pool = worker_pool(DIRECTORY, SLOTS)
+    if getattr(pool, "research_class", None) is not Research:
+        worker_pool.clear(DIRECTORY, SLOTS)
+        worker_pool(DIRECTORY, SLOTS)
     try:
         main(service)
     except ValueError as exc:
