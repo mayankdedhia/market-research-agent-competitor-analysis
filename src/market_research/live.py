@@ -68,13 +68,13 @@ class Budget:
             db.close()
 
 
-def post(client, url, key, payload, budget=None):
+def post(client, url, key, payload, budget=None, *, retry_transport=True):
     headers = (
         {"x-api-key": key}
         if url == ADAPTERS["Exa"].endpoint
         else {"Authorization": "Bearer " + key}
     )
-    for retry in range(2):
+    for retry in range(2 if retry_transport else 1):
         attempt = budget.reserve() if budget else None
         try:
             response = client.post(url, headers=headers, json=payload)
@@ -96,12 +96,14 @@ def post(client, url, key, payload, budget=None):
                 return data
             if status not in (408, 429, 500, 502, 503, 504):
                 break
-        if not retry:
+        if retry_transport and not retry:
             sleep(1)
     raise ConnectionError(f"Request failed ({status})")
 
 
-def complete(client, key, budget, system, user):
+def complete(
+    client, key, budget, system, user, *, retry_transport=True, response_format=None
+):
     messages = [
         {"role": "system", "content": system},
         {"role": "user", "content": user},
@@ -113,13 +115,13 @@ def complete(client, key, budget, system, user):
         "messages": messages,
         "temperature": 0,
         "max_tokens": 700,
-        "response_format": {"type": "json_object"},
+        "response_format": response_format or {"type": "json_object"},
         "provider": {
             "require_parameters": True,
             "max_price": {"prompt": 0.4, "completion": 1.6, "request": 0},
         },
     }
-    data = post(client, ROUTER, key, payload, budget)
+    data = post(client, ROUTER, key, payload, budget, retry_transport=retry_transport)
     try:
         return data["choices"][0]["message"]["content"]
     except (KeyError, IndexError, TypeError):

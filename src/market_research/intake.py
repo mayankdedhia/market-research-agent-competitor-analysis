@@ -50,7 +50,7 @@ class RunSpec(BaseModel):
     baseline: str = ""
     display: Display = "Automatic"
     charts: tuple[Chart, ...] = ()
-    spending_cap: Literal[0] = 0
+    spending_cap: Literal[0, 0.06] = 0  # USD model reservation per request
 
     @property
     def statement(self):

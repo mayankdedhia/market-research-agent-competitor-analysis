@@ -1,10 +1,13 @@
-"""Single-user offline review service shared by Streamlit and notebooks."""
+"""Single-user review service shared by Streamlit and notebooks."""
 
 import json
 import sqlite3
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
+from queue import Empty, SimpleQueue
+from threading import Event
 from time import sleep
 from time import time as now
 from typing import TypedDict
@@ -15,7 +18,10 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 from langsmith import tracing_context
 
+from .asana import SCOPE, SNAPSHOT, rank_asana
+from .collection import collect, findings
 from .discovery_sample import replay
+from .evidence import confidence
 from .intake import PlanDraft, RunSpec
 from .reports import ACTIONS, RIVALS, Draft, render
 
@@ -41,6 +47,7 @@ class JobSaver(SqliteSaver):
 class State(TypedDict):
     draft: dict
     decision: str
+    profiles: dict
 
 
 def review_node(state: State):
@@ -49,6 +56,11 @@ def review_node(state: State):
     if response["digest"] != draft.digest:
         raise ValueError("Review the latest version.")
     if response["decision"] == "revise":
+        if profiles := state.get("profiles"):
+            draft = findings(
+                draft.run_id, profiles, draft.version + 1, response["action"]
+            )
+            return {"draft": draft.model_dump(), "decision": "revise"}
         draft = render(
             draft.run_id,
             draft.audience,
@@ -79,6 +91,10 @@ class Research:
             id TEXT PRIMARY KEY, status TEXT, created REAL, expires REAL, queued REAL,
             token TEXT, lease_until REAL, started REAL, active REAL DEFAULT 0,
             completed INTEGER DEFAULT 0, response TEXT
+        );
+        CREATE TABLE IF NOT EXISTS competitors(
+            id TEXT, domain TEXT, stage TEXT, profile TEXT,
+            PRIMARY KEY(id,domain)
         );
         BEGIN IMMEDIATE;
         INSERT OR IGNORE INTO jobs(id,status,created,expires,completed)
@@ -112,6 +128,7 @@ class Research:
     def _remove(self, key, status):
         self.saver.delete_thread(key)
         if status != "approved":
+            self.db.execute("DELETE FROM competitors WHERE id=?", (key,))
             self.db.execute("DELETE FROM plans WHERE id=?", (key,))
         self.db.execute(
             """UPDATE jobs SET status=?, response=NULL,token=NULL,
@@ -143,7 +160,9 @@ class Research:
     def jobs(self):
         self.cleanup()
         rows = self.db.execute(
-            """SELECT id,status,created,expires,completed,
+            """SELECT id,status,created,expires,
+            coalesce((SELECT sum(profile IS NOT NULL) FROM competitors
+                      WHERE competitors.id=jobs.id), completed) AS completed,
             active+coalesce(?-started,0) AS seconds, queued
             FROM jobs WHERE status NOT IN ('approved','rejected')
             ORDER BY queued,rowid""",
@@ -190,6 +209,146 @@ class Research:
                     (confirmation, spec.model_dump_json()),
                 )
         return confirmation
+
+    def confirm_shortlist(self, domains):
+        selected = rank_asana(SNAPSHOT).choose(domains)
+        key = uuid4().hex
+        with self._write():
+            stamp = now()
+            self.db.execute(
+                "INSERT INTO jobs(id,status,created,expires,queued) VALUES (?,'queued',?,?,?)",
+                (key, stamp, stamp + 86400, stamp),
+            )
+            self.db.execute(
+                "INSERT INTO plans VALUES (?,?)",
+                (
+                    key,
+                    SCOPE.model_copy(update={"spending_cap": 0.06}).model_dump_json(),
+                ),
+            )
+            self.db.executemany(
+                "INSERT INTO competitors VALUES (?,?,'queued',NULL)",
+                [(key, domain) for domain in selected],
+            )
+        return key
+
+    def progress(self, key):
+        return dict(
+            self.db.execute(
+                "SELECT domain,stage FROM competitors WHERE id=? ORDER BY rowid", (key,)
+            )
+        )
+
+    def profiles(self, key):
+        return {
+            domain: json.loads(raw) if raw else None
+            for domain, raw in self.db.execute(
+                "SELECT domain,profile FROM competitors WHERE id=? ORDER BY rowid",
+                (key,),
+            )
+        }
+
+    def _collect(self, lease, profiles):
+        # Only the lease owner touches SQLite. Network threads post stage changes.
+        pending = [domain for domain, p in profiles.items() if p is None]
+        if not pending:
+            return True
+        # Reserve each branch before dispatch. An expired lease may have made
+        # paid calls, so a replacement worker must not replay that branch.
+        with self._write():
+            if not self._owned(lease):
+                return False
+            stages = self.progress(lease.key)
+            self.db.execute(
+                "UPDATE competitors SET stage='starting' WHERE id=? AND profile IS NULL",
+                (lease.key,),
+            )
+        events = SimpleQueue()
+        stop = Event()
+
+        def agent(domain):
+            def update(stage):
+                if stop.is_set():
+                    raise InterruptedError
+                events.put((domain, stage, None))
+
+            try:
+                profile = collect(domain, update)
+                stage = (
+                    "complete"
+                    if len(profile["evidence"]) == 4 and not profile["issues"]
+                    else "needs review"
+                )
+                events.put((domain, stage, profile))
+            except Exception as exc:  # noqa: BLE001 - propagate worker failures to the lease owner
+                events.put((domain, "failed", exc))
+
+        remaining = len(pending)
+        pool = ThreadPoolExecutor(max_workers=3)
+        try:
+            for domain in pending:
+                if stages[domain] == "queued":
+                    pool.submit(agent, domain)
+                else:
+                    events.put(
+                        (
+                            domain,
+                            "needs review",
+                            {
+                                "observed": None,
+                                "evidence": {},
+                                "issues": [
+                                    "Collection interrupted. Confirm a new shortlist to repeat paid research."
+                                ],
+                            },
+                        )
+                    )
+            failure = None
+            while remaining:
+                try:
+                    event = events.get(timeout=1)
+                except Empty:
+                    event = None
+                if not self._owned(lease):
+                    return False
+                with self._write():
+                    if not self._owned(lease):
+                        return False
+                    self.db.execute(
+                        """UPDATE jobs SET lease_until=min(?+?, started+?-active)
+                        WHERE id=?""",
+                        (now(), LEASE_SECONDS, ACTIVE_LIMIT, lease.key),
+                    )
+                    if not event:
+                        continue
+                    domain, stage, result = event
+                    if result is not None:
+                        remaining -= 1
+                    if isinstance(result, dict) and "confidence" not in result:
+                        result["confidence"] = confidence(result)
+                    if isinstance(result, Exception):
+                        failure = result
+                        result = None
+                    self.db.execute(
+                        "UPDATE competitors SET stage=?,profile=? WHERE id=? AND domain=?",
+                        (
+                            stage,
+                            json.dumps(result) if result else None,
+                            lease.key,
+                            domain,
+                        ),
+                    )
+                    if result:
+                        self.db.execute(
+                            "UPDATE jobs SET completed=(SELECT count(profile) FROM competitors WHERE competitors.id=jobs.id) WHERE id=?",
+                            (lease.key,),
+                        )
+            if failure:
+                raise failure
+            return True
+        finally:
+            stop.set()
+            pool.shutdown(wait=False, cancel_futures=True)
 
     def claim(self):
         self.cleanup()
@@ -251,9 +410,14 @@ class Research:
         ).fetchone()
 
     def execute(self, lease):
-        """Validate the three local records outside the checkpoint transaction."""
+        """Collect evidence or validate local records outside the checkpoint transaction."""
         try:
-            for index, rival in enumerate(RIVALS):
+            if not self._owned(lease):
+                return False
+            profiles = self.profiles(lease.key)
+            if profiles and not self._collect(lease, profiles):
+                return False
+            for index, rival in enumerate(() if profiles else RIVALS):
                 if index < lease.completed:
                     continue
                 if not self._owned(lease):
@@ -304,6 +468,13 @@ class Research:
 
     def _transition(self, key, response):
         if response is None:
+            if profiles := self.profiles(key):
+                draft = findings(key, profiles)
+                self.graph.invoke(
+                    {"draft": draft.model_dump(), "profiles": profiles, "decision": ""},
+                    config(key),
+                )
+                return
             raw = self.db.execute(
                 "SELECT scope FROM plans WHERE id=?", (key,)
             ).fetchone()[0]
@@ -343,6 +514,8 @@ class Research:
             raise ValueError("Enter a recommendation of 1 to 400 characters.")
         if domains is not None and decision != "revise":
             raise ValueError("Apply shortlist changes before approval.")
+        if domains is not None and self.progress(key):
+            raise ValueError("Confirm a new shortlist to change competitors.")
         selected = draft.domains if domains is None else replay().choose(domains)
         response = json.dumps(
             {

@@ -10,6 +10,7 @@ log = logging.getLogger(__name__)
 
 class Workers:
     def __init__(self, directory, slots=3):
+        self.research_class = Research
         self.directory = directory
         self.slots = slots
         self.stop = Event()
@@ -24,7 +25,7 @@ class Workers:
     def _loop(self):
         while not self.stop.is_set():
             try:
-                with Research(self.directory, slots=self.slots) as desk:
+                with self.research_class(self.directory, slots=self.slots) as desk:
                     while not self.stop.is_set():
                         self.wake.clear()
                         lease = desk.claim()
@@ -33,7 +34,7 @@ class Workers:
                         else:
                             self.wake.wait(1)
             except Exception:
-                log.exception("Offline worker failed")
+                log.exception("Research worker failed")
                 self.stop.wait(1)
 
     def close(self):
