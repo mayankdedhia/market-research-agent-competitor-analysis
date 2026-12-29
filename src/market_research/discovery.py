@@ -91,16 +91,6 @@ def discover(case: Case, search, *, focus="product") -> Shortlist:
     spec = case.spec
     if spec.questions:
         raise ValueError(spec.questions[0])
-    blocked = {
-        identity(x)
-        for x in (
-            spec.target,
-            spec.website,
-            *case.target_aliases,
-            *spec.exclusions.split(","),
-        )
-        if x.strip()
-    }
     query = f"{spec.target} alternatives for {spec.buyer} in {spec.geography} · {spec.market}"
     if focus == "buyer":
         query = f"For {spec.buyer} in {spec.geography}, alternatives to {spec.target} in {spec.market}"
@@ -123,6 +113,22 @@ def discover(case: Case, search, *, focus="product") -> Shortlist:
     if len(warnings) == len(PROVIDERS):
         raise ValueError("No discovery provider available.")
 
+    return rank(case, providers, references, warnings)
+
+
+def rank(case: Case, providers, references, warnings=()) -> Shortlist:
+    """Rank reviewed identities using only the domains in this search."""
+    spec = case.spec
+    blocked = {
+        identity(x)
+        for x in (
+            spec.target,
+            spec.website,
+            *case.target_aliases,
+            *spec.exclusions.split(","),
+        )
+        if x.strip()
+    }
     ranked = []
     seen = set()
     for fit in case.products:
@@ -133,7 +139,7 @@ def discover(case: Case, search, *, focus="product") -> Shortlist:
         names = {identity(n) for n in (fit.name, *fit.aliases)}
         if domain not in providers or domain in blocked or names & blocked:
             continue
-        sources = (str(fit.official), *sorted(references[domain]))
+        sources = (str(fit.official), *sorted(references.get(domain, ())))
         candidate = Candidate(fit, tuple(sorted(providers[domain])), sources)
         if fit.substitution >= 3 and candidate.score >= 7:
             ranked.append(candidate)

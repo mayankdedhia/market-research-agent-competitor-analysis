@@ -9,6 +9,7 @@ from typing import get_args
 import streamlit as st
 
 from market_research import Research
+from market_research.asana_ui import show_asana
 from market_research.discovery_sample import replay
 from market_research.intake import OBJECTIVES, Chart, Display, PlanDraft
 from market_research.reports import ACTIONS, RIVALS
@@ -413,6 +414,8 @@ def main(service):
             open_run(None)
         if st.button("Dashboard", width="stretch"):
             open_run("dashboard")
+        if st.button("Asana discovery", width="stretch"):
+            open_run("asana")
         for label, ids in [("Awaiting review", pending), ("Approved briefs", saved)]:
             st.subheader(label)
             if not ids:
@@ -424,6 +427,9 @@ def main(service):
                     open_run(item)
     if key == "dashboard" or any(j["status"] in ("queued", "running") for j in jobs):
         watch(job_snapshot(jobs))
+    if key == "asana":
+        show_asana()
+        return
     st.badge("Offline demonstration · Synthetic data", color="green")
     if key == "dashboard":
         dashboard(service, jobs, saved)

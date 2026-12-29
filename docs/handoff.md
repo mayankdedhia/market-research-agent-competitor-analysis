@@ -1,5 +1,12 @@
 # Session handoff
 
+## 2026-12-30 · Phase 2 · Public shortlist review
+
+- Codex continued after 45ac766 with [Asana discovery](../README.md#asana-discovery) in Streamlit. The saved result uses provider attributions from run two below. Optional refresh reuses the live client and budget. No new paid calls during this change. Only the fixed public scope is enabled. No private notes, raw provider records or exports enter the saved example.
+- Six assessments in asana.py use product links plus [G2](https://www.g2.com/articles/project-management-for-software-teams) and [TechRepublic](https://www.techrepublic.com/article/asana-alternatives/). These are provisional judgments. Jira and ClickUp scored 8. Trello and the proposed monday dev match scored 7. US coverage needs stronger evidence. No independent label set or precision claim. Selection is session-only.
+- Mobile Escape left the sidebar in front of the controls. Testing a backdrop tap fixed the journey. Reviewed two new baselines. Ruff and `uv run --locked --group visual --group notebooks pytest -q tests/test*.py tests/visual/browser_checks.py` passed with 60 tests, zero failures or skips. Checked refresh using mocked credentials and transport.
+- Next obtain independent labels and compare all three providers when Tavily is configured. Durable live review, arbitrary scope discovery and live reports are outstanding.
+
 ## 2026-12-30 · Phase 2 · First live discovery check
 
 - Owner confirmed Context.dev and authorized $1 total for GPT-4.1 Mini on OpenRouter. Codex added the [opt-in Asana test](../README.md#optional-live-discovery-test) after 26a0a60. Local .env, ledger and credentials stay out of Git. No tracing or Tavily calls.

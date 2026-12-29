@@ -156,7 +156,7 @@ def grounded_leads(raw, pages):
             yield lead.name, evidence
 
 
-def run(client, env, budget):
+def search_asana(client, env, budget):
     plan = PlanDraft.propose(
         "Asana",
         buyer="small software teams",
@@ -209,9 +209,11 @@ def run(client, env, budget):
     if not any(r.pages for r in search.measurements):
         raise RuntimeError("No usable provider results")
     pages = []
+    origins = {}
     seen = set()
     for result in search.measurements:
         for page in result.pages[:5]:
+            origins.setdefault(str(page.url), set()).add(result.provider)
             if str(page.url) not in seen:
                 seen.add(str(page.url))
                 pages.append(page)
@@ -232,7 +234,29 @@ def run(client, env, budget):
     print("Unverified leads for human review", leads)
     if len(leads) < 3:
         print("Insufficient matches. Review before proceeding.")
-    return leads
+    mentions = {
+        name: tuple(
+            sorted(
+                {provider for i in ids for provider in origins[str(pages[i - 1].url)]}
+            )
+        )
+        for name, ids in leads
+    }
+    return leads, mentions, tuple(m.provider for m in search.measurements if m.pages)
+
+
+def run(client, env, budget):
+    return search_asana(client, env, budget)[0]
+
+
+def refresh_asana():
+    env = dotenv_values(ROOT / ".env", interpolate=False)
+    budget = Budget(
+        ROOT / "storage" / "openrouter-tests.sqlite", env["OPENROUTER_TEST_BUDGET_USD"]
+    )
+    with httpx.Client(timeout=15, follow_redirects=False) as client:
+        _, mentions, providers = search_asana(client, env, budget)
+        return mentions, providers
 
 
 def main():
@@ -244,14 +268,8 @@ def main():
         help="Run the public Asana test using search credits and OpenRouter",
     )
     parser.parse_args()
-    env = dotenv_values(ROOT / ".env", interpolate=False)
     try:
-        budget = Budget(
-            ROOT / "storage" / "openrouter-tests.sqlite",
-            env["OPENROUTER_TEST_BUDGET_USD"],
-        )
-        with httpx.Client(timeout=15, follow_redirects=False) as client:
-            run(client, env, budget)
+        refresh_asana()
     except (RuntimeError, ConnectionError) as exc:
         raise SystemExit(str(exc)) from None
     except (KeyError, ValueError, TypeError, ArithmeticError, ValidationError) as exc:

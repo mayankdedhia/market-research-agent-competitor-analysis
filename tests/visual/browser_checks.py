@@ -252,3 +252,39 @@ def test_dashboard(browser, server, tmp_path, device, width, height):
         raise
     finally:
         page.context.close()
+
+
+@pytest.mark.parametrize(
+    "device,width,height", [("desktop", 1440, 960), ("mobile", 390, 844)]
+)
+def test_asana(browser, server, device, width, height):
+    RESULTS.mkdir(exist_ok=True)
+    page = browser.new_page(
+        viewport={"width": width, "height": height},
+        reduced_motion="reduce",
+        locale="en-US",
+    )
+    page.set_default_timeout(8000)
+    try:
+        page.goto(server)
+        expect(page.get_by_text("Proofharbor", exact=True)).to_be_visible(timeout=20000)
+        if device == "mobile":
+            page.get_by_test_id("stExpandSidebarButton").click()
+        page.get_by_role("button", name="Asana discovery").click()
+        expect(page.get_by_text("Asana alternatives", exact=True)).to_be_visible()
+        if device == "mobile" and page.get_by_test_id("stSidebar").is_visible():
+            page.mouse.click(width - 8, height / 2)
+        confirm = page.get_by_role("button", name="Confirm shortlist")
+        expect(confirm).to_be_disabled()
+        for name in ("Jira", "ClickUp", "Trello"):
+            page.get_by_test_id("stCheckbox").get_by_text(name, exact=True).click()
+        expect(confirm).to_be_enabled()
+        confirm.click()
+        success = page.get_by_text("Confirmed for this session", exact=False)
+        expect(success).to_be_visible()
+        capture(page, device + "-asana")
+        page.get_by_test_id("stCheckbox").get_by_text("Trello", exact=True).click()
+        expect(success).to_have_count(0)
+        expect(confirm).to_be_disabled()
+    finally:
+        page.context.close()

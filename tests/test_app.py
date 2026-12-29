@@ -49,3 +49,30 @@ def test_statement_conflict(tmp_path, monkeypatch):
     app.radio(key="field_display").set_value("Tables only").run()
     click(app, "Confirm and start")
     assert b"private memo" not in (tmp_path / "research.sqlite").read_bytes()
+
+
+def test_asana_review(tmp_path, monkeypatch):
+    monkeypatch.setenv("RESEARCH_DIR", str(tmp_path))
+    calls = []
+
+    def search():
+        calls.append(1)
+        return {"Jira": ("Exa",), "New product": ("Exa",)}, ("Exa",)
+
+    monkeypatch.setattr("market_research.asana_ui.refresh_asana", search)
+    app = AppTest.from_file("../app.py", default_timeout=15).run()
+    click(app, "Asana discovery")
+    click(app, "Search now")
+    assert not calls
+    for box in app.checkbox:
+        if box.label in ("Jira", "ClickUp", "Trello"):
+            box.check()
+    app.run()
+    click(app, "Confirm shortlist")
+    assert app.success and not app.get("download_button")
+    next(b for b in app.checkbox if b.label.startswith("I authorize")).check()
+    click(app, "Search now")
+    assert calls == [1] and not app.success
+    assert not any(b.label == "Confirm shortlist" for b in app.button)
+    click(app, "Return to saved search")
+    assert not app.success and calls == [1]

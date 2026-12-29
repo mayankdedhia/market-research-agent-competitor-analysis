@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 import httpx
 import pytest
 
-from market_research.live import MODEL, ROUTER, Budget, post, run
+from market_research.live import MODEL, ROUTER, Budget, post, search_asana
 from market_research.providers import ADAPTERS
 
 
@@ -85,9 +85,12 @@ def test_partial_live_with_simulated_transport(tmp_path, capsys):
         )
 
     with httpx.Client(transport=httpx.MockTransport(handler)) as client:
-        assert run(client, env, Budget(tmp_path / "ledger", "0.02")) == [
-            ("Linear", [1])
-        ]
+        leads, mentions, providers = search_asana(
+            client, env, Budget(tmp_path / "ledger", "0.02")
+        )
+        assert leads == [("Linear", [1])]
+        assert mentions == {"Linear": ("Exa",)}
+        assert providers == ("Exa",)
     assert len(urls) == 4 and "secret" not in capsys.readouterr().out
 
 

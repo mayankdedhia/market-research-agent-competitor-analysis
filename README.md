@@ -2,7 +2,7 @@
 
 **Phase 2 in progress · Competitor discovery** — [Notebook 03](notebooks/03_competitor_discovery.ipynb) ranks fictional products, shows evidence for each score and simulates shortlist review. The app uses the same offline ranking for its Canvasport sample. [Notebook 01](notebooks/01_search_providers.ipynb) compares synthetic Tavily, Context.dev and Exa responses.
 
-**Streamlit · Offline request queue** — Review a [synthetic three-rival brief](examples/canvasport.md) for Canvasport. Build a plan from a short request or a form. The primary audience sets the recommendation. You can change the shortlist during review. Background workers process up to three requests at once. Live discovery is a separate command-line experiment.
+**Streamlit · Offline request queue** — Review a [synthetic three-rival brief](examples/canvasport.md) for Canvasport. Build a plan from a short request or a form. The primary audience sets the recommendation. You can change the shortlist during review. Background workers process up to three requests at once. Use the sidebar for the separate Asana discovery experiment.
 
 ## Run locally
 
@@ -17,9 +17,15 @@ Try `Slack in India for founders, exclude Teams, last 30 days` and select **Prop
 
 Use **Edit statement** to change values within the sentence template or **Edit fields** for structured edits. Check field origins and the report display preference. Confirming saves the scope locally and opens the Canvasport sample. Private notes stay in the session. Open **See scores and selection evidence**. Under **Leave out of the brief**, select Proofharbor to bring Inkpad into the report. Edit the recommendation if needed, then select **Apply revision**. Check the updated prices and sources before approving. Reopen the draft from the sidebar after restarting the app. Approve and download Markdown, or reject to discard the draft. Drafts expire after 24 hours and are purged on the next service access. Approved briefs persist in the ignored local database under `storage/`. The demo supports one local operator.
 
+### Asana discovery
+
+Open **Asana discovery** in the sidebar. On mobile, open the sidebar first and tap outside it to return to the page. The saved 30 Dec 2026 search opens without a provider call. Review product pages, score breakdowns and the two lower-scoring leads. Choose three products and confirm. Editing a selection invalidates confirmation. The shortlist stays in this session and has no report export.
+
+**Run a new search** uses the fixed Asana scope after charge confirmation. A refresh replaces the mentions, leaving the six dated product assessments unchanged. Unrecognized names stay under Other leads until reviewed. A failed request keeps the prior result. The app checks for expiration on reopening the screen or interacting with it after 24 hours.
+
 ### Optional live discovery test
 
-Run `uv run --locked python -m market_research.live --live` from the project checkout only when authorized to use OpenRouter and search credits. The app and notebooks stay offline. For a fresh setup, copy [.env.example](.env.example) to a private .env file and fill in OpenRouter plus Context.dev or Exa. Tavily and LangSmith are unused.
+Run `uv run --locked python -m market_research.live --live` from the project checkout only when authorized to use OpenRouter and search credits. The notebooks and Canvasport sample stay offline. For a fresh setup, copy [.env.example](.env.example) to a private .env file and fill in OpenRouter plus Context.dev or Exa. Tavily and LangSmith are unused.
 
 The command sends Asana and the Executive audience to GPT-4.1 Mini, then searches for Asana alternatives for small US software teams. It sends up to five public titles and excerpts per provider to the model. The console lists numbered links and candidate names with matching mentions. Verify official domains and buyer fit before ranking. No leads enter the synthetic report.
 
@@ -43,7 +49,7 @@ uv run --group notebooks ruff check app.py src tests
 
 ### Automated visual testing
 
-[Run the Playwright workflow](docs/visual_testing.md) for desktop and mobile layouts. GitHub Actions compares sixteen screenshots on pull requests and pushes to main, then checks citations, revision, approval and the downloaded report.
+[Run the Playwright workflow](docs/visual_testing.md) for desktop and mobile layouts. GitHub Actions compares eighteen screenshots on pull requests and pushes to main, then checks citations, revision, approval and the downloaded report.
 
 ## Approved one-line primer
 
