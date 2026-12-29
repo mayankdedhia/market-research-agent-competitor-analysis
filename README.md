@@ -1,6 +1,6 @@
 # Market Research Agent — Competitor Analysis
 
-**Phase 3 · Parallel research** — [Confirm an Asana shortlist](#asana-discovery) to collect and review public evidence for three competitors.
+**Phase 4 · Briefing** — Review a cited comparison for five audiences, compare a selected prior brief and preview the files to save. See the [Asana example](examples/asana.md) and [export instructions](#review-and-export).
 
 **Competitor discovery** — [Notebook 03](notebooks/03_competitor_discovery.ipynb) ranks fictional products, shows evidence for each score and simulates shortlist review. The app uses the same offline ranking for its Canvasport sample. [Notebook 01](notebooks/01_search_providers.ipynb) compares synthetic Tavily, Context.dev and Exa responses.
 
@@ -19,6 +19,18 @@ Try `Slack in India for founders, exclude Teams, last 30 days` and select **Prop
 
 Use **Edit statement** to change values within the sentence template or **Edit fields** for structured edits. Check field origins and the report display preference. Confirming saves the scope locally and opens the Canvasport sample. Private notes stay in the session. Open **See scores and selection evidence**. Under **Leave out of the brief**, select Proofharbor to bring Inkpad into the report. Edit the recommendation if needed, then select **Apply revision**. Check the updated prices and sources before approving. Reopen the draft from the sidebar after restarting the app. Approve and download Markdown, or reject to discard the draft. Drafts expire after 24 hours and are purged on the next service access. Approved briefs persist in the ignored local database under `storage/`. The demo supports one local operator.
 
+### Review and export
+
+Select the reader, additional sections, chart preferences and optional prior brief in the Canvasport plan or **Briefing options** on Asana discovery. **Change readers** at review reuses the collected evidence. Apply revisions before previewing files. Only an explicitly selected, approved Phase 4 brief for the same example enters a comparison. Changes in feature mentions, positioning excerpts and news may reflect search coverage. Prices require matching terms. Legacy Markdown downloads remain available.
+
+Automatic display orders the supported charts for the reader. Price bars require two products with comparable, corroborated offers. The feature matrix shows mentions and the timeline shows the latest dated item per product in the window. Tables retain gaps and source links. Other chart requests get an explanation. Neither example currently collects target metrics.
+
+Markdown is always included. Select **HTML** for a self-contained interactive copy or **ZIP** for Markdown with relative PNG files. Kaleido needs a Chrome installation or a Chromium executable specified by the BROWSER_PATH environment variable. If rendering fails, select **Tables ZIP** and preview it separately. Use **Preview selected files**, check the content, then **Approve and save**. The service checks SHA-256 digests and serves the reviewed bytes after restart. Rejecting a draft removes its temporary previews.
+
+The [public sample](examples/asana.md) replays selected, shortened public passages from the 29 December 2026 collection in isolated storage. The dated shortlist supplies the selection rationale. Missing titles and dates are marked. One ClickUp positioning page returned HTTP 404 and was omitted. The excerpts do not establish comparable prices. This example does not constitute a new live search or a user approval.
+
+Explore [orchestration](notebooks/06_orchestrator.ipynb), [end-to-end review](notebooks/09_end_to_end_research.ipynb) and [visualization checks](notebooks/11_report_visualizations.ipynb) offline.
+
 ### Asana discovery
 
 Open **Asana discovery** in the sidebar. On mobile, open the sidebar first and tap outside it to return to the page. The saved 30 Dec 2026 search opens without a provider call. Open **Compare providers** to inspect the names and qualifying matches for Tavily, Context.dev and Exa. Review product pages, score breakdowns and unresolved leads. Choose three products. **Confirm shortlist** saves the ordered domains and fixed scope in SQLite and authorizes live collection. Configure OpenRouter and the available search providers in .env. Each competitor gets one concurrent collector. With all providers configured, it starts with three Tavily searches for pricing, product details and news. GPT-4.1 Mini selects page and passage numbers in a schema-constrained response. The app builds every excerpt directly from the text shown to the model. Including retries, one confirmation allows up to 18 search attempts and six model attempts (USD 0.06 reserved against the shared cap). Search credits are separate.
@@ -27,7 +39,7 @@ Follow each product on the progress page or dashboard. A rule-based critic can r
 
 **Evidence coverage** — The matrix shows Cited, Review or Missing for each product and field. Cited means the excerpt passed source checks. A person still needs to assess relevance. The collector prioritizes US English pages using query terms, URL locale and a script heuristic. Other Latin-script languages can still pass. Expand **Search and validation details** for provider counts, rejected pages, invalid selections and critic decisions. Older drafts have no detailed search log. The app stores selected excerpts and diagnostics locally without retaining full provider responses.
 
-**Evidence confidence** — New runs save each score and its reason alongside the evidence. The matrix and Markdown export use the same 0–3 scale. This is a rule-based review aid. A score of 3 can come from pages owned by the same vendor and carries no statistical guarantee.
+**Evidence confidence** — New runs save each score and its reason alongside the evidence. The matrix and Markdown, HTML and ZIP exports use the same 0–3 scale. This is a rule-based review aid. A score of 3 can come from pages owned by the same vendor and carries no statistical guarantee.
 
 | Score | Meaning |
 | --- | --- |
@@ -38,7 +50,7 @@ Follow each product on the progress page or dashboard. A rule-based critic can r
 
 **Reading pricing evidence** — The collector asks for up to three pricing passages per pass. It splits recognized plans and rates, linking each to the underlying excerpt. A parenthesized alternate rate can inherit the preceding unit, price period and explicit currency within a plan. A standalone dollar sign leaves the currency unresolved. The parser distinguishes plan labels from benefits such as unlimited boards and flags promotional or reference prices. It compares explicit USD amounts only when the recognized tier, unit, price period and billing cycle match. An annual contract quoted per month differs from a price per year. Different terms, conditional offers, unrecognized tiers and missing details need manual review. A single source is flagged. Separate paths on the same vendor site may corroborate a quote but do not establish independent verification. Conflicting amounts remain visible with their citations in the draft and approved export.
 
-**Evidence checks** — Pricing, core features and positioning use official domains. News requires a publication date in the last 90 days and a reported development with specific details. Generic update headings and speculative claims fail screening. Separate rules look for concrete product capabilities and an intended audience or use case. Generic workflow language, negated capabilities and planned features fail feature screening. These vocabulary checks can miss unfamiliar wording. The app checks source categories and reference bounds, then logs rejection reasons for the reviewer. Review their meaning, tier, currency and billing terms yourself. Missing evidence, provider failures and interrupted collections appear in the draft. Completed profiles survive restart. An interrupted branch is flagged to avoid repeating charges. Confirm a new shortlist to collect again. Editing the recommendation, approving and rejecting use the saved evidence without new calls. Approval enables Markdown download. Unapproved requests expire after 24 hours.
+**Evidence checks** — Pricing, core features and positioning use official domains. News requires a publication date in the last 90 days and a reported development with specific details. Generic update headings and speculative claims fail screening. Separate rules look for concrete product capabilities and an intended audience or use case. Generic workflow language, negated capabilities and planned features fail feature screening. These vocabulary checks can miss unfamiliar wording. The app checks source categories and reference bounds, then logs rejection reasons for the reviewer. Review their meaning, tier, currency and billing terms yourself. Missing evidence, provider failures and interrupted collections appear in the draft. Completed profiles survive restart. An interrupted branch is flagged to avoid repeating charges. Confirm a new shortlist to collect again. Editing the recommendation, approving and rejecting use the saved evidence without new calls. Approval enables the selected downloads. Unapproved requests expire after 24 hours.
 
 **Run a new search** uses the fixed Asana scope after charge confirmation. A refresh replaces the mentions, leaving the six dated product assessments unchanged. Unrecognized names stay under Other leads until reviewed. A failed request keeps the prior result. The app checks for expiration on reopening the screen or interacting with it after 24 hours.
 
@@ -68,7 +80,7 @@ uv run --group notebooks ruff check app.py src tests
 
 ### Automated visual testing
 
-[Run the Playwright workflow](docs/visual_testing.md) for desktop and mobile layouts. GitHub Actions compares eighteen screenshots on pull requests and pushes to main, then checks citations, revision, approval and the downloaded report.
+[Run the Playwright workflow](docs/visual_testing.md) for desktop and mobile layouts. GitHub Actions compares twenty screenshots on pull requests and pushes to main, then checks citations, revision, approval and the downloaded report.
 
 ## Approved one-line primer
 
@@ -85,7 +97,7 @@ Enter a company name or describe a decision. The Orchestrator suggests a [comple
 | Field | Decision |
 | --- | --- |
 | Agent goal | Turn a target company, market and audience into a shareable comparison of the three most relevant direct competitors, with evidence for each finding. |
-| Where do people use it? | A single-user Streamlit web app with a query box, editable plan, request dashboard, editable shortlist, comparison preview and Markdown or HTML download. |
+| Where do people use it? | A single-user Streamlit web app with a query box, editable plan, request dashboard, editable shortlist, comparison preview and Markdown, HTML or ZIP download. |
 | What steps does it take, in order? | 1. Confirm scope and run permissions → 2. Discover and rank rivals → 3. Resolve ambiguity with the user → 4. Collect evidence per rival → 5. Extract and validate claims → 6. Draft and review → 7. Save and export on approval. |
 | What can it actually do? | Read through Tavily Search, Context Search, Exa Search and a public page reader. A fifth tool saves the approved version and prepares its export. |
 | What does it need to remember? | Keep unsubmitted inputs in the current session and authorized run checkpoints locally for 24 hours. Keep approved briefs locally until the user confirms deletion, and use prior briefs only when selected. |

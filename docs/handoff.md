@@ -2,6 +2,13 @@
 
 **Repository workflow** — Push each commit to its upstream branch and verify synchronization.
 
+## 2026-12-30 · Phase 4 · Briefing and reviewed exports
+
+- Canvasport and Asana now share five reader views, additional stakeholder sections, selected baseline comparisons, numbered sources and chart decisions. Readers and recommendations can change without collecting again. Previously approved Markdown remains downloadable. Only new snapshots can serve as baselines.
+- Select optional HTML and ZIP formats during review. Approval checks the draft and file digests. Restart and tamper tests cover exact-byte downloads. Kaleido needs Chrome or BROWSER_PATH. Tables ZIP is a separate preview when static rendering fails.
+- Replayed an edited subset of saved public excerpts for Jira, ClickUp and Trello in temporary storage. Checked 27 references against 11 distinct bibliography entries in [the example](../examples/asana.md). All retained links returned HTTP 200. Excluded a ClickUp positioning page that returned 404. No paid calls or changes to stored research. Live recollection and human acceptance remain untested. The current collectors have no comparable target metrics.
+- Reviewed desktop and mobile screenshots, including network-disabled HTML. Ruff and all 118 locked tests passed. The suite covers all eight notebooks in fresh kernels and verifies the three PNG files in the ZIP using local Chromium. The next milestone is Phase 5 evaluation.
+
 ## 2026-12-30 · Phase 3 · Confidence and precision
 
 - The last live run returned 11 fields with excerpts, including a generic ClickUp workflow description and a Trello benefit interpreted as an Unlimited tier. Offline replay with the new rules removed the unsupported feature and preserved the Standard plan. All three products still have pricing gaps. No live calls or draft edits during this change.

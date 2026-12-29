@@ -15,9 +15,9 @@ Numbers give the final reading order. Build each notebook when its underlying ca
 | 2 | [03_competitor_discovery.ipynb](../notebooks/03_competitor_discovery.ipynb) | Inspect ranking evidence and test aliases, exclusions and a tied shortlist. |
 | 3 | 04_research_collector.ipynb | Inspect parallel retrieval, deduplication, dates and failed pages. |
 | 3 | 05_analysis_agent.ipynb | Check extracted prices, features, positioning and news against supporting passages. |
-| 4 | 06_orchestrator.ipynb | Visualize graph transitions and inspect typed state at handoffs. |
-| 4 | 09_end_to_end_research.ipynb | Generate a cited briefing, inspect audience changes and verify the approved export. |
-| 4 | 11_report_visualizations.ipynb | Compare chart choices by stakeholder, test missing and conflicting evidence, trace citations and verify interactive and static exports across screen sizes. |
+| 4 | [06_orchestrator.ipynb](../notebooks/06_orchestrator.ipynb) | Visualize graph transitions and inspect typed state at handoffs. |
+| 4 | [09_end_to_end_research.ipynb](../notebooks/09_end_to_end_research.ipynb) | Generate a cited briefing, inspect audience changes and verify the approved export. |
+| 4 | [11_report_visualizations.ipynb](../notebooks/11_report_visualizations.ipynb) | Compare chart choices by stakeholder, test missing and conflicting evidence, trace citations and verify interactive and static exports across screen sizes. |
 | 5 | 08_agent_evaluations.ipynb | Compare prompt and model versions on held-out cases. Document failures, latency and cost. |
 
 ## Notebook standard

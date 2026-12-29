@@ -230,8 +230,7 @@ week3/
     tools/                    three adapters, page reader and approved export
     prompts/                  versioned role instructions
     evidence.py               claim validation and source resolution
-    visualizations/           price, feature, timeline and audience charts, themes and validation
-    reports/                  Phase 4 migration of reports.py to Markdown and HTML renderers
+    reports/                  sample and public rows, audience briefs, charts and file exports
     storage.py                checkpoints, expiry and approved reports
     ui/                       scope, progress, review and download views
   notebooks/                  phased experiments against the shared service

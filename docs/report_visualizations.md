@@ -1,6 +1,6 @@
 # Report visualization strategy
 
-**Approved direction · Planned implementation** — Help readers compare evidence and decide what to investigate next. The current demo uses a fixed price preview and Markdown. Phase 4 introduces interactive reports.
+**Phase 4** — Price bars, a feature mention matrix and an event timeline are available in review and standalone HTML. Markdown retains the evidence table. Optional ZIPs include static images. Other views below remain planned.
 
 ## Reader experience
 

@@ -18,6 +18,8 @@ uv run --locked --group visual --group notebooks pytest -q tests/test*.py tests/
 
 ## What the checks cover
 
+The offline export test previews and approves HTML and a Markdown ZIP in temporary storage. It verifies each PNG and relative path, then opens the saved HTML in Chromium with networking disabled at 1440 and 390 pixels. It checks chart rendering, citations, the evidence table and horizontal overflow. Inspect the offline screenshots in visual-results after running the suite.
+
 | State | Desktop at 1440 × 960 | Mobile width at 390 × 844 |
 | --- | --- | --- |
 | Plan | [Research scope and price bars](../tests/visual/baselines/desktop-plan.png) | [Stacked scope and chart](../tests/visual/baselines/mobile-plan.png) |
