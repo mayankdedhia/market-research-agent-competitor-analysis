@@ -8,17 +8,11 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, HttpUrl, TypeAdapter, ValidationError
 
-OBJECTIVES = {
-    "Executive": "decide which competitive developments to monitor",
-    "Consultant": "recommend options to a client",
-    "Analyst": "identify changes since the last review",
-    "Founder": "decide how to differentiate a new product",
-    "Social media agency": "choose a messaging experiment",
-}
 Chart = Literal[
     "Price bars",
     "Feature matrix",
     "Event timeline",
+    "Market share",
     "Messaging matrix",
     "Positioning matrix",
     "Radar chart",
@@ -40,7 +34,7 @@ class RunSpec(BaseModel):
     geography: str
     audience: Audience = "Executive"
     objective: str
-    focus: str = "pricing, core features and positioning"
+    focus: str = "pricing, core features, positioning, target audience and market share"
     days: int = 90
     website: str = ""
     rivals: str = ""
@@ -50,7 +44,7 @@ class RunSpec(BaseModel):
     baseline: str = ""
     display: Display = "Automatic"
     charts: tuple[Chart, ...] = ()
-    spending_cap: Literal[0, 0.06] = 0  # USD model reservation per request
+    spending_cap: Literal[0, 0.06, 0.08] = 0  # USD model reservation per request
 
     @property
     def is_sample(self):
@@ -62,7 +56,7 @@ class RunSpec(BaseModel):
             f"Identify three competitors of {self.target} in {self.market}.\n"
             f"Study {self.buyer} across {self.geography}.\n"
             f"Compare {self.focus} and cover news from the last {self.days} days.\n"
-            f"Prepare a cited brief for {self.audience} readers to {self.objective}.\n"
+            f"Prepare a cited brief to {self.objective}.\n"
             f"Exclude {self.exclusions or 'none'}."
         )
 
@@ -113,7 +107,7 @@ class RunSpec(BaseModel):
         return tuple(issues)
 
 
-def suggestions(target, audience):
+def suggestions(target):
     market, buyer, geography = {
         "slack": ("workplace messaging", "business teams", "worldwide"),
         "canvasport": ("project management", "creative teams", "the US"),
@@ -125,20 +119,20 @@ def suggestions(target, audience):
         "market": market,
         "buyer": buyer,
         "geography": geography,
-        "objective": OBJECTIVES[audience],
+        "objective": "identify competitive strengths and gaps",
     }
 
 
 def parse_query(query):
     head, *clauses = query.strip().split(",")
     values = {}
-    roles = {a.lower(): a for a in OBJECTIVES}
-    roles.update({k + "s": v for k, v in roles.items() if k != "social media agency"})
-    roles["social media agencies"] = "Social media agency"
-    company, sep, role = head.rpartition(" for ")
-    if sep and role.lower() in roles:
-        values["audience"] = roles[role.lower()]
-        head = company
+    # Keep legacy reader suffixes out of the product name and geography.
+    head = re.sub(
+        r" for (?:executives?|consultants?|analysts?|founders?|social media agenc(?:y|ies))$",
+        "",
+        head,
+        flags=re.IGNORECASE,
+    )
     parts = re.split(r"\s+in\s+", head, maxsplit=1, flags=re.IGNORECASE)
     if len(parts) == 2:
         values["geography"] = parts[1].strip()
@@ -174,9 +168,7 @@ class PlanDraft:
     @classmethod
     def propose(cls, query="", **fields):
         values = parse_query(query) | fields
-        defaults = suggestions(
-            values["target"].strip(), values.get("audience", "Executive")
-        )
+        defaults = suggestions(values["target"].strip())
         return cls(
             RunSpec(**(defaults | values)),
             query,
@@ -196,11 +188,9 @@ class PlanDraft:
             changes["charts"] = ()
         new = RunSpec(**(values | changes))
         edited = self.edited.union(k for k in changes if getattr(new, k) != values[k])
-        defaults = suggestions(new.target, new.audience)
+        defaults = suggestions(new.target)
         # Preserve accepted model suggestions through unrelated form edits.
         refresh = set(defaults) if new.target != self.spec.target else set()
-        if new.audience != self.spec.audience:
-            refresh.add("objective")
         updates = {k: defaults[k] for k in refresh - edited - self.provided}
         return replace(
             self,
@@ -215,14 +205,12 @@ class PlanDraft:
             r"Identify three competitors of (?P<target>.*?) in (?P<market>.*?)\.\s+"
             r"Study (?P<buyer>.*?) across (?P<geography>.*?)\.\s+"
             r"Compare (?P<focus>.*?) and cover news from the last (?P<days>\d+) days\.\s+"
-            r"Prepare a cited brief for (?P<audience>.*?) readers to (?P<objective>.*?)\.\s+"
+            r"Prepare a cited brief to (?P<objective>.*?)\.\s+"
             r"Exclude (?P<exclusions>.*?)\."
         )
         match = re.fullmatch(pattern, text.strip())
-        if not match or match["audience"] not in OBJECTIVES:
-            raise ValueError(
-                "Keep the sentence template and audience labels, or edit fields instead."
-            )
+        if not match:
+            raise ValueError("Keep the sentence template, or edit fields instead.")
         values = match.groupdict()
         values["days"] = int(values["days"])
         if values["exclusions"] == "none":

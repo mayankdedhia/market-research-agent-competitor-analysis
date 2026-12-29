@@ -9,6 +9,8 @@ from tempfile import TemporaryDirectory
 
 from markdown_it import MarkdownIt
 
+from .briefing import split_sources
+
 CITATION_CSS = """
 a:is([title^="Source "], [href^="#source-"]) {
   text-decoration:none !important; vertical-align:super; font-size:.78em;
@@ -25,7 +27,14 @@ def html_report(draft):
     from plotly.offline import get_plotlyjs
 
     parser = MarkdownIt("commonmark", {"html": False}).enable("table")
-    body = parser.render(draft.markdown)
+    main, sources = split_sources(draft.markdown)
+    body = parser.render(main)
+    if sources:
+        body += (
+            "<details><summary>Sources</summary>"
+            + parser.render(sources)
+            + "</details>"
+        )
     body = re.sub(r"<h3>Source (\d+)</h3>", r'<h3 id="source-\1">Source \1</h3>', body)
     scripts = ""
     if draft.views:
@@ -51,7 +60,7 @@ def html_report(draft):
         + """
 body{font:17px/1.55 system-ui;color:#183b39;margin:auto;padding:4%;max-width:1050px;overflow-wrap:anywhere}
 h1,h2{font-family:Georgia,serif;line-height:1.2}h1{border-top:6px solid #14776b;padding-top:1em}
-a{color:#09665d}table{display:block;overflow:auto;border-collapse:collapse}
+summary{cursor:pointer;font-weight:bold;color:#09665d}a{color:#09665d}table{display:block;overflow:auto;border-collapse:collapse}
 td,th{text-align:left;vertical-align:top;min-width:7rem;padding:.6rem;border-bottom:1px solid #bed3cc}
 th,tr:nth-child(even){background:#edf5f2}
 @media(max-width:720px){
@@ -62,6 +71,7 @@ td:before{display:block;font-size:.85em;font-weight:600}
 td:nth-child(2):before{content:"Pricing"}td:nth-child(3):before{content:"Core features"}
 td:nth-child(4):before{content:"Positioning"}td:nth-child(5):before{content:"Recent news"}
 td:nth-child(6):before{content:"Why selected"}
+td:nth-child(7):before{content:"Target audience"}
 table:not(:has(th:nth-child(6))) td:nth-child(2):before{content:"Quoted terms"}
 table:not(:has(th:nth-child(6))) td:nth-child(3):before{content:"Monthly equivalent"}
 table:not(:has(th:nth-child(6))) td:nth-child(4):before{content:"Evidence"}

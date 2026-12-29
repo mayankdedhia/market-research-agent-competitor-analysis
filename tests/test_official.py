@@ -178,11 +178,52 @@ def test_matrix_combines_official_inclusions_with_product_evidence():
     assert fig.layout.xaxis.side == "top"
     matrix = fig.data[0]
     assert list(matrix.y[:2]) == ["Boards", "Reporting"]
-    assert "✓" in matrix.text[2][0] and "!" in matrix.text[2][1]
-    assert "Documented in sources" in matrix.customdata[2][0]
-    assert matrix.colorscale[0][1] == "#fff1bd"
-    assert "No supporting evidence" in matrix.customdata[2][1]
+    assert view.labels == ("Asana", "ClickUp", "Trello")
+    assert "✓" in matrix.text[2][1] and "!" in matrix.text[2][2]
+    assert "Documented in sources" in matrix.customdata[2][1]
+    assert all(color == "rgba(0,0,0,0)" for _, color in matrix.colorscale)
+    assert "No supporting evidence" in matrix.customdata[2][2]
     assert "Unconfirmed" in fig.layout.annotations[0].text
     assert "unconfirmed" in view.caption
     collection.apply_pricing(profile, "clickup.com", [])
     assert profile["support"]["Core features"] == [product]
+
+
+def test_asana_plan_cards_and_target_comparison():
+    markup = """<main>
+    <article><div><h3>Personal</h3></div>$0 Free forever Sign up<ul><li>2 users</li><li>Board view</li></ul></article>
+    <article><div><h3>Starter</h3></div>$10.99 Per user, per month billed annually. $13.49 billed monthly Sign up
+    <ul><li>Gantt views</li><li>Automations</li><li>Forms trial</li></ul></article>
+    <article><div><h3>Advanced</h3></div>$24.99 Per user, per month billed annually Sign up</article>
+    </main>"""
+    cards = official.parse("asana.com", markup)
+    assert [
+        (o["plan"], o["billing"], o["amount"]) for c in cards for o in c["offers"]
+    ] == [
+        ("starter", "annual", "10.99"),
+        ("starter", "monthly", "13.49"),
+        ("advanced", "annual", "24.99"),
+    ]
+    assert not any(
+        o
+        for c in official.parse("asana.com", markup.replace("$", "CAD $"))
+        for o in c["offers"]
+    )
+    profiles = {}
+    for domain, html in [("asana.com", markup), ("trello.com", TRELLO)]:
+        profile = {"observed": "2026-12-30", "issues": [], "evidence": {}}
+        collection.apply_pricing(profile, domain, official.parse(domain, html))
+        profiles[domain] = profile
+    draft = findings("test", profiles)
+    assert draft.domains == ("trello.com",)
+    assert "| Asana | Starter · USD 10.99" in draft.markdown
+    matrix = next(v for v in draft.views if v.kind == "Feature matrix")
+    assert matrix.labels == ("Asana", "Trello")
+    assert "gantt" in matrix.values[0] and "forms" not in matrix.values[0]
+    bars = next(v for v in draft.views if v.kind == "Price bars")
+    assert {b.vendor for b in bars.bars} == {"Asana", "Trello"}
+    assert "USD 4 versus USD 10.99" in draft.markdown
+    assert "https://asana.com/pricing" in bars.caption
+    profiles["asana.com"] = {"observed": None, "issues": [], "evidence": {}}
+    missing = findings("missing", profiles)
+    assert "10.99" not in missing.markdown and not missing.views

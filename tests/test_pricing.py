@@ -96,6 +96,7 @@ def answer():
     return {
         "Core features": {"id": 0, "passage": 0},
         "Positioning": {"id": 0, "passage": 1},
+        "Target audience": {"id": 0, "passage": 1},
         "Recent news": {"id": 1, "passage": 2},
     }
 
@@ -303,8 +304,9 @@ def test_entry_comparison_preserves_conflicts_and_original_quotes():
         "atlassian.com": {"observed": None, "issues": [], "evidence": {}},
     }
     draft = collection.findings("run", profiles)
-    assert "96 ÷ 12" in draft.markdown and "Conflicting" in draft.markdown
-    assert "Jira | Unknown | — | No pricing evidence" in draft.markdown
+    assert "96 ÷ 12" in draft.records[0]["price_lines"][0][1]
+    assert "Conflicting" in draft.markdown
+    assert "| Jira | Unknown |" in draft.markdown
     assert len(draft.views) == 1
     view = draft.views[0]
     assert set(view.labels) == {"Trello · Standard", "ClickUp · Unlimited"}
@@ -312,11 +314,13 @@ def test_entry_comparison_preserves_conflicts_and_original_quotes():
         set(view.values) == {"8.00", "9", "11"}
         and "annual billing" in view.caption.lower()
     )
-    assert b"Monthly equivalent" in html_report(draft)
+    assert b"Pricing by plan" not in html_report(draft)
+    assert "## Pricing by plan" not in draft.markdown
     tables = collection.findings(
         "run", profiles, spec=SCOPE.model_copy(update={"display": "Tables only"})
     )
-    assert not tables.views and "## Pricing by plan" in tables.markdown
+    assert not tables.views and "## Pricing by plan" not in tables.markdown
+    assert "| Product | Pricing |" in tables.markdown
     profiles["clickup.com"] = profile(
         "clickup.com", "Premium USD 9 per user per month billed annually", ["11", "11"]
     )

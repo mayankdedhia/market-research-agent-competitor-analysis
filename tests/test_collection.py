@@ -11,7 +11,7 @@ DOMAINS = ("trello.com", "atlassian.com", "clickup.com")
 
 
 def test_parallel_progress_review_and_restart(tmp_path, monkeypatch):
-    barrier = Barrier(4, timeout=5)
+    barrier = Barrier(5, timeout=5)
     release = Event()
     calls = []
 
@@ -28,8 +28,8 @@ def test_parallel_progress_review_and_restart(tmp_path, monkeypatch):
             db.confirm_shortlist([DOMAINS[0]] * 3)
         key = db.confirm_shortlist(DOMAINS)
     with Research(tmp_path) as db, ThreadPoolExecutor() as pool:
-        assert db.scope(key).spending_cap == 0.06
-        assert tuple(db.progress(key)) == DOMAINS
+        assert db.scope(key).spending_cap == 0.08
+        assert tuple(db.progress(key)) == ("asana.com", *DOMAINS)
         task = pool.submit(db.execute, db.claim())
         barrier.wait()
         with Research(tmp_path) as reader:
@@ -38,21 +38,22 @@ def test_parallel_progress_review_and_restart(tmp_path, monkeypatch):
         release.set()
         assert task.result(timeout=5)
     with Research(tmp_path) as db:
-        assert list(db.progress(key).values()) == ["needs review"] * 3
+        assert list(db.progress(key).values()) == ["needs review"] * 4
         draft = db.review(key)
         assert draft.domains == DOMAINS
-        assert draft.markdown.count("Missing evidence") == 9
+        assert draft.markdown.count("Missing evidence") == 3
+        assert "| Asana | Unknown | Unknown | Unknown |" in draft.markdown
         revised = db.decide(draft, "revise", "Investigate the gaps.")
         assert revised.domains == DOMAINS and revised.version == 2
         db.decide(revised, "approve")
     with Research(tmp_path) as db:
         assert db.download(key) == revised.markdown.encode()
-        assert tuple(db.progress(key)) == DOMAINS
-        assert sorted(calls) == sorted(DOMAINS)
+        assert tuple(db.progress(key)) == ("asana.com", *DOMAINS)
+        assert sorted(calls) == sorted(("asana.com", *DOMAINS))
 
 
 def test_cancel_discards_late_results(tmp_path, monkeypatch):
-    barrier = Barrier(4, timeout=5)
+    barrier = Barrier(5, timeout=5)
     release = Event()
 
     def collect(domain, update):
@@ -120,7 +121,7 @@ def test_agent_grounding(monkeypatch, tmp_path):
     raw = {
         field: {"id": i, "passage": q}
         for field, i, q in zip(
-            collection.FIELDS, [0, 0, 0, 1], [1, 2, 3, 1], strict=True
+            collection.FIELDS, [0, 0, 0, 1, 0], [1, 2, 3, 1, 3], strict=True
         )
     }
     monkeypatch.setattr(collection, "complete", lambda *args, **kw: json.dumps(raw))
@@ -140,6 +141,7 @@ def test_agent_grounding(monkeypatch, tmp_path):
         "Pricing",
         "Positioning",
         "Recent news",
+        "Target audience",
     }
 
 
@@ -174,7 +176,7 @@ def test_recovered_branch_does_not_repeat_charges(tmp_path, monkeypatch):
     with Research(tmp_path) as db:
         assert not db.execute(stale)
         assert db.execute(db.claim())
-        assert sorted(calls) == sorted(DOMAINS[1:])
+        assert sorted(calls) == sorted(("asana.com", *DOMAINS[1:]))
         draft = db.review(key)
         assert "Collection interrupted" in draft.markdown
         db.decide(draft, "reject")
@@ -213,12 +215,16 @@ def test_partial_provider_outage_reaches_review(tmp_path, monkeypatch):
     monkeypatch.setattr(collection, "fetch_prices", lambda *a: [])
     with Research(tmp_path) as db:
         key = db.confirm_shortlist(DOMAINS)
+        monkeypatch.setattr(collection, "collect_share", lambda *args: None)
         assert db.execute(db.claim())
         draft = db.review(key)
-        assert draft.markdown.count("Search unavailable for news.") == 3
-        assert draft.markdown.count("Built for small teams") == 3
-        assert draft.markdown.count("No verified news") == 3
-        for domain in DOMAINS:
+        assert draft.markdown.count("Search unavailable for news.") == 4
+        assert (
+            "Built for small teams" in draft.markdown
+            and "**Target audience** · small teams" in draft.markdown
+        )
+        assert draft.markdown.count("No verified news") == 4
+        for domain in ("asana.com", *DOMAINS):
             assert f"https://{domain}/product" in draft.markdown
         assert not db.saved()
 
@@ -234,5 +240,5 @@ def test_recover_stale_sample_worker_counter(tmp_path, monkeypatch):
         assert db.jobs()[0]["completed"] == 0
         db.retry(key)
         assert db.execute(db.claim())
-        assert db.jobs()[0]["completed"] == 3
+        assert db.jobs()[0]["completed"] == 4
         assert db.review(key).domains == DOMAINS

@@ -14,6 +14,7 @@ from .evidence import feature_names, semantic_gap
 from .pricing import offers
 
 URLS = {
+    "asana.com": "https://asana.com/pricing",
     "atlassian.com": "https://www.atlassian.com/software/jira/pricing?country=US",
     "clickup.com": "https://clickup.com/pricing",
     "trello.com": "https://trello.com/en-US/pricing",
@@ -238,9 +239,64 @@ def included_features(soup):
     return labels
 
 
+def asana_cards(soup, title):
+    """Read the US plan cards, including alternate monthly terms on mobile cards."""
+    seen = set()
+    for heading in soup.select("h3"):
+        plan = heading.get_text(strip=True)
+        if plan not in {"Personal", "Starter", "Advanced"}:
+            continue
+        card = heading.parent.parent
+        text = card.get_text(" ", strip=True)
+        if not text.startswith(plan) or len(card.select("h3")) != 1:
+            continue
+        quote = text.split("Sign up")[0].strip()
+        if quote in seen or re.search(
+            r"\b(?:CAD|AUD|NZD|SGD|HKD|MXN|EUR|GBP|INR)\b", quote
+        ):
+            continue
+        seen.add(quote)
+        prices = []
+        note = "USD inferred from US view"
+        match = re.search(
+            rf"(?:^| )\$\s*{NUMBER} Per user, per month billed annually(?:\. \$\s*{NUMBER} billed monthly)?",
+            quote,
+            re.IGNORECASE,
+        )
+        if match and plan != "Personal":
+            prices.append(rate(plan, match[1], "annual", note=note))
+            if match[2]:
+                prices.append(rate(plan, match[2], "monthly", note=note))
+        elif plan != "Personal" or "Free forever" not in quote:
+            continue
+        if plan == "Personal" and (limit := re.search(r"\b(\d+) users\b", text)):
+            quote += " · " + limit[0]
+        item = record("asana.com", title, quote, prices)
+        item["feature_labels"] = [
+            li.get_text(" ", strip=True) for li in card.select("li")
+        ]
+        yield item
+
+
 def parse(domain, html, currency=None):
     soup = BeautifulSoup(html, "html.parser")
     title = soup.title.get_text(strip=True) if soup.title else "Official pricing"
+    if domain == "asana.com":
+        cards = list(asana_cards(soup, title))
+        labels = dict.fromkeys(
+            label for c in cards for label in c.pop("feature_labels")
+        )
+        if cards:
+            cards[0]["feature_labels"] = [
+                label
+                for label in labels
+                if len(label) <= 80
+                and not semantic_gap("Core features", label)
+                and not re.search(
+                    r"\b(?:trial|not|no|excluded|unavailable)\b", label, re.IGNORECASE
+                )
+            ]
+        return cards
     cards = price_cards(domain, soup, title, currency)
     labels = included_features(soup)
     if cards and labels:

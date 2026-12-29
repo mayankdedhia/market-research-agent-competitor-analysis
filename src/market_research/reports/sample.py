@@ -6,6 +6,9 @@ from typing import NamedTuple
 from ..discovery_sample import replay
 from ..intake import PlanDraft
 from ..observations import Observation
+from .profiles import POSITIONING
+
+CANVASPORT_PRICE = 12
 
 
 class Rival(NamedTuple):
@@ -56,8 +59,13 @@ def sample_prices(domains):
     yield Observation(
         entity="canvasport.example",
         role="target",
-        raw_value=None,
-        status="unknown",
+        raw_value=CANVASPORT_PRICE,
+        status="verified",
+        source_ids=(f"source-{len(domains) + 1}",),
+        currency="USD",
+        unit="user/month",
+        plan="entry",
+        billing_period="annual",
         **shared,
     )
     for i, domain in enumerate(domains, 1):
@@ -115,7 +123,8 @@ def render(
                 "features": r.features.split(", "),
                 "feature_refs": cite,
                 "feature": f"{r.features} {cite}",
-                "position": f"{r.positioning} {cite}",
+                "position": f"{POSITIONING[r.name]} {cite}",
+                "buyers": f"{r.positioning} {cite}",
                 "event_date": str(event) if recent else "",
                 "event_refs": cite if recent else "",
                 "news": f"{r.news} {cite}"
@@ -130,6 +139,64 @@ def render(
                 f"USD {r.price} per user per month on an annual contract. {r.features} for {r.positioning.lower()}. {r.news}. {fits[d].product_reason} for {fits[d].buyer_reason.lower()}.",
             ]
         )
+    target_features = ("guest reviews", "comments", "version history", "approval roles")
+    n = len(selected) + 1
+    bibliography.extend(
+        [
+            f"### Source {n}",
+            f"**Canvasport** · Fictional product sheet · USD {CANVASPORT_PRICE} per user per month billed annually · {when} · "
+            + ", ".join(target_features),
+        ]
+    )
+    ref = citation(n, f"#source-{n}")
+    counts = {
+        "Canvasport": 240,
+        "Kiteframe": 180,
+        "Loopnest": 150,
+        "Proofharbor": 110,
+        "Inkpad": 90,
+    }
+    bibliography.extend(
+        [
+            f"### Source {n + 1}",
+            f"Fictional US creative review software survey · {when} · 1,000 studios each named one primary tool. "
+            + ", ".join(
+                f"{row['name']} {counts[row['name']]}"
+                for row in [{"name": "Canvasport"}, *rows]
+            )
+            + ".",
+        ]
+    )
+    main = {
+        "buyers": "Creative teams and design studios " + ref,
+        "market_share": {
+            "total": 1000,
+            "observed": when,
+            "counts": counts,
+            "cite": citation(n + 1, f"#source-{n + 1}"),
+            "scope": "Fictional US survey of creative studios · Share by primary review tool.",
+        },
+        "name": "Canvasport",
+        "features": target_features,
+        "feature_refs": ref,
+        "feature": ", ".join(target_features) + " " + ref,
+        "position": "Creative teams can gather guest feedback, track revisions and assign final approval. "
+        + ref,
+        "price": f"Entry · USD {CANVASPORT_PRICE} per user per month, billed annually {ref}",
+        "price_refs": ref,
+        "news": "No release supplied",
+        "why": "Main product · Fictional reference",
+        "offers": [{**rows[0]["offers"][0], "amount": str(CANVASPORT_PRICE)}],
+    }
     return compose(
-        run_id, spec, version, action, rows, [], bibliography, baseline, public=False
+        run_id,
+        spec,
+        version,
+        action,
+        rows,
+        [],
+        bibliography,
+        baseline,
+        public=False,
+        main=main,
     )

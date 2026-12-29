@@ -14,9 +14,10 @@ from market_research import Research
 from market_research.asana_ui import show_asana, show_coverage
 from market_research.collection import BY_DOMAIN
 from market_research.discovery_sample import replay
-from market_research.intake import OBJECTIVES, Chart, Display, PlanDraft
+from market_research.intake import Chart, Display, PlanDraft
 from market_research.product_search import search_products, search_query
 from market_research.reports import ACTIONS, RIVALS
+from market_research.reports.briefing import split_sources
 from market_research.reports.exports import CITATION_CSS, manifest
 from market_research.worker import Workers
 
@@ -42,6 +43,7 @@ h1 {font-family:Georgia,serif!important;font-weight:normal!important;letter-spac
   .block-container td:nth-child(4)::before {content:"Positioning"}
   .block-container td:nth-child(5)::before {content:"Recent news"}
   .block-container td:nth-child(6)::before {content:"Why selected"}
+  .block-container td:nth-child(7)::before {content:"Target audience"}
   .block-container table:not(:has(th:nth-child(6))) td:nth-child(2)::before {content:"Quoted terms"}
   .block-container table:not(:has(th:nth-child(6))) td:nth-child(3)::before {content:"Monthly equivalent"}
   .block-container table:not(:has(th:nth-child(6))) td:nth-child(4)::before {content:"Evidence"}
@@ -103,13 +105,6 @@ def edit_fields(plan, saved):
             field_input(plan, "buyer", "Buyer")
             field_input(plan, "objective", "Objective")
             field_input(plan, "days", "News period in days", st.number_input, step=1)
-            field_input(
-                plan,
-                "stakeholders",
-                "Additional stakeholders",
-                st.multiselect,
-                options=list(ACTIONS),
-            )
         field_input(plan, "rivals", "Rival candidates to verify (comma-separated)")
         field_input(plan, "exclusions", "Exclusions (comma-separated)")
         field_input(plan, "instructions", "Public instructions")
@@ -249,7 +244,7 @@ def scope(service):
     for origin in ("Provided", "Suggested", "Edited"):
         names = [
             k.replace("_", " ")
-            for k, v in spec.model_dump().items()
+            for k, v in spec.model_dump(exclude={"audience", "stakeholders"}).items()
             if (v or k in plan.edited) and plan.origin(k) == origin
         ]
         if names:
@@ -270,14 +265,6 @@ def scope(service):
         st.subheader("Confirm the scope")
         field_input(
             plan,
-            "audience",
-            "Who will read this brief?",
-            st.selectbox,
-            options=list(OBJECTIVES),
-            disabled=pending,
-        )
-        field_input(
-            plan,
             "display",
             "Report display",
             st.radio,
@@ -294,7 +281,7 @@ def scope(service):
                 options=get_args(Chart),
                 disabled=pending,
             )
-        for name in ("website", "rivals", "stakeholders", "instructions", "baseline"):
+        for name in ("website", "rivals", "instructions", "baseline"):
             value = getattr(spec, name)
             if value:
                 st.text(
@@ -320,7 +307,7 @@ def scope(service):
     with right, st.container(border=True):
         st.subheader("Canvasport sample")
         st.write(
-            "Readers, news window, baseline and display apply to this fixed US example. Other scope choices stay in your plan."
+            "The news window, baseline and display apply to this fixed US example. Other scope choices stay in your plan."
         )
         st.caption("Synthetic data · USD per user per month, billed annually")
         for rival in RIVALS:
@@ -330,12 +317,10 @@ def scope(service):
                 )
             else:
                 st.text(f"{rival.name} · ${rival.price}")
-        st.caption("Suggested next step")
-        st.write(ACTIONS[spec.audience])
 
 
 def briefing(draft):
-    rest = draft.markdown
+    rest, sources = split_sources(draft.markdown)
     for i, view in enumerate(draft.views):
         caption = f"**{view.kind}** · {view.caption}"
         before, _, rest = rest.partition(caption)
@@ -347,6 +332,9 @@ def briefing(draft):
             config={"displayModeBar": False},
         )
     st.markdown(rest)
+    if sources:
+        with st.expander("Sources"):
+            st.markdown(sources)
 
 
 def preview_files(service, draft):
@@ -509,21 +497,21 @@ def request_card(service, job, position=0):
     with st.container(border=True):
         progress = service.progress(key)
         stage = (
-            "Researching competitors"
+            "Researching products"
             if progress and status == "running"
             else STAGES[status]
         )
         if status == "queued":
             stage += f" · #{position}"
-        if status == "running" and job["completed"] == 3:
+        if status == "running" and job["completed"] == (len(progress) or 3):
             stage = "Updating review"
         st.badge(stage, color="green" if status == "review" else "gray")
         if spec:
-            st.text(f"{spec.target} · {spec.geography} · {spec.audience}")
+            st.text(f"{spec.target} · {spec.geography}")
         expires = datetime.fromtimestamp(job["expires"]).strftime("%d %b %H:%M")
         if progress:
             st.caption(
-                f"{key[:8]} · {job['completed']}/3 competitors · Expires {expires}"
+                f"{key[:8]} · {job['completed']}/{len(progress)} products · Expires {expires}"
             )
             for domain, step in progress.items():
                 st.write(f"**{BY_DOMAIN[domain].name}** · {step.capitalize()}")
@@ -567,7 +555,7 @@ def dashboard(service, jobs, saved):
     for item in saved:
         spec = service.scope(item)
         if spec:
-            st.text(f"{spec.target} · {spec.geography} · {spec.audience}")
+            st.text(f"{spec.target} · {spec.geography}")
         if st.button(
             f"Open Asana · {item[:8]}"
             if service.progress(item)
@@ -613,11 +601,7 @@ def main(service):
                 st.caption("None yet")
             for item in ids:
                 spec = service.scope(item)
-                label = spec.audience if spec else "Canvasport"
-                if item in saved and (approved := service.approved(item)):
-                    label = approved.audience
-                if service.progress(item):
-                    label = "Asana"
+                label = spec.target if spec else "Canvasport"
                 if st.button(
                     f"{label} · {item[:6]}",
                     key=item,

@@ -78,8 +78,8 @@ def test_price_roles_and_support():
     target, *rivals = sample_prices(DEFAULT_DOMAINS)
     assert (
         target.role == "target"
-        and target.status == "unknown"
-        and target.raw_value is None
+        and target.status == "verified"
+        and target.raw_value == 12
     )
     assert [r.entity for r in rivals] == list(DEFAULT_DOMAINS)
     assert all(r.role == "rival" for r in rivals)

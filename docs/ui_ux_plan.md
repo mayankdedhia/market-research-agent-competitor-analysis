@@ -2,7 +2,7 @@
 
 ## Who reads the report?
 
-One person operates the local Streamlit app. The **primary audience** is a choice for each brief. It determines the opening question, executive summary and first implications section. The app needs no stakeholder accounts, saved personas or role permissions for this release.
+One person operates the local Streamlit app. The **primary audience** is selected during brief review. It determines the opening question, executive summary and first implications section. The app needs no stakeholder accounts, saved personas or role permissions for this release.
 
 **Optional sections** — Let the author select additional stakeholder sections. Default to the primary audience alone. For example, a consultant preparing a client presentation could include an executive decision and an agency campaign test in the same document. Show the comparison and bibliography once. Reuse verified facts when changing audiences, regenerate only the affected prose and require approval of the new version.
 
@@ -22,17 +22,17 @@ Start with a text box labeled **What would you like to research?** and a **Use a
 
 **Suggested research statement**
 
-> Identify Slack’s three closest competitors in workplace messaging for business teams worldwide. Compare pricing, core features and positioning, and summarize verified news from the last 90 days. Prepare a cited brief for an executive deciding which competitive developments to monitor.
+> Identify Slack’s three closest competitors in workplace messaging for business teams worldwide. Compare pricing, core features and positioning, and summarize verified news from the last 90 days. Prepare a cited brief to identify competitive strengths and gaps.
 
 **You provided** — Slack.
 
-**Suggested** — Workplace messaging, business teams, worldwide, executive audience, market monitoring, standard comparison fields and 90 days.
+**Suggested** — Workplace messaging, business teams, worldwide, competitive strengths and gaps, standard comparison fields and 90 days.
 
 **Fixed for this release** — Three competitors and a cited report.
 
-If the user changes the audience to founder and geography to India, update the statement immediately.
+If the user changes the objective and geography, update the statement immediately.
 
-> Identify Slack’s three closest competitors in workplace messaging for business teams in India. Compare pricing, core features and positioning, and summarize verified news from the last 90 days. Prepare a cited brief for a founder deciding how to differentiate a new product.
+> Identify Slack’s three closest competitors in workplace messaging for business teams in India. Compare pricing, core features and positioning, and summarize verified news from the last 90 days. Prepare a cited brief to assess opportunities in India.
 
 ### Report display preferences
 
@@ -41,7 +41,7 @@ Default to **Automatic**. Offer **Choose charts** and **Tables only** in the pla
 ### Plan editor
 
 - Offer **Edit statement** and **Edit fields** on the same draft. Show field origins as Provided, Suggested or Edited. Preserve explicit constraints, including exclusions, across revisions. Allow one-click acceptance of the whole plan.
-- Suggest a title, market, buyer, geography, objective, primary audience, focus and news period. Offer optional website, known rivals, additional stakeholders, instructions and prior baseline. Keep named rivals as candidates to verify. Never invent a company URL or a private business goal.
+- Suggest a title, market, buyer, geography, objective, focus and news period. Offer optional website, known rivals, instructions and prior baseline. Keep named rivals as candidates to verify. Never invent a company URL or a private business goal.
 - When the target is missing or ambiguous, show the rest of the draft and ask one focused question. For “Mercury competitors”, ask which company or product the user means and offer a website field. Do not silently choose an identity. Flag incompatible instructions before confirmation.
 - Preview the public queries, providers, estimated time and cost, spending cap, storage period and report outline. Keep private notes separate. **Confirm and start** authorizes the displayed plan only. Changes refresh the preview. Saving and exporting the final report requires separate approval.
 

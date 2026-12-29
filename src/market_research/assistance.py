@@ -21,9 +21,7 @@ class Suggestions(BaseModel):
 
 
 def intake_text(plan: PlanDraft) -> str:
-    return json.dumps(
-        {"target": plan.spec.target, "audience": plan.spec.audience}, ensure_ascii=False
-    )
+    return json.dumps({"target": plan.spec.target}, ensure_ascii=False)
 
 
 def assist(plan: PlanDraft, model, *, approved_text: str) -> PlanDraft:

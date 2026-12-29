@@ -12,11 +12,32 @@ def click(app, label):
     assert not app.exception
 
 
+def assert_neutral_plan(app):
+    labels = [w.label for w in [*app.selectbox, *app.multiselect]]
+    assert not {
+        "Who will read this brief?",
+        "Primary reader",
+        "Additional stakeholders",
+        "Additional sections",
+    }.intersection(labels)
+    for caption in app.caption:
+        if caption.value.startswith(("Suggested ·", "Provided ·", "Edited ·")):
+            assert "audience" not in caption.value
+    for widget in [*app.text, *app.caption, *app.markdown, *app.text_area]:
+        assert not any(
+            term in widget.value.lower()
+            for term in ("stakeholder", "executive", "reader", "founder")
+        )
+
+
 def test_offline_app(tmp_path, monkeypatch):
     monkeypatch.setenv("RESEARCH_DIR", str(tmp_path))
     app = AppTest.from_file("../app.py", default_timeout=15).run()
     click(app, "Try Canvasport sample")
+    assert_neutral_plan(app)
     click(app, "Confirm and start")
+    sources = next(e for e in app.expander if e.label == "Sources")
+    assert "### Source 1" in sources.markdown[0].value
     app.text_area[0].set_value("Run a trial.").run()
     assert next(b for b in app.button if b.label == "Approve and save").disabled
     click(app, "Apply revision")
@@ -38,6 +59,7 @@ def test_statement_conflict(tmp_path, monkeypatch):
     ).run()
     click(app, "Propose new plan")
     app.radio(key="mode").set_value("Edit statement").run()
+    assert_neutral_plan(app)
     app.text_area[0].set_value(app.text_area[0].value.replace("India", "Canada")).run()
     assert (
         app.warning
@@ -45,6 +67,7 @@ def test_statement_conflict(tmp_path, monkeypatch):
     )
     click(app, "Use statement changes")
     app.radio(key="mode").set_value("Use a form · Edit fields").run()
+    assert_neutral_plan(app)
     assert app.text_input(key="field_geography").value == "Canada"
     assert app.text_input(key="field_exclusions").value == "Teams"
     app.text_area(key="private_notes").set_value("private memo").run()
@@ -65,6 +88,7 @@ def test_asana_review(tmp_path, monkeypatch):
     monkeypatch.setattr("market_research.asana_ui.refresh_asana", search)
     app = AppTest.from_file("../app.py", default_timeout=15).run()
     click(app, "Asana discovery")
+    assert_neutral_plan(app)
     click(app, "Search now")
     assert not calls
     for box in app.checkbox:

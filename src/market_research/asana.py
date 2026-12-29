@@ -52,6 +52,13 @@ def product(
     )
 
 
+TARGET = product(
+    "Asana",
+    "https://asana.com/features",
+    "Project and task management.",
+    "Main product.",
+)
+# Only alternatives participate in shortlist ranking.
 PRODUCTS = (
     product(
         "ClickUp",

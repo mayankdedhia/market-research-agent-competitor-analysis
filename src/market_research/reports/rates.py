@@ -1,4 +1,4 @@
-"""Offer-level evidence used by the price table, charts and baseline comparison."""
+"""Offer-level evidence used by the pricing summary, charts and baseline comparison."""
 
 import re
 from decimal import ROUND_HALF_UP, Decimal
@@ -119,34 +119,9 @@ def chart_rates(records):
             yield {
                 **source,
                 "amount": amount,
+                "unit_basis": source["unit"],
                 "unit": "user" if "per_user" in source else source["unit"],
                 "category": category(source["plan"]),
                 "name": row["name"],
                 "cite": " ".join(source.get("refs", [])) or row["price_refs"],
             }
-
-
-def price_table(rows):
-    table = [
-        "| Product | Quoted terms | Monthly equivalent | Evidence | Checked / sources |",
-        "| --- | --- | --- | --- | --- |",
-    ]
-    for r in rows:
-        lines = r.get("price_lines")
-        if lines is None:
-            lines = [
-                [
-                    format_offer(o),
-                    f"{o['currency']} {o['amount']} per {o['unit']}",
-                    "Synthetic",
-                    r["price_refs"],
-                ]
-                for o in r["offers"]
-            ]
-        for label, monthly, status, refs in lines or [
-            ["Unknown", "—", "No pricing evidence", ""]
-        ]:
-            table.append(
-                f"| {r['name']} | {label} | {monthly} | {status} | {r.get('priced', r['observed'])} {refs} |"
-            )
-    return "\n".join(table)

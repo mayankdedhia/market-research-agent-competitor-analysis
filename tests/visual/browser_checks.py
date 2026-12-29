@@ -176,19 +176,12 @@ def test_brief(browser, server, device, width, height):
         expect(
             page.get_by_role("heading", name="Canvasport competitor brief")
         ).to_be_visible()
-        reader = page.get_by_role("combobox")
-        reader.evaluate(
-            "el => el.scrollIntoView({block: 'center', behavior: 'instant'})"
-        )
-        reader.click()
-        page.get_by_role("option", name="Founder").click()
-        expect(
-            page.get_by_text("Test whether small studios", exact=False)
-        ).to_be_visible()
+        expect(page.get_by_text("Who will read this brief?")).to_have_count(0)
         page.get_by_role("button", name="Confirm and start").click()
         approve = page.get_by_role("button", name="Approve and save")
         expect(approve).to_be_enabled()
         capture(page, device + "-review")
+        page.get_by_text("Sources", exact=True).click()
         for i in range(1, 4):
             link = page.locator(f'a[href="#source-{i}"]').first
             expect(link).to_have_text(f"[{i}]")
@@ -216,7 +209,7 @@ def test_brief(browser, server, device, width, height):
             download.click()
         report = event.value.path().read_text()
         assert "Inkpad" in report and "Proofharbor" not in report
-        assert note in report and "Founder · Version 2" in report
+        assert note in report and "Executive · Version 2" in report
         for i in range(1, 4):
             assert f"(#source-{i})" in report and f"### Source {i}" in report
     except BaseException:
@@ -299,10 +292,8 @@ def test_asana(browser, server, device, width, height):
         )
         expect(page.get_by_text("Missing evidence", exact=False).first).to_be_visible()
         expect(page.get_by_text("Evidence coverage", exact=True)).to_be_visible()
-        expect(page.locator(".evidence-grid .missing")).to_have_count(12)
-        expect(page.locator(".evidence-grid .missing b", has_text="0/3")).to_have_count(
-            12
-        )
+        expect(page.locator(".evidence-grid .missing")).to_have_count(20)
+        expect(page.locator(".evidence-grid .missing b")).to_have_count(0)
         capture(page, device + "-coverage")
     finally:
         page.context.close()
@@ -352,9 +343,12 @@ def test_offline_exports(browser, tmp_path, monkeypatch):
             expect(page.locator(".js-plotly-plot .main-svg:first-child")).to_have_count(
                 3
             )
-            expect(page.locator("table")).to_have_count(2)
+            expect(page.locator(".pielayer .slice")).to_have_count(5)
+            expect(page.locator("table")).to_have_count(1)
             for table in page.locator("table").all():
-                expect(table.locator("tbody tr")).to_have_count(3)
+                expect(table.locator("tbody tr")).to_have_count(4)
+            expect(page.locator("#source-1")).to_be_hidden()
+            page.locator("summary").click()
             expect(page.locator("#source-1")).to_be_visible()
             ref = page.locator('a[href="#source-1"]').first
             expect(ref).to_have_text("[1]")

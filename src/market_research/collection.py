@@ -1,4 +1,4 @@
-"""One bounded, extractive research agent per confirmed Asana competitor."""
+"""One bounded, extractive research agent for each product in an Asana comparison."""
 
 import json
 import re
@@ -9,7 +9,7 @@ from email.utils import parsedate_to_datetime
 import httpx
 from dotenv import dotenv_values
 
-from .asana import PRODUCTS, SCOPE
+from .asana import PRODUCTS, SCOPE, TARGET
 from .evidence import (
     FIELDS,
     KINDS,
@@ -23,13 +23,14 @@ from .evidence import (
     validate,
 )
 from .live import KEYS, MODEL, ROOT, Budget, complete, post
+from .market_share import collect_share
 from .official import canonical
 from .official import fetch as fetch_prices
 from .pricing import assess_rates
 from .providers import ADAPTERS
 from .reports import findings  # noqa: F401 - retain the Phase 3 import path
 
-BY_DOMAIN = {p.domain: p for p in PRODUCTS}
+BY_DOMAIN = {p.domain: p for p in (TARGET, *PRODUCTS)}
 
 
 def publication(value):
@@ -110,7 +111,7 @@ def sources(data, kind, fit, today, provider="Tavily", rejected=None):
 
 QUERIES = {
     "product": (
-        "features software development teams benefits overview",
+        "features target audience software development teams benefits overview",
         "software team use cases target customers features",
     ),
     "news": ("product updates releases news", "announcements launches new features"),
@@ -135,11 +136,12 @@ def search(client, env, fit, kind, attempt, today, diagnostics, fields):
     if (
         attempt
         and kind == "product"
-        and ("Positioning" in fields) != ("Core features" in fields)
+        and bool({"Positioning", "Target audience"}.intersection(fields))
+        != ("Core features" in fields)
     ):
         query = (
             "target audience customer benefits overview"
-            if "Positioning" in fields
+            if "Core features" not in fields
             else "features capabilities software development sprints"
         )
     if kind != "news":
@@ -297,6 +299,9 @@ def collect(domain, update):
     unavailable = set()
     cached = []
     with httpx.Client(timeout=10) as client:
+        if domain == TARGET.domain:
+            update("market share")
+            collect_share(client, profile)
         update("pricing")
         try:
             records = fetch_prices(client, domain, diagnostics)

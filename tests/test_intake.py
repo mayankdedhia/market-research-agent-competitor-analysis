@@ -16,7 +16,6 @@ def test_query_and_form():
     form = PlanDraft.propose(
         target="Slack",
         geography="India",
-        audience="Founder",
         exclusions="Teams",
         days=30,
     )
@@ -28,7 +27,11 @@ def test_query_and_form():
     updated = query.edit(**changes).edit(audience="Analyst")
     assert updated.origin("geography") == "Edited"
     assert updated.spec.days == 30 and updated.spec.exclusions == "Teams"
-    assert "Canada" in updated.spec.statement and "Analyst" in updated.spec.statement
+    assert (
+        "Canada" in updated.spec.statement and "Analyst" not in updated.spec.statement
+    )
+    assert updated.spec.objective == simple.spec.objective
+    assert "audience" not in query.provided
     with pytest.raises(ValueError):
         updated.confirm(query.confirmation)
     with pytest.raises(ValueError):

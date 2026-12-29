@@ -9,6 +9,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from .rates import chart_rates
 
 PRICE, FEATURES, EVENTS = "Price bars", "Feature matrix", "Event timeline"
+SHARE = "Market share"
+MIN_TIMELINE_EVENTS = 5
 TERMS = ["region", "plan", "currency", "unit", "period", "billing", "observed"]
 
 
@@ -33,6 +35,44 @@ class View(BaseModel):
     def figure(self):
         import plotly.graph_objects as go
 
+        if self.kind == SHARE:
+            fig = go.Figure(
+                go.Pie(
+                    labels=self.labels,
+                    values=[int(value) for value in self.values],
+                    sort=False,
+                    direction="clockwise",
+                    rotation=25,
+                    marker={
+                        "colors": [
+                            "#09665d",
+                            "#e18a38",
+                            "#4266ab",
+                            "#965582",
+                            "#d7e2e1",
+                        ],
+                        "line": {"color": "white", "width": 1},
+                    },
+                    textinfo="none",
+                    hovertemplate="%{label}<br>%{value:,} records<extra></extra>",
+                )
+            )
+            fig.update_layout(
+                height=370,
+                template="plotly_white",
+                font_color="#143c38",
+                margin={"l": 5, "r": 5, "t": 5, "b": 5},
+                legend={
+                    "orientation": "h",
+                    "x": 0.5,
+                    "xanchor": "center",
+                    "y": -0.04,
+                    "yanchor": "top",
+                    "itemclick": False,
+                    "itemdoubleclick": False,
+                },
+            )
+            return fig
         if self.bars:
             return price_figure(self.bars, self.values, self.price_axis)
         height = 220
@@ -69,7 +109,7 @@ class View(BaseModel):
                 zmax=1,
                 xgap=4,
                 ygap=3,
-                colorscale=["#edf3f1" if legacy_dash else "#fff1bd", "#dcf5e8"],
+                colorscale=["rgba(0,0,0,0)"] * 2,
                 showscale=False,
                 text=[[documented if v else missing for v in row] for row in z],
                 texttemplate="%{text}",
@@ -97,23 +137,27 @@ class View(BaseModel):
         fig.update_yaxes(automargin=True, autorange="reversed")
         fig.update_xaxes(automargin=True, nticks=3 if self.kind != FEATURES else None)
         if self.kind == FEATURES:
+            # Leave room for Plotly to rotate longer headers on narrow screens.
+            extra = (
+                48 if len(self.labels) >= 4 and max(map(len, self.labels)) > 7 else 0
+            )
             fig.update_xaxes(
                 side="top",
                 tickfont_size=12,
                 tickfont_weight=700,
-                tickangle=0,
+                autotickangles=[0, -45],
                 ticklabelstandoff=7,
                 showgrid=False,
                 fixedrange=True,
             )
             fig.update_yaxes(ticklabelstandoff=7, showgrid=False, fixedrange=True)
-            fig.update_layout(margin_t=78)
+            fig.update_layout(margin_t=78 + extra, height=height + extra)
             fig.add_annotation(
                 xref="paper",
                 yref="paper",
                 x=0.5,
                 y=1,
-                yshift=37,
+                yshift=37 + extra,
                 text=f"{documented}  Documented     {missing}  Unconfirmed",
                 showarrow=False,
                 yanchor="bottom",
@@ -122,11 +166,22 @@ class View(BaseModel):
         return fig
 
 
-def price_views(frame):
+def price_views(frame, reference=()):
+    import pandas as pd
+
     basis = ["region", "currency", "unit", "period", "observed"]
     identity = ["name", "plan", "billing"]
     order = {"Entry": 0, "Advanced": 1, "Enterprise": 2, "Max": 3}
     for (region, currency, unit, period, when), rows in frame.groupby(basis):
+        # Keep competitor snapshots separate. Label the reference date explicitly.
+        matched = [
+            r
+            for r in reference
+            if (r["region"], r["currency"], r["unit"], r["period"])
+            == (region, currency, unit, period)
+        ]
+        if matched:
+            rows = pd.concat([pd.DataFrame(matched), rows], ignore_index=True)
         rows = rows.drop_duplicates([*identity, "amount"])
         rows = rows[~rows.duplicated(identity, keep=False)]
         if not (rows.groupby(["category", "billing"]).name.nunique() >= 2).any():
@@ -152,6 +207,11 @@ def price_views(frame):
             )
             labels = tuple(f"{b.vendor} · {b.plan}" for b in bars)
             caption = f"{region} · {currency} per {unit} per {period} · {when}. Annual billing is shown as a monthly equivalent. Plans within a category may differ."
+        if matched and matched[0]["observed"] != when:
+            caption = caption.replace(
+                str(when),
+                f"competitors checked {when}, {matched[0]['name']} reference checked {matched[0]['observed']}",
+            )
         notes = dict.fromkeys(
             f"{r.name} · {r.note}"
             for r in rows.fillna("").itertuples()
@@ -231,7 +291,36 @@ def price_figure(bars, values, axis):
     return fig
 
 
-def select_views(spec, records):
+def share_view(target, records):
+    """Use a single denominator and include every unlisted product in the remainder."""
+    snapshot = (target or {}).get("market_share")
+    if not snapshot:
+        return None
+    total = snapshot["total"]
+    counts = snapshot["counts"]
+    names = [row["name"] for row in [target, *records]]
+    if total <= 0 or any(counts.get(name, 0) <= 0 for name in names):
+        return None
+    values = [counts[name] for name in names]
+    remainder = total - sum(values)
+    if remainder < 0:
+        return None
+    if remainder:
+        names.append("Other tools")
+        values.append(remainder)
+    labels = tuple(
+        f"{name} · {count / total:.2%}"
+        for name, count in zip(names, values, strict=True)
+    )
+    return View(
+        kind=SHARE,
+        labels=labels,
+        values=tuple(map(str, values)),
+        caption=f"{snapshot['scope']} {total:,} records · Checked {snapshot['observed']} {snapshot['cite']}",
+    )
+
+
+def select_views(spec, records, *, target=None):
     if spec.display == "Tables only":
         return [], []
     import pandas as pd
@@ -241,49 +330,71 @@ def select_views(spec, records):
         if spec.audience in ("Executive", "Analyst")
         else [PRICE, FEATURES, EVENTS]
     )
-    requested = spec.charts or order
+    comparison = [target, *records] if target else records
+    requested = spec.charts or [*order, SHARE]
     views = []
     omissions = []
     for kind in dict.fromkeys(requested):
         before = len(views)
+        if kind == SHARE:
+            if share := share_view(target, records):
+                views.append(share)
+            continue
         if kind == PRICE:
             offers = list(chart_rates(records))
             if offers:
-                views.extend(price_views(pd.DataFrame(offers)))
-        elif kind == FEATURES and any(r["features"] for r in records):
+                if target and not target["offers"]:
+                    omissions.append(
+                        f"{target['name']} has no verified paid rate for the chart."
+                    )
+                views.extend(
+                    price_views(
+                        pd.DataFrame(offers),
+                        list(chart_rates([target])) if target else [],
+                    )
+                )
+        elif kind == FEATURES and any(r["features"] for r in comparison):
             views.append(
                 View(
                     kind=kind,
-                    caption="A green ✓ marks a feature mentioned in the sources. A yellow ! marks an unconfirmed feature. Availability may vary by plan. "
-                    + " ".join(r["feature_refs"] for r in records),
-                    labels=tuple(r["name"] for r in records),
-                    values=tuple("|".join(r["features"]) for r in records),
+                    caption="A green ✓ marks a feature mentioned in the sources. An amber ! marks an unconfirmed feature. Availability may vary by plan. "
+                    + " ".join(r["feature_refs"] for r in comparison),
+                    labels=tuple(r["name"] for r in comparison),
+                    values=tuple("|".join(r["features"]) for r in comparison),
                 )
             )
         elif kind == EVENTS:
-            events = sorted(
-                (r["event_date"], r["name"], r["event_refs"])
-                for r in records
-                if r["event_date"]
-            )
-            if events:
-                views.append(
-                    View(
-                        kind=kind,
-                        caption="Latest dated item per product in the review window. "
-                        + " ".join(e[2] for e in events),
-                        labels=tuple(e[1] for e in events),
-                        values=tuple(e[0] for e in events),
+            events = []
+            for row in comparison:
+                if row.get("events"):
+                    events.extend(
+                        (date, row["name"], ref) for date, ref in row["events"]
                     )
+                elif row.get("event_date"):
+                    events.append((row["event_date"], row["name"], row["event_refs"]))
+            if len(events) < MIN_TIMELINE_EVENTS:
+                if spec.charts:
+                    omissions.append(
+                        f"{EVENTS} skipped. At least {MIN_TIMELINE_EVENTS} dated events are required. Found {len(events)}."
+                    )
+                continue
+            events.sort()
+            views.append(
+                View(
+                    kind=kind,
+                    caption=f"{len(events)} dated events in the review window. "
+                    + " ".join(dict.fromkeys(e[2] for e in events)),
+                    labels=tuple(e[1] for e in events),
+                    values=tuple(e[0] for e in events),
                 )
+            )
         if before == len(views):
             reason = {
                 PRICE: "Fewer than two eligible offers share a comparable tier, date, region, currency, unit and billing commitment.",
-                EVENTS: "No dated developments in this window.",
                 FEATURES: "No supported capability terms.",
             }.get(
                 kind,
-                "This briefing supports prices, feature mentions and dated events only.",
+                "This briefing supports prices, feature mentions, market share and dated events.",
             )
             omissions.append(f"{kind} skipped. {reason}")
     return views, omissions

@@ -21,6 +21,10 @@ For every UI change, follow the [visual testing workflow](visual_testing.md). Ex
 | 5 · Evaluation | Offline regression suite, redacted LangSmith experiment and timed user pilot | Publish actual pass counts, failure categories, latency and costs. Record unmet targets openly |
 | 6 · Delivery | Setup guide, dataset notes, prompt and iteration history, observations and Loom outline | Reproduce from a clean checkout, verify example links and rehearse the demo. Project owner records Loom |
 
+## Future phase · Role-based personalization
+
+Keep research planning focused on the product, buyers, market and research objective. At brief review, let readers request deeper analysis from the same evidence. Possible sections include strategic threats for executives, changes and evidence gaps for analysts, differentiation opportunities for founders, client trade-offs for consultants and campaign angles for social media agencies. Verify that changing readers preserves the underlying facts and citations and requires fresh approval. Scheduling is deferred.
+
 ## Phase 4.3 Generalized live agentic research
 
 **Planned before Phase 5.** Carry the confirmed product and market through the entire workflow. Keep Canvasport available as an explicit offline sample and Asana as a regression case. A failed live run must report the failure or evidence gap without substituting a sample.

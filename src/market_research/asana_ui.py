@@ -9,7 +9,7 @@ import streamlit as st
 from .asana import INDEX, REFERENCES, SNAPSHOT, rank_asana
 from .collection import BY_DOMAIN
 from .evidence import critique
-from .intake import OBJECTIVES, Chart, Display
+from .intake import Chart, Display
 from .live import KEYS, refresh_asana
 
 
@@ -23,7 +23,7 @@ def show_asana(service, dispatch):
         st.info("The live search expired. Showing the dated example.")
     with st.expander("Run a new search"):
         st.write(
-            "OpenRouter receives Asana, the Executive audience and public excerpts. Tavily, Context.dev and Exa receive the fixed scope above. No private notes are sent."
+            "OpenRouter receives the Asana product name and public excerpts. Tavily, Context.dev and Exa receive the fixed scope above. No private notes are sent."
         )
         st.caption(
             "Up to eight model attempts reserve USD 0.08 from the shared $1 testing cap. Search credits are separate. Results stay in this session for up to 24 hours. A new search clears your selection."
@@ -133,16 +133,12 @@ def show_asana(service, dispatch):
         )
     ]
     st.caption(
-        "Confirming opens official pricing pages in an isolated session (Jira uses 10 users) and authorizes Tavily searches and targeted Exa or Context.dev follow-ups. These providers receive public product names and domains "
-        "for up to 12 search attempts. OpenRouter receives public excerpts for up to six model "
-        "attempts (USD 0.06 reserved against the shared $1 cap). Search credits are separate. "
+        "Confirming researches Asana and all three competitors. It reads the public 6sense Project Collaboration category for global market share and opens official pricing pages in an isolated session (Jira uses 10 users) and authorizes Tavily searches and targeted Exa or Context.dev follow-ups. These providers receive public product names and domains "
+        "for up to 16 search attempts. OpenRouter receives public excerpts for up to eight model "
+        "attempts (USD 0.08 reserved against the shared $1 cap). Search credits are separate. "
         "Shortlists and drafts expire after 24 hours. Approved findings stay on this device."
     )
     with st.expander("Briefing options"):
-        audience = st.selectbox("Primary reader", list(OBJECTIVES))
-        stakeholders = st.multiselect(
-            "Additional sections", [a for a in OBJECTIVES if a != audience]
-        )
         baseline = st.selectbox(
             "Prior approved Asana brief",
             ["", *service.baselines("Asana")],
@@ -162,8 +158,6 @@ def show_asana(service, dispatch):
         dispatch(
             service.confirm_shortlist(
                 result.choose(selected),
-                audience=audience,
-                stakeholders=stakeholders,
                 baseline=baseline,
                 display=display,
                 charts=charts,
@@ -181,27 +175,25 @@ def show_coverage(profiles):
     st.caption(
         f"{counts['Cited']} of {sum(counts.values())} fields cited · {counts['Review']} need review · {counts['Missing']} missing"
     )
-    labels = ["Competitor", "Pricing", "Features", "Positioning", "News"]
+    labels = ["Product", "Pricing", "Features", "Positioning", "News", "Audience"]
     headings = "".join(f"<strong>{label}</strong>" for label in labels)
     cells = ""
-    for (name, row), profile in zip(rows.items(), profiles.values(), strict=True):
+    for name, row in rows.items():
         cells += f"<strong>{name}</strong>"
-        for field, status in row.items():
-            rating = profile.get("confidence", {}).get(field)
-            score = f"<br><b>{rating['score']}/3</b>" if rating else ""
-            cells += f'<span class="{status.lower()}">{status}{score}</span>'
+        for status in row.values():
+            cells += f'<span class="{status.lower()}">{status}</span>'
     # Only fixed catalog names and the critic's three status labels enter HTML.
     st.html(
         """<style>
-    .evidence-grid {display:grid;grid-template-columns:1.15fr repeat(4,1fr);align-items:center;
+    .evidence-grid {display:grid;grid-template-columns:1.15fr repeat(5,1fr);align-items:center;
         gap:4px;font-size:.92rem;margin-bottom:.4rem}
     .evidence-grid>* {padding:.55rem .35rem;text-align:center;border-radius:5px}
-    .evidence-grid>*:nth-child(5n+1){text-align:left}
+    .evidence-grid>*:nth-child(6n+1){text-align:left}
     .evidence-grid .cited{background:#d9f3e9;color:#105746}
     .evidence-grid .review{background:#ffedc8;color:#75460a}
     .evidence-grid .missing{background:#eef0f3;color:#485463}
     @media(max-width:540px){
-        .evidence-grid{font-size:clamp(10px,2.8vw,13px);gap:2px;grid-template-columns:1.1fr 1fr 1fr 1.2fr 1fr}
+        .evidence-grid{font-size:clamp(10px,2.8vw,13px);gap:2px;grid-template-columns:1.1fr 1fr 1fr 1.2fr .8fr 1fr}
         .evidence-grid>*{padding:.48rem 0;overflow-wrap:anywhere}
     }</style>"""
         + f'<div class="evidence-grid">{headings}{cells}</div>'
@@ -209,10 +201,6 @@ def show_coverage(profiles):
     st.caption(
         "Cited excerpts match their sources. Check relevance and flagged pricing or language before approval."
     )
-    if any(profile.get("confidence") for profile in profiles.values()):
-        st.caption(
-            "Evidence confidence · 0 missing · 1 needs review · 2 cited · 3 matching details on distinct pages. Pages may share a publisher."
-        )
     with st.expander("Search and validation details"):
         for domain, profile in profiles.items():
             st.markdown(f"**{BY_DOMAIN[domain].name}**")

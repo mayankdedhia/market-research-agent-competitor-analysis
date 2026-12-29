@@ -11,7 +11,7 @@ def test_preview_required_and_edits_preserved():
         buyer="Designers"
     )
     preview = intake_text(plan)
-    assert "private" not in preview and "Designers" not in preview
+    assert preview == '{"target": "Slack"}'
     model = FakeListChatModel(
         responses=[
             '{"market":"team collaboration","buyer":"developers","geography":"US"}'

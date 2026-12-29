@@ -63,13 +63,14 @@ def test_validation_keeps_siblings_and_explains_losses():
 
 def test_three_competitors_coverage(tmp_path, monkeypatch):
     domains = {
+        "Asana": "asana.com",
         "Jira": "atlassian.com",
         "ClickUp": "clickup.com",
         "Trello": "trello.com",
     }
     env = {
         "OPENROUTER_API_KEY": "test",
-        "OPENROUTER_TEST_BUDGET_USD": "0.06",
+        "OPENROUTER_TEST_BUDGET_USD": "0.08",
         "TAVILY_API_KEY": "test",
         "EXA_API_KEY": "test",
         "CONTEXT_API_KEY": "test",
@@ -92,6 +93,9 @@ def test_three_competitors_coverage(tmp_path, monkeypatch):
     monkeypatch.setattr(collection, "fetch_prices", fetch)
 
     def reply(request):
+        if request.method == "GET":
+            assert request.url.host == "technographics.6sense.com"
+            return httpx.Response(503)
         payload = json.loads(request.content)
         if str(request.url) == ROUTER:
             fmt = payload["response_format"]
@@ -112,6 +116,7 @@ def test_three_competitors_coverage(tmp_path, monkeypatch):
                             "Sprint boards",
                             "For small teams",
                             "Released",
+                            "For small teams",
                         ),
                         FIELDS,
                         strict=True,
@@ -180,7 +185,7 @@ def test_three_competitors_coverage(tmp_path, monkeypatch):
         lambda **kw: client(transport=httpx.MockTransport(reply), **kw),
     )
     with Research(tmp_path) as db:
-        key = db.confirm_shortlist(domains.values())
+        key = db.confirm_shortlist([d for d in domains.values() if d != "asana.com"])
         assert db.execute(db.claim())
         draft = db.review(key)
     with Research(tmp_path) as db:
@@ -188,8 +193,14 @@ def test_three_competitors_coverage(tmp_path, monkeypatch):
         statuses = Counter(
             status for p in profiles.values() for status in critique(p).values()
         )
-        assert statuses == {"Cited": 11, "Missing": 1}
-        assert "2/3 · Direct vendor pricing page" in draft.markdown
+        assert statuses == {"Cited": 19, "Missing": 1}
+        assert "2/3 ·" not in draft.markdown and "See comparison" not in draft.markdown
+        assert "| Asana | Standard · USD 7" in draft.markdown
+        assert "Asana" in next(v for v in draft.views if v.kind == "Price bars").labels
+        assert (
+            next(v for v in draft.views if v.kind == "Feature matrix").labels[0]
+            == "Asana"
+        )
         assert profiles["atlassian.com"]["confidence"]["Recent news"]["score"] == 0
         assert profiles["trello.com"]["confidence"]["Recent news"]["score"] == 2
         assert critique(profiles["atlassian.com"])["Recent news"] == "Missing"
@@ -211,7 +222,7 @@ def test_three_competitors_coverage(tmp_path, monkeypatch):
             }
         db.decide(draft, "approve")
         assert db.download(key) == draft.markdown.encode()
-        assert len(calls) == 21
+        assert len(calls) == 28
 
 
 @pytest.mark.parametrize(

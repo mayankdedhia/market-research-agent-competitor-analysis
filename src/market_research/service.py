@@ -18,10 +18,10 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 from langsmith import tracing_context
 
-from .asana import SCOPE, SNAPSHOT, rank_asana
+from .asana import SCOPE, SNAPSHOT, TARGET, rank_asana
 from .collection import collect
 from .discovery_sample import replay
-from .evidence import confidence
+from .evidence import FIELDS, confidence
 from .intake import PlanDraft, RunSpec
 from .reports import ACTIONS, PUBLIC_ACTIONS, RIVALS, Draft, findings, render
 from .reports.exports import archive, html_report, manifest
@@ -271,7 +271,7 @@ class Research:
         spec = RunSpec(
             **{
                 **SCOPE.model_dump(),
-                "spending_cap": 0.06,
+                "spending_cap": 0.08,
                 "audience": audience,
                 "stakeholders": stakeholders,
                 "display": display,
@@ -299,7 +299,7 @@ class Research:
             )
             self.db.executemany(
                 "INSERT INTO competitors VALUES (?,?,'queued',NULL)",
-                [(key, domain) for domain in selected],
+                [(key, domain) for domain in (TARGET.domain, *selected)],
             )
         return key
 
@@ -347,7 +347,8 @@ class Research:
                 profile = collect(domain, update)
                 stage = (
                     "complete"
-                    if len(profile["evidence"]) == 4 and not profile["issues"]
+                    if profile["evidence"].keys() >= set(FIELDS)
+                    and not profile["issues"]
                     else "needs review"
                 )
                 events.put((domain, stage, profile))
@@ -355,7 +356,7 @@ class Research:
                 events.put((domain, "failed", exc))
 
         remaining = len(pending)
-        pool = ThreadPoolExecutor(max_workers=3)
+        pool = ThreadPoolExecutor(max_workers=4)
         try:
             for domain in pending:
                 if stages[domain] == "queued":

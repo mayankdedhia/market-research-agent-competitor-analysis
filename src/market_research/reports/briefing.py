@@ -5,9 +5,9 @@ from hashlib import sha256
 
 from pydantic import BaseModel, ConfigDict
 
-from .rates import price_table
+from .profiles import comparisons, product_section
 from .sample import DEFAULT_DOMAINS
-from .views import TERMS, View, select_views
+from .views import SHARE, TERMS, View, select_views, share_view
 
 ACTIONS = {
     "Consultant": "Ask the client whether guest access or an audit trail matters more before recommending a shortlist.",
@@ -102,6 +102,30 @@ def changes(rows, baseline, days):
                 lines.append(f"{r['name']} · News windows differ. No event comparison.")
                 continue
 
+            if col == "feature" and "features" in old and "features" in r:
+                before_features = set(old["features"])
+                after_features = set(r["features"])
+                if before_features == after_features:
+                    continue
+                prior = r.get("prior_refs", {}).get(col, r["feature_refs"])
+                differences = []
+                for label, names, refs in (
+                    ("Earlier only", before_features - after_features, prior),
+                    (
+                        "Current only",
+                        after_features - before_features,
+                        r["feature_refs"],
+                    ),
+                ):
+                    if names:
+                        differences.append(
+                            f"{label} · {', '.join(sorted(names))} {refs}"
+                        )
+                lines.append(
+                    f"{r['name']} · Feature mentions differ between snapshots. This may reflect coverage. "
+                    + " ".join(differences)
+                )
+                continue
             if field_text(old, col) != field_text(r, col):
                 ref = {"news": "event", "position": "position", "feature": "feature"}[
                     col
@@ -128,18 +152,47 @@ def changes(rows, baseline, days):
     return "\n\n".join(lines)
 
 
-def compose(key, spec, version, action, rows, details, bib, baseline, *, public):
-    target = "Asana" if public else "Canvasport"
+SOURCE_START = "<details>\n<summary>Sources</summary>"
+SOURCE_END = "</details>"
+
+
+def split_sources(markdown):
+    """Recognize only our fixed wrapper. Keep all user content in safe Markdown."""
+    body, marker, sources = markdown.rpartition("\n\n" + SOURCE_START + "\n\n")
+    if marker and sources.endswith("\n\n" + SOURCE_END):
+        return body, sources.removesuffix("\n\n" + SOURCE_END)
+    return markdown, ""
+
+
+def compose(
+    key,
+    spec,
+    version,
+    action,
+    rows,
+    details,
+    bib,
+    baseline,
+    *,
+    public,
+    main,
+):
+    target = main["name"]
     title = "Asana alternatives" if public else "Canvasport competitor brief"
     when = max(
-        (r["observed"] for r in rows if r["observed"] != "unknown"), default="unknown"
+        (
+            r["observed"]
+            for r in [main, *rows]
+            if r.get("observed", "unknown") != "unknown"
+        ),
+        default="unknown",
     )
     context = (
         "US · Small software teams"
         if public
         else "Synthetic demonstration · US creative teams"
     )
-    views, omitted = select_views(spec, rows)
+    views, omitted = select_views(spec, rows, target=main)
     latest = max(rows, key=lambda r: r["event_date"])
     comparison = changes(rows, baseline, spec.days)
     actions = PUBLIC_ACTIONS if public else ACTIONS
@@ -177,10 +230,10 @@ def compose(key, spec, version, action, rows, details, bib, baseline, *, public)
         implication(spec.audience),
     ]
     if not public:
-        amounts = [int(r["offers"][0]["amount"]) for r in rows]
+        amounts = [int(r["offers"][0]["amount"]) for r in [main, *rows]]
         lines.append(
             f"Entry plans span USD {min(amounts)} to {max(amounts)} per user per month, billed annually. "
-            + " ".join(r["price_refs"] for r in rows)
+            + " ".join(r["price_refs"] for r in [main, *rows])
         )
     if public and not any(r["offers"] for r in rows):
         lines.append(
@@ -188,26 +241,43 @@ def compose(key, spec, version, action, rows, details, bib, baseline, *, public)
         )
     lines.extend([*omitted, "## Comparison"])
     lines.extend(f"**{v.kind}** · {v.caption}" for v in views)
+    share = share_view(main, rows)
+    if share:
+        if not any(v.kind == SHARE for v in views):
+            lines.append(f"**Market share** · {share.caption}")
+        lines.append("\n".join(f"- {label}" for label in share.labels))
+    else:
+        lines.append(
+            "**Market share** · Unavailable. No single verified dataset covers all selected products in the same category."
+        )
+
     table = [
-        f"| Product | Pricing | Core features | Positioning | News · {spec.days} days | Why selected |",
-        "| --- | --- | --- | --- | --- | --- |",
+        f"| Product | Pricing | Core features | Positioning | News · {spec.days} days | Why selected | Target audience |",
+        "| --- | --- | --- | --- | --- | --- | --- |",
     ]
-    for r in rows:
+    for r in [main, *rows]:
         table.append(
             "| "
             + " | ".join(
-                r[k] for k in ("name", "price", "feature", "position", "news", "why")
+                r[k]
+                for k in (
+                    "name",
+                    "price",
+                    "feature",
+                    "fit" if "fit" in r else "position",
+                    "news",
+                    "why",
+                    "buyers",
+                )
             )
             + " |"
         )
     lines.extend(
         [
             "\n".join(table),
-            f"{target} · No comparable target observations in this run.",
-            "## Pricing by plan",
-            "US offers · Annual totals are divided by 12 and rounded to cents. Annual commitments stay separate from monthly subscriptions. Charts use complete paid rates from official pricing pages or corroborated historical records.",
-            price_table(rows),
+            *comparisons(main, rows),
             *details,
+            *(line for row in rows for line in product_section(row)),
             "## Suggested next step",
             literal(action),
         ]
@@ -226,8 +296,10 @@ def compose(key, spec, version, action, rows, details, bib, baseline, *, public)
         [
             "## Open questions",
             "Which terms and capabilities apply to this buyer? Unknown means evidence is missing. Confirm offer conditions and publication dates before acting.",
+            SOURCE_START,
             "## Evidence",
             *bib,
+            SOURCE_END,
         ]
     )
     return Draft(

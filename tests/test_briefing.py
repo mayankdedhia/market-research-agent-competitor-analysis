@@ -110,7 +110,7 @@ def test_public_baseline_remaps_citations_and_reuses_evidence(tmp_path, monkeypa
 
     def collect(domain, update):
         calls.append(domain)
-        old = len(calls) <= 3
+        old = len(calls) <= 4
         page = "original" if old else "current"
         return {
             "observed": "2026-12-01" if old else "2026-12-15",
@@ -141,7 +141,7 @@ def test_public_baseline_remaps_citations_and_reuses_evidence(tmp_path, monkeypa
         desk.respond(draft, "revise", draft.action, audience="Consultant")
         desk.execute(desk.claim())
         assert desk.review(second).records == draft.records
-        assert len(calls) == 6
+        assert len(calls) == 8
 
 
 def test_superscript_citations_keep_links_and_compare_with_older_reports():
@@ -163,3 +163,130 @@ def test_superscript_citations_keep_links_and_compare_with_older_reports():
         assert field_text({"feature": f"Boards {links}"}, "feature") == "Boards"
     draft = render("demo", "Founder", 1, ACTIONS["Founder"])
     assert "[[1]](#source-1)" in draft.markdown
+
+
+def test_compact_profiles_and_full_evidence_comparisons():
+    from market_research.reports import findings
+    from market_research.reports.briefing import split_sources
+    from market_research.reports.exports import html_report
+
+    items = [
+        {
+            "url": "https://trello.com/features",
+            "quote": "Boards, sprints, backlogs, forms, cards, dashboards, checklists",
+        },
+        {"url": "https://trello.com/guide", "quote": "Checklists"},
+    ]
+    draft = findings(
+        "compact",
+        {
+            "trello.com": {
+                "observed": "2026-12-29",
+                "issues": ["Pricing needs review."],
+                "evidence": {},
+                "support": {"Core features": items},
+            }
+        },
+    )
+    main, sources = split_sources(draft.markdown)
+    profile = main.split("## Trello\n")[1].split("## Suggested")[0]
+    assert (
+        "Pricing" not in profile
+        and profile.count("- **") == 5
+        and "- **Checklists** —" in profile
+    )
+    assert "dashboards" not in profile and items[0]["quote"] in sources
+    assert "### Asana vs Trello" in main and "Not collected in this run" in main
+    assert "**Pros for Trello**" in main and "**Cons for Trello**" in main
+    assert "See comparison" not in main and "Documented by both" not in main
+    html = html_report(draft).decode()
+    assert "<details><summary>Sources</summary>" in html
+    assert (
+        html.index("<details>") < html.index('id="source-1"') < html.index("</details>")
+    )
+
+
+def test_sample_compares_only_selected_rivals_and_preserves_sources_in_zip():
+    from market_research.reports.exports import archive
+
+    draft = render(
+        "demo",
+        "Founder",
+        1,
+        "Trial",
+        domains=("kiteframe.example", "loopnest.example", "inkpad.example"),
+    )
+    assert draft.markdown.count("### Canvasport vs ") == 3
+    assert "| Canvasport | Entry · USD 12" in draft.markdown
+    for kind in ("Feature matrix", "Price bars"):
+        assert next(v for v in draft.views if v.kind == kind).labels[0] == "Canvasport"
+    assert "### Canvasport vs Inkpad" in draft.markdown
+    assert "Proofharbor" not in draft.markdown
+    with ZipFile(BytesIO(archive(draft, tables=True))) as bundle:
+        assert bundle.read("brief.md") == draft.markdown.encode()
+        assert draft.markdown.endswith("</details>")
+
+
+def test_feature_changes_compare_all_mentions_across_report_formats():
+    from market_research.reports.briefing import changes
+
+    row = render("demo", "Founder", 1, "Trial").records[0]
+    old = {**row, "feature": "Older display order"}
+    baseline = {"records": [old], "version": 1, "as_of": row["observed"], "days": 90}
+    assert "Feature mentions differ" not in changes([row], baseline, 90)
+    old["features"] = [*old["features"], "templates"]
+    assert "Earlier only · templates" in changes([row], baseline, 90)
+
+
+@pytest.mark.parametrize("manual", [True, False])
+def test_timeline_threshold_across_products(manual):
+    from market_research.asana import SCOPE
+    from market_research.reports import findings
+    from market_research.reports.exports import html_report
+
+    spec = (
+        SCOPE.model_copy(
+            update={"display": "Choose charts", "charts": ("Event timeline",)}
+        )
+        if manual
+        else SCOPE
+    )
+
+    def event(day):
+        return {
+            "published": f"2026-12-{day:02}",
+            "quote": f"Released update {day}",
+            "url": f"https://example.com/news/{day}",
+        }
+
+    profiles = {
+        domain: {
+            "observed": "2026-12-30",
+            "evidence": {},
+            "issues": [],
+            "support": {"Recent news": [event(i)]},
+        }
+        for i, domain in enumerate(
+            ("asana.com", "trello.com", "clickup.com", "atlassian.com"), 1
+        )
+    }
+    news = profiles["trello.com"]["support"]["Recent news"]
+    news.extend(
+        [
+            {**event(2), "url": "https://example.com/duplicate"},
+            {**event(5), "published": "2025-12-01"},
+        ]
+    )
+    four = findings("four", profiles, spec=spec)
+    assert not four.views and "Released update 2" in four.markdown
+    assert ("Event timeline skipped" in four.markdown) is manual
+    assert b"plotly-graph-div" not in html_report(four)
+    news.append(event(5))
+    five = findings("five", profiles, spec=spec)
+    (view,) = five.views
+    assert view.kind == "Event timeline" and len(view.values) == 5
+    assert view.labels.count("Trello") == 2
+    assert view.values[-1] == "2026-12-05"
+    assert "Released update 5" in five.records[0]["news"]
+    assert "Released update 2" not in five.records[0]["news"]
+    assert b'class="plotly-graph-div"' in html_report(five)
