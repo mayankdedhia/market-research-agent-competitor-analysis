@@ -2,7 +2,7 @@
 
 **Phase 2 in progress · Competitor discovery** — [Notebook 03](notebooks/03_competitor_discovery.ipynb) ranks fictional products, shows evidence for each score and simulates shortlist review. The app uses the same offline ranking for its Canvasport sample. [Notebook 01](notebooks/01_search_providers.ipynb) compares synthetic Tavily, Context.dev and Exa responses.
 
-**Streamlit · Offline request queue** — Review a [synthetic three-rival brief](examples/canvasport.md) for Canvasport. Build a plan from a short request or a form. The primary audience sets the recommendation. You can change the shortlist during review. Background workers process up to three requests at once. Live research is planned.
+**Streamlit · Offline request queue** — Review a [synthetic three-rival brief](examples/canvasport.md) for Canvasport. Build a plan from a short request or a form. The primary audience sets the recommendation. You can change the shortlist during review. Background workers process up to three requests at once. Live discovery is a separate command-line experiment.
 
 ## Run locally
 
@@ -16,6 +16,14 @@ uv run --group notebooks streamlit run app.py --server.address 127.0.0.1
 Try `Slack in India for founders, exclude Teams, last 30 days` and select **Propose new plan**. The offline parser understands a company name, optional region and reader, and comma-separated exclusions and news periods. Check the preview for other wording. Try `Mercury competitors` to see the clarification step.
 
 Use **Edit statement** to change values within the sentence template or **Edit fields** for structured edits. Check field origins and the report display preference. Confirming saves the scope locally and opens the Canvasport sample. Private notes stay in the session. Open **See scores and selection evidence**. Under **Leave out of the brief**, select Proofharbor to bring Inkpad into the report. Edit the recommendation if needed, then select **Apply revision**. Check the updated prices and sources before approving. Reopen the draft from the sidebar after restarting the app. Approve and download Markdown, or reject to discard the draft. Drafts expire after 24 hours and are purged on the next service access. Approved briefs persist in the ignored local database under `storage/`. The demo supports one local operator.
+
+### Optional live discovery test
+
+Run `uv run --locked python -m market_research.live --live` from the project checkout only when authorized to use OpenRouter and search credits. The app and notebooks stay offline. For a fresh setup, copy [.env.example](.env.example) to a private .env file and fill in OpenRouter plus Context.dev or Exa. Tavily and LangSmith are unused.
+
+The command sends Asana and the Executive audience to GPT-4.1 Mini, then searches for Asana alternatives for small US software teams. It sends up to five public titles and excerpts per provider to the model. The console lists numbered links and candidate names with matching mentions. Verify official domains and buyer fit before ranking. No leads enter the synthetic report.
+
+Each OpenRouter attempt reserves $0.01 against a maximum cumulative $1 in the ignored local ledger at `storage/openrouter-tests.sqlite`. Keep the ledger between runs. The command records reported costs separately and retains reservations after failures. Search credits are separate. Transient errors can trigger one retry per request.
 
 ### Request dashboard
 

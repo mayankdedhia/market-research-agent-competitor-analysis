@@ -1,5 +1,14 @@
 # Session handoff
 
+## 2026-12-30 · Phase 2 · First live discovery check
+
+- Owner confirmed Context.dev and authorized $1 total for GPT-4.1 Mini on OpenRouter. Codex added the [opt-in Asana test](../README.md#optional-live-discovery-test) after 26a0a60. Local .env, ledger and credentials stay out of Git. No tracing or Tavily calls.
+- Two runs with Asana, US project management for small software teams. Intake v1 and JSON lead extraction used openai/gpt-4.1-mini. Context.dev and Exa each returned ten links per run. The first test found no supported names using short excerpts. The second used highlights and longer excerpts from five links per provider. Search response times were 1737 ms for Context and 745 ms for Exa on that run. Raw provider data was not saved for redistribution.
+- Both providers supplied mentions for Monday.com, ClickUp, Trello and Jira. Wrike and SmartSuite had cited Context mentions only. These are leads without a validated ranking or precision score. Four model calls cost $0.0013868 as reported. The ledger reserved $0.04. Search credit costs were not measured.
+- Checked product pages for [Jira](https://www.atlassian.com/software/jira), [Trello](https://trello.com/), [ClickUp](https://clickup.com/), [monday.com](https://monday.com/), [Wrike](https://www.wrike.com/) and [SmartSuite](https://www.smartsuite.com/). Review SmartSuite carefully because the homepage emphasizes enterprise governance, risk and compliance.
+- `uv run --locked --group visual --group notebooks pytest -q tests/test*.py tests/visual/browser_checks.py` passed 55 tests with zero failures or skips. Ruff passed. Live calls were separate.
+- Next obtain independent candidate labels and connect verified identities to ranking. Tavily becomes necessary for the three-provider comparison. The Streamlit workflow and reports remain synthetic. The live CLI has no report writer.
+
 ## 2026-12-27 · Phase 2 · Provider replay and editable shortlist
 
 - Codex continued Phase 2 with [notebook 01](../notebooks/01_search_providers.ipynb), [notebook 03](../notebooks/03_competitor_discovery.ipynb) and Streamlit shortlist review. The fixture now matches the report's US creative teams. Choose Proofharbor under **Leave out of the brief** and apply the revision. Inkpad replaces it, the range changes to USD 8–14 and the revised sources survive restart and export. The target has a separate unknown price observation.

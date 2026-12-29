@@ -40,6 +40,11 @@ class Adapter:
                 continue
             seen.add(str(url))
             excerpt = item.get(self.excerpt_field)
+            highlights = item.get("highlights")
+            if isinstance(highlights, list):
+                highlights = " ".join(h for h in highlights if isinstance(h, str))
+            if isinstance(highlights, str) and highlights.strip():
+                excerpt = highlights
             title = item.get("title")
             rows.append(
                 Page(
@@ -76,7 +81,7 @@ class Measurement:
     elapsed_ms: float
 
 
-class ReplaySearch:
+class ProviderSearch:
     """Resolve only known references. Search prose never controls the shortlist."""
 
     def __init__(self, transport, references):

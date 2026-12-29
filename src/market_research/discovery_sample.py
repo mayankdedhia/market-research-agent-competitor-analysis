@@ -4,7 +4,7 @@ from dataclasses import replace
 
 from .discovery import PROVIDERS, Case, Fit, discover
 from .intake import PlanDraft
-from .providers import ADAPTERS, ReplaySearch
+from .providers import ADAPTERS, ProviderSearch
 
 
 def product(name, substitution, feature, buyer, audience, geography=2, aliases=()):
@@ -97,7 +97,7 @@ def fixture_search(available=PROVIDERS, *, tie=False):
             return {"results": [*data["results"], {"url": INK}]}
         return data
 
-    return ReplaySearch(transport, REFERENCES)
+    return ProviderSearch(transport, REFERENCES)
 
 
 def replay(available=PROVIDERS, *, exclusions="", tie=False):
