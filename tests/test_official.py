@@ -178,7 +178,10 @@ def test_matrix_combines_official_inclusions_with_product_evidence():
     assert fig.layout.xaxis.side == "top"
     matrix = fig.data[0]
     assert list(matrix.y[:2]) == ["Boards", "Reporting"]
-    assert list(matrix.text[2]) == ["Cited", "—"]
+    assert list(matrix.text[2]) == ["Cited", "!"]
+    assert matrix.colorscale[0][1] == "#ffe68a"
+    assert "No supporting evidence" in matrix.customdata[2][1]
+    assert "! = unconfirmed" in fig.layout.annotations[0].text
     assert "unconfirmed" in view.caption
     collection.apply_pricing(profile, "clickup.com", [])
     assert profile["support"]["Core features"] == [product]

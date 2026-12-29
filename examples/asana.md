@@ -10,7 +10,7 @@ Watch Jira · 2026-12-25 · Introducing Atlassian's Jira adapter for Vercel Chat
 
 **Event timeline** · Latest dated item per product in the review window. [³](https://www.atlassian.com/blog/jira/chat-sdk-adapter)
 
-**Feature matrix** · Cited means a source mentions the feature. A dash means unconfirmed. Availability may vary by plan. [¹](https://www.atlassian.com/software/jira/pricing?country=US) [⁶](https://clickup.com/blog/software-development-project-management-tools) [⁵](https://clickup.com/pricing) [⁹](https://www.trello.com/en-US/guide/enterprise/advanced-features) [⁸](https://trello.com/en-US/pricing)
+**Feature matrix** · Cited means a source mentions the feature. A yellow exclamation mark means the feature is unconfirmed. Availability may vary by plan. [¹](https://www.atlassian.com/software/jira/pricing?country=US) [⁶](https://clickup.com/blog/software-development-project-management-tools) [⁵](https://clickup.com/pricing) [⁹](https://www.trello.com/en-US/guide/enterprise/advanced-features) [⁸](https://trello.com/en-US/pricing)
 
 **Price bars** · US · USD per user per month · 2026-12-29. Annual billing is shown as a monthly equivalent. Plans within a category may differ. ClickUp · USD inferred from US view. Jira · User tier 1–10. Jira · Calculator · 10 users. [¹](https://www.atlassian.com/software/jira/pricing?country=US) [⁵](https://clickup.com/pricing) [⁸](https://trello.com/en-US/pricing)
 

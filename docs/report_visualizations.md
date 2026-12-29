@@ -35,7 +35,7 @@ The Collector retrieves public evidence for the target and rivals within the con
 
 ## Feature matrix
 
-Product names sit above their columns. Rows with evidence for more products appear first, with alphabetical ordering for ties. Green cells labeled “Cited” indicate a source mention. A pale dash means unconfirmed. Neither state establishes availability on a specific plan.
+Product names sit above their columns. Rows with evidence for more products appear first, with alphabetical ordering for ties. Green cells labeled “Cited” indicate a source mention. A yellow cell with an exclamation mark means the sources did not confirm the feature. Neither state establishes availability on a specific plan.
 
 For Asana competitors, combine accepted product excerpts with explicit inclusions on the same official pages used for pricing. Recognize plan lists and positive comparison cells, ignoring trial-only rows and missing values. Normalize singular and plural forms and related labels such as “reports” and “reporting.” The product sections retain source labels and links. A change in coverage can reflect better extraction even when the product has stayed the same.
 

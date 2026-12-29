@@ -57,6 +57,9 @@ class View(BaseModel):
             counts = Counter(f for group in groups for f in group)
             features = sorted(counts, key=lambda f: (-counts[f], f))
             z = [[int(f in group) for group in groups] for f in features]
+            # Keep saved reviews consistent with their original captions.
+            legacy_dash = "A dash means unconfirmed." in self.caption
+            missing = "—" if legacy_dash else "!"
             trace = go.Heatmap(
                 x=self.labels,
                 y=[name.capitalize() for name in features],
@@ -65,12 +68,17 @@ class View(BaseModel):
                 zmax=1,
                 xgap=2,
                 ygap=2,
-                colorscale=["#edf3f1", "#86cec0"],
+                colorscale=["#edf3f1" if legacy_dash else "#ffe68a", "#86cec0"],
                 showscale=False,
-                text=[["Cited" if v else "—" for v in row] for row in z],
+                text=[["Cited" if v else missing for v in row] for row in z],
                 texttemplate="%{text}",
+                textfont={"color": "#143c38", "size": 14},
                 customdata=[
-                    ["Cited" if v else "Unconfirmed" for v in row] for row in z
+                    [
+                        "Cited" if v else "Unconfirmed · No supporting evidence found"
+                        for v in row
+                    ]
+                    for row in z
                 ],
                 hovertemplate="%{x} · %{y}<br>%{customdata}<extra></extra>",
             )
@@ -94,7 +102,7 @@ class View(BaseModel):
                 x=0.5,
                 y=1,
                 yshift=31,
-                text="Cited = documented  ·  — = unconfirmed",
+                text=f"Cited = documented  ·  {missing} = unconfirmed",
                 showarrow=False,
                 yanchor="bottom",
                 font_size=11,
@@ -234,7 +242,7 @@ def select_views(spec, records):
             views.append(
                 View(
                     kind=kind,
-                    caption="Cited means a source mentions the feature. A dash means unconfirmed. Availability may vary by plan. "
+                    caption="Cited means a source mentions the feature. A yellow exclamation mark means the feature is unconfirmed. Availability may vary by plan. "
                     + " ".join(r["feature_refs"] for r in records),
                     labels=tuple(r["name"] for r in records),
                     values=tuple("|".join(r["features"]) for r in records),

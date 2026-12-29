@@ -12,7 +12,7 @@ Entry plans span USD 8 to 22 per user per month, billed annually. [¹](#source-1
 
 **Price bars** · US · Entry · USD 8 to 22 per user per month, annual billing · 2026-12-27 [¹](#source-1) [²](#source-2) [³](#source-3)
 
-**Feature matrix** · Cited means a source mentions the feature. A dash means unconfirmed. Availability may vary by plan. [¹](#source-1) [²](#source-2) [³](#source-3)
+**Feature matrix** · Cited means a source mentions the feature. A yellow exclamation mark means the feature is unconfirmed. Availability may vary by plan. [¹](#source-1) [²](#source-2) [³](#source-3)
 
 **Event timeline** · Latest dated item per product in the review window. [³](#source-3) [²](#source-2) [¹](#source-1)
 
