@@ -27,10 +27,10 @@ Keep research planning focused on the product, buyers, market and research objec
 
 ## Phase 4.3 Generalized live agentic research
 
-**Planned before Phase 5.** Carry the confirmed product and market through the entire workflow. Keep Canvasport available as an explicit offline sample and Asana as a regression case. A failed live run must report the failure or evidence gap without substituting a sample.
+**In progress before Phase 5.** Carry the confirmed product and market through the entire workflow. Keep Canvasport available as an explicit offline sample and Asana as a regression case. A failed live run must report the failure or evidence gap without substituting a sample.
 
-1. Resolve the product, brand, category, buyer and geography from intake. Ask for clarification when identity is uncertain. Preview the public scope, providers and spending limits before authorizing live work.
-2. Discover alternatives through Tavily, Exa and Context.dev. Deduplicate aliases, remove the target and respect exclusions. Use model-assisted ranking with cited reasons. Let the user replace candidates and approve three competitors before collection.
+1. **4.3.1 · Product intake.** Resolve the product, brand, category, buyer and geography from intake. Ask for clarification when identity is uncertain. Preview the public scope, providers and spending limits before authorizing live work.
+2. **4.3.2 · Competitor discovery.** Discover alternatives through Tavily, Exa and Context.dev. Deduplicate aliases, remove the target and respect exclusions. Use model-assisted ranking with cited reasons. Let the user replace candidates and approve three competitors before collection.
 3. Collect pricing, features, positioning and dated news in parallel. Capture official prices with source, date, currency, variant and unit. Distinguish one-time purchases from recurring charges and retain subscription billing terms.
 4. Check claims against source passages, retry unresolved fields within the approved budget and show remaining gaps or conflicts. Preserve verified evidence from successful branches.
 5. Generate the audience-specific brief with numbered citations, appropriate visualizations and a source list. Support revision, explicit approval and Markdown, HTML and ZIP export.

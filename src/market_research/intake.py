@@ -36,6 +36,8 @@ class RunSpec(BaseModel):
     objective: str
     focus: str = "pricing, core features, positioning, target audience and market share"
     days: int = 90
+    brand: str = ""
+    kind: Literal["", "Physical product", "SaaS subscription"] = ""
     website: str = ""
     rivals: str = ""
     exclusions: str = ""
@@ -66,7 +68,9 @@ class RunSpec(BaseModel):
             return ("Which company or product should we compare?",)
         if self.website:
             try:
-                TypeAdapter(HttpUrl).validate_python(self.website)
+                url = TypeAdapter(HttpUrl).validate_python(self.website)
+                if url.username or url.password:
+                    return ("Remove credentials from the website address.",)
             except ValidationError:
                 return (
                     "Enter a full website address starting with https:// or http://.",
@@ -187,6 +191,10 @@ class PlanDraft:
         if changes.get("display", self.spec.display) != "Choose charts":
             changes["charts"] = ()
         new = RunSpec(**(values | changes))
+        if new.target != self.spec.target:
+            new = new.model_copy(
+                update={k: "" for k in ("brand", "kind", "website") if k not in changes}
+            )
         edited = self.edited.union(k for k in changes if getattr(new, k) != values[k])
         defaults = suggestions(new.target)
         # Preserve accepted model suggestions through unrelated form edits.

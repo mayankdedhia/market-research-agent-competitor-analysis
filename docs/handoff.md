@@ -2,9 +2,13 @@
 
 **Repository workflow** — Push each commit to its upstream branch and verify synchronization.
 
-## 2026-12-30 · Next milestone · Phase 4.3
+## 2026-12-30 · Phase 4.3.1 and 4.3.2 in progress
 
-[Generalized live agentic research](release.md#phase-43-generalized-live-agentic-research) is planned before Phase 5 evaluation. Start with Eylys Eye Massager in India, then verify the same workflow on a SaaS product other than Asana. The current custom search returns sources only. Full discovery, collection, verification and approved export for arbitrary products remain open.
+Custom products now support local identity editing, optional OpenRouter suggestions and a separately confirmed Tavily, Context.dev and Exa discovery run. Review quoted mentions, replace alternatives and approve three in the Streamlit session. The single Tavily search remains available. See [live product search](../README.md#live-product-search) for limits.
+
+Offline verification covered Eylys India, fictional SaaS, ambiguity, aliases, exclusions, invalid quotes, outages, budget exhaustion and approval changes. Across runs, 142 regular tests and 7 browser checks passed. Refreshed and reviewed the desktop and mobile fields and statement screenshots. Ruff passed for app.py, src and tests. Notebook lint still reports existing issues in 07 and 10.
+
+No paid calls were made. Verify real provider coverage, product identity, relevance and regional availability before accepting the live cases. Custom approvals are session-only. Durable resume, collection, claim verification and export remain open for [Phase 4.3](release.md#phase-43-generalized-live-agentic-research).
 
 ## 2026-12-30 · Phase 4.2 · Direct vendor pricing
 

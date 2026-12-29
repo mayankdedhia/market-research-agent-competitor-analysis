@@ -14,6 +14,7 @@ from market_research import Research
 from market_research.asana_ui import show_asana, show_coverage
 from market_research.collection import BY_DOMAIN
 from market_research.discovery_sample import replay
+from market_research.discovery_ui import show_discovery
 from market_research.intake import Chart, Display, PlanDraft
 from market_research.product_search import search_products, search_query
 from market_research.reports import ACTIONS, RIVALS
@@ -96,6 +97,15 @@ def edit_fields(plan, saved):
         left, right = st.columns(2)
         with left:
             field_input(plan, "target", "Company or product")
+            if not plan.spec.is_sample:
+                field_input(plan, "brand", "Brand")
+                field_input(
+                    plan,
+                    "kind",
+                    "Product type",
+                    st.selectbox,
+                    options=["", "Physical product", "SaaS subscription"],
+                )
             field_input(plan, "market", "Market")
             field_input(plan, "geography", "Geography")
             field_input(plan, "focus", "Comparison focus")
@@ -239,7 +249,7 @@ def scope(service):
         st.text(spec.statement)
     else:
         st.info(
-            "Live web search returns source links and excerpts. Full briefs are available for the Canvasport sample and Asana discovery."
+            "Review a ranked shortlist or run a single source search. Full briefs are available for the Canvasport sample and Asana discovery."
         )
     for origin in ("Provided", "Suggested", "Edited"):
         names = [
@@ -258,6 +268,8 @@ def scope(service):
         pending = edit_statement(plan)
     st.divider()
     if not spec.is_sample:
+        show_discovery(plan, pending)
+        st.divider()
         product_results(plan, pending)
         return
     left, right = st.columns([1.1, 1], gap="large")
@@ -588,7 +600,16 @@ def main(service):
     with st.sidebar:
         st.header("Research desk")
         if st.button("New research", width="stretch"):
-            for name in ("plan", "request", "mode", "private_notes", "product_results"):
+            for name in (
+                "plan",
+                "request",
+                "mode",
+                "private_notes",
+                "product_results",
+                "discovery_review",
+                "approved_shortlist",
+                "identity_question",
+            ):
                 st.session_state.pop(name, None)
             open_run(None)
         if st.button("Dashboard", width="stretch"):

@@ -1,0 +1,119 @@
+"""Session-only custom product review before collection."""
+
+import streamlit as st
+
+from .live_discovery import (
+    clarification,
+    discover_live,
+    public_scope,
+    query_for,
+    suggest,
+)
+
+
+def show_discovery(plan, pending):
+    state = st.session_state
+    spec = plan.spec
+    token = plan.confirmation
+    if state.get("discovery_token") != token:
+        for name in ("discovery_review", "approved_shortlist", "identity_question"):
+            state.pop(name, None)
+        state.discovery_token = token
+    st.subheader("Review product identity")
+    st.caption(
+        "Use Edit fields to enter details locally or request suggestions. Check the brand, product type, category and buyer before discovery."
+    )
+    with st.container(border=True):
+        for key, value in public_scope(spec).items():
+            label = {"kind": "Product type", "market": "Market / category"}.get(
+                key, key.title()
+            )
+            st.text(f"{label} · {value}")
+    if pending or spec.questions:
+        return
+    if issue := clarification(spec):
+        st.info(issue)
+        st.caption(
+            "OpenRouter · GPT-4.1 mini · One request, up to $0.01. Only the product name and geography below are sent."
+        )
+        st.text(f"{spec.target} · {spec.geography}")
+        if st.button("Suggest product details", key="suggest_" + token):
+            try:
+                updated, question = suggest(plan, token)
+            except (ValueError, RuntimeError, ConnectionError, ArithmeticError):
+                st.error(
+                    "Suggestion unavailable. Check OpenRouter settings and budget or enter details manually."
+                )
+                return
+            if question:
+                state.identity_question = question
+            else:
+                state.plan = updated
+                st.rerun()
+        if state.get("identity_question"):
+            st.text(state.identity_question)
+        return
+    st.subheader("Discover competitors")
+    st.caption(
+        "Tavily, Exa and Context.dev each receive this query once and may charge search credits. OpenRouter receives the public fields above and search excerpts for ranking. Up to three GPT-4.1 mini calls, $0.03 total model limit per search. No automatic retries."
+    )
+    st.code(query_for(spec), language=None)
+    if "discovery_review" not in state:
+        if not st.button(
+            "Confirm scope and discover", type="primary", key="discover_" + token
+        ):
+            return
+        try:
+            with st.spinner("Finding and ranking alternatives…"):
+                state.discovery_review = discover_live(plan, token)
+        except (ValueError, ConnectionError, RuntimeError, ArithmeticError):
+            st.error(
+                "Discovery unavailable. Check provider settings and the OpenRouter budget."
+            )
+            return
+    review = state.discovery_review
+    for warning in review.warnings:
+        st.warning(warning)
+    st.subheader("Review alternatives")
+    st.caption(
+        "Model estimates · Product fit 4, buyer fit 3, regional evidence 2, additional source 1. Verify availability and the cited passages before approving."
+    )
+    names = [m.name for m in review.ranked]
+    for i, m in enumerate(review.ranked, 1):
+        with st.container(border=True):
+            st.text(f"{i}. {m.name} · {m.score}/10")
+            for e in m.evidence:
+                st.text(e.assessment.reason)
+                st.text(f"“{e.assessment.quote}”")
+                st.link_button(f"Open {e.provider} source", str(e.page.url))
+    if len(names) < 3:
+        st.warning(
+            "Fewer than three qualifying alternatives. Revise the scope or search again."
+        )
+    else:
+        tied = len(names) > 3 and review.ranked[2].score == review.ranked[3].score
+        if tied:
+            st.info("Third and fourth place tie. Choose three alternatives.")
+        selected = st.multiselect(
+            "Competitors to approve",
+            names,
+            default=[] if tied else names[:3],
+            max_selections=3,
+            key="choices_" + token,
+        )
+        approved = state.get("approved_shortlist")
+        if approved and selected != [m.name for m in approved.rivals]:
+            state.pop("approved_shortlist")
+        if st.button(
+            "Approve three competitors",
+            disabled=len(selected) != 3,
+            key="approve_" + token,
+        ):
+            state.approved_shortlist = review.approve(selected)
+        if "approved_shortlist" in state:
+            st.success(
+                "Shortlist approved for this session. Collection is not yet available for custom products."
+            )
+    if st.button("Reset for another search"):
+        state.plan = plan.edit()
+        st.rerun()

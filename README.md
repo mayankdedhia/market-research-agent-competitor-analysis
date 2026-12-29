@@ -2,7 +2,7 @@
 
 **Phase 4.2 · Official pricing pages** — Review a cited comparison for five audiences, compare a selected prior brief and preview the files to save. See the [Asana example](examples/asana.md) and [export instructions](#review-and-export).
 
-**Next milestone · [Phase 4.3](docs/release.md#phase-43-generalized-live-agentic-research)** will extend the full research and reporting workflow to physical products and SaaS subscriptions, starting with Eylys Eye Massager in India.
+**[Phase 4.3.1–4.3.2](docs/release.md#phase-43-generalized-live-agentic-research) · In progress** — Review a custom product and approve three ranked alternatives. Custom collection and reporting are still planned.
 
 **Competitor discovery** — [Notebook 03](notebooks/03_competitor_discovery.ipynb) ranks fictional products, shows evidence for each score and simulates shortlist review. The app uses the same offline ranking for its Canvasport sample. [Notebook 01](notebooks/01_search_providers.ipynb) compares synthetic Tavily, Context.dev and Exa responses.
 
@@ -20,7 +20,13 @@ uv run --group notebooks streamlit run app.py --server.address 127.0.0.1
 
 ### Live product search
 
-Set `TAVILY_API_KEY` in the project’s `.env` or environment. Enter `Eylys Eye Massager in India`, press Enter and choose **Propose new plan**. Use **Edit fields** to narrow the market, for example to `heated eye masks`. Review the exact query and click **Search the web** to spend one Tavily search request. Results are session-only source links and excerpts. Verify the products yourself before treating them as competitors. The full live briefing pipeline currently supports only **Asana discovery** in the sidebar.
+Enter `Eylys Eye Massager in India`, press Enter and choose **Propose new plan**. For ranked discovery, configure the OpenRouter key, model, shared test budget and search keys in `.env` using `.env.example`. Environment variables take precedence.
+
+1. Use **Edit fields** to confirm brand, product type, market, buyer and geography. Or click **Suggest product details** to send the name and geography to OpenRouter once (up to $0.01). Check suggestions and resolve questions before proceeding.
+2. Review the public fields and query. **Confirm scope and discover** spends up to one search each on Tavily, Exa and Context.dev, plus up to three OpenRouter requests ($0.03 model ceiling). Search credits are separate. Private notes and brief instructions stay local.
+3. Inspect the cited excerpts. Scores are model judgments and regional availability needs human review. Remove a selection to replace it, then **Approve three competitors**. Approval is session-only and changes invalidate it. The custom workflow stops here. The sidebar Asana example supports collection and export.
+
+For source links alone, set `TAVILY_API_KEY` and choose **Search the web** after reviewing its separate query. This spends one Tavily search request.
 
 ### Offline sample
 
