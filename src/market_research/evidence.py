@@ -59,9 +59,9 @@ def selection_format(fields):
 
 CAPABILITY = re.compile(
     r"\b(?:boards?|cards?|dashboards?|automations?|templates?|whiteboards?|"
-    r"gantt|kanban|backlogs?|roadmaps?|timelines?|reports?|reporting|filters?|forms?|"
+    r"checklists?|sprint planning|sprints?|dependency management|gantt|kanban|backlogs?|roadmaps?|timelines?|reports?|reporting|filters?|forms?|"
     r"integrations?|permissions?|notifications?|custom fields?|subtasks?|dependencies|"
-    r"(?:calendar|list|table|timeline|map|custom) views?|sprint planning|time tracking|(?:bug|issue|task) tracking|version history|"
+    r"(?:calendar|list|table|timeline|map|custom) views?|time tracking|(?:bug|issue|task) tracking|version history|"
     r"(?:automated|custom|configurable|approval|reusable) workflows?|"
     r"(?:automat(?:e|es|ing)|build(?:s|ing)?|creat(?:e|es|ing)|customiz(?:e|es|ing)) "
     r"(?:[\w-]+ ){0,2}workflows?|"
@@ -69,6 +69,48 @@ CAPABILITY = re.compile(
     r"(?:[\w-]+ ){0,2}(?:tasks?|issues?|bugs?|projects?|sprints?|tickets?))\b",
     re.IGNORECASE,
 )
+
+
+FEATURE_ALIASES = {
+    "report": "reporting",
+    "reports": "reporting",
+    "dependency management": "dependencies",
+    "timeline view": "timeline",
+    "timeline views": "timeline",
+    "timelines": "timeline",
+    **{
+        f"{term} views": f"{term} view" for term in ("calendar", "list", "map", "table")
+    },
+    **{
+        term: term + "s"
+        for term in (
+            "board",
+            "card",
+            "dashboard",
+            "automation",
+            "template",
+            "whiteboard",
+            "backlog",
+            "roadmap",
+            "filter",
+            "form",
+            "integration",
+            "permission",
+            "notification",
+            "custom field",
+            "subtask",
+            "checklist",
+            "sprint",
+        )
+    },
+}
+
+
+def feature_names(text):
+    """Normalize spelling variants while preserving distinct capabilities."""
+    return {FEATURE_ALIASES.get(m[0], m[0]) for m in CAPABILITY.finditer(text.lower())}
+
+
 AUDIENCE = re.compile(
     r"\b(?:teams?|developers?|engineers?|designers?|businesses|companies|organizations?|"
     r"agencies|managers?|startups?|enterprises?|freelancers?|marketers?|professionals?|"

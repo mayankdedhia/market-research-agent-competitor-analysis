@@ -10,15 +10,15 @@ Watch Jira · 2026-12-25 · Introducing Atlassian's Jira adapter for Vercel Chat
 
 **Event timeline** · Latest dated item per product in the review window. [Source 3](https://www.atlassian.com/blog/jira/chat-sdk-adapter)
 
-**Feature matrix** · Cited terms show what the sources mention. ? means unknown.  [Source 6](https://clickup.com/blog/software-development-project-management-tools) [Source 9](https://www.trello.com/en-US/guide/enterprise/advanced-features)
+**Feature matrix** · Cited means a source mentions the feature. A dash means unconfirmed. Availability may vary by plan. [Source 1](https://www.atlassian.com/software/jira/pricing?country=US) [Source 6](https://clickup.com/blog/software-development-project-management-tools) [Source 5](https://clickup.com/pricing) [Source 9](https://www.trello.com/en-US/guide/enterprise/advanced-features) [Source 8](https://trello.com/en-US/pricing)
 
 **Price bars** · US · USD per user per month · 2026-12-29. Annual billing is shown as a monthly equivalent. Plans within a category may differ. ClickUp · USD inferred from US view. Jira · User tier 1–10. Jira · Calculator · 10 users. [Source 1](https://www.atlassian.com/software/jira/pricing?country=US) [Source 5](https://clickup.com/pricing) [Source 8](https://trello.com/en-US/pricing)
 
 | Product | Pricing | Core features | Positioning | News · 90 days | Why selected |
 | --- | --- | --- | --- | --- | --- |
-| Jira | 4 eligible rates [Source 1](https://www.atlassian.com/software/jira/pricing?country=US) | Unknown | But now software teams can enjoy functionality for agile planning, tracking, releasing, and reporting [Source 2](https://www.atlassian.com/blog/development/introducing-jira-software) | 2026-12-25 · Introducing Atlassian's Jira adapter for Vercel Chat SDK [Source 3](https://www.atlassian.com/blog/jira/chat-sdk-adapter) | Targets software delivery teams. [Source 4](https://www.atlassian.com/software/jira/features/scrum-boards) |
-| ClickUp | 6 eligible rates [Source 5](https://clickup.com/pricing) | gantt · templates · whiteboards [Source 6](https://clickup.com/blog/software-development-project-management-tools) | Unknown | Unknown | Designed for software teams. [Source 7](https://clickup.com/teams/software) |
-| Trello | 5 eligible rates [Source 8](https://trello.com/en-US/pricing) | automations [Source 9](https://www.trello.com/en-US/guide/enterprise/advanced-features) | 6 ways to use Trello for software development at your enterprise [Source 10](https://blog.trello.com/enterprise/trello-for-software-development) | Unknown | Small teams are an explicit audience across disciplines. [Source 11](https://trello.com/pricing) |
+| Jira | 4 eligible rates [Source 1](https://www.atlassian.com/software/jira/pricing?country=US) | automations · backlogs · boards · calendar view · custom fields · dashboards · dependencies · forms · integrations · list view · notifications · permissions · reporting · templates · timeline [Source 1](https://www.atlassian.com/software/jira/pricing?country=US) | But now software teams can enjoy functionality for agile planning, tracking, releasing, and reporting [Source 2](https://www.atlassian.com/blog/development/introducing-jira-software) | 2026-12-25 · Introducing Atlassian's Jira adapter for Vercel Chat SDK [Source 3](https://www.atlassian.com/blog/jira/chat-sdk-adapter) | Targets software delivery teams. [Source 4](https://www.atlassian.com/software/jira/features/scrum-boards) |
+| ClickUp | 6 eligible rates [Source 5](https://clickup.com/pricing) | automations · boards · calendar view · custom fields · dashboards · dependencies · forms · gantt · integrations · list view · map view · reporting · sprints · table view · templates · time tracking · timeline · whiteboards [Source 6](https://clickup.com/blog/software-development-project-management-tools) [Source 5](https://clickup.com/pricing) | Unknown | Unknown | Designed for software teams. [Source 7](https://clickup.com/teams/software) |
+| Trello | 5 eligible rates [Source 8](https://trello.com/en-US/pricing) | automations · boards · calendar view · cards · checklists · custom fields · dashboards · map view · permissions · table view · templates · timeline [Source 9](https://www.trello.com/en-US/guide/enterprise/advanced-features) [Source 8](https://trello.com/en-US/pricing) | 6 ways to use Trello for software development at your enterprise [Source 10](https://blog.trello.com/enterprise/trello-for-software-development) | Unknown | Small teams are an explicit audience across disciplines. [Source 11](https://trello.com/pricing) |
 
 Asana · No comparable target observations in this run.
 
@@ -78,9 +78,9 @@ Premium · USD 19.60 per user per month · monthly billing · Calculator · 10 u
 
 Calculator · 10 users · Premium Align multiple teams \$19.60 per user / month Start free trial · priceCurrency USD [Source 1](https://www.atlassian.com/software/jira/pricing?country=US)
 
-**Core features** · 0/3 · No accepted excerpt.
+**Core features** · 2/3 · A product page describes a capability.
 
-Missing evidence
+Included in at least one plan · Unlimited goals, projects, tasks, and forms · Backlog, list, board, timeline, calendar, and summary views · AI-driven reports and dashboards · 150 automation steps per subscription per month · User roles and permissions · Cross-team planning and dependency management · Custom fields · Templates · List view · Calendar view · Apps and integrations · Email notifications [Source 1](https://www.atlassian.com/software/jira/pricing?country=US)
 
 **Positioning** · 2/3 · A product page identifies an audience or use case.
 
@@ -124,9 +124,11 @@ Max · USD 120 per user per month · monthly billing · USD inferred from US vie
 
 ONE PLAN. EVERYTHING MAXED. MAX The full Max AI engine plus every Enterprise-grade control. \$ 120 user / mo · billed monthly Get Started Contact sales [Source 5](https://clickup.com/pricing)
 
-**Core features** · 2/3 · A product page describes a capability.
+**Core features** · 3/3 · Distinct product pages mention gantt.
 
 ClickUp \#\#\#\# ClickUp best features - Numerous pre-built templates for task and project management as well as Whiteboards and Gantt charts [Source 6](https://clickup.com/blog/software-development-project-management-tools)
+
+Included in at least one plan · List, Table, and Calendar views · Custom Fields · Gantt Charts · Timeline view · Conditional Forms · AI Automations · AI Dashboard · Relationships & Dependencies · Time Tracking · List view · Board view · Table view · Whiteboards · Map view · Templates · Standard Reporting · Sprints · 50+ Native Integrations [Source 5](https://clickup.com/pricing)
 
 **Positioning** · 0/3 · No accepted excerpt.
 
@@ -162,9 +164,11 @@ Enterprise · USD 210.00 per user per year · annual billing [Source 8](https://
 
 Enterprise \$ 17.50 USD Per user/month - billed annually (\$210.00 annual price per user) [Source 8](https://trello.com/en-US/pricing)
 
-**Core features** · 2/3 · A product page describes a capability.
+**Core features** · 3/3 · Distinct product pages mention checklists.
 
 Advanced Trello Features - Automations, Checklists [Source 9](https://www.trello.com/en-US/guide/enterprise/advanced-features)
+
+Included in at least one plan · Unlimited cards · Up to 10 boards per Workspace · Advanced checklists · Custom Fields · Views: Calendar, Timeline, Table, Dashboard, and Map · Workspace-level templates · Organization-wide permissions · Built-in automation · Map view · Table View · Calendar view [Source 8](https://trello.com/en-US/pricing)
 
 **Positioning** · 2/3 · A product page identifies an audience or use case.
 

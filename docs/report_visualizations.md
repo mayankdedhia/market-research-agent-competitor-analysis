@@ -33,6 +33,12 @@ The Collector retrieves public evidence for the target and rivals within the con
 
 **Synthetic example** — A USD 120 annual per-seat contract converts to USD 10 per seat per month, billed annually. A USD 15 monthly flat subscription belongs in a separate group. If the third vendor requires a quote, show “Contact sales”. With only one observation per comparable group, show a table and explain why no ranking is available.
 
+## Feature matrix
+
+Product names sit above their columns. Rows with evidence for more products appear first, with alphabetical ordering for ties. Green cells labeled “Cited” indicate a source mention. A pale dash means unconfirmed. Neither state establishes availability on a specific plan.
+
+For Asana competitors, combine accepted product excerpts with explicit inclusions on the same official pages used for pricing. Recognize plan lists and positive comparison cells, ignoring trial-only rows and missing values. Normalize singular and plural forms and related labels such as “reports” and “reporting.” The product sections retain source labels and links. A change in coverage can reflect better extraction even when the product has stayed the same.
+
 ## Pricing decisions
 
 The pricing table is available even when the reader skips charts or no offers qualify. A numeric comparison uses the full commitment amount before display rounding. For example, USD 8 per user per month billed annually matches USD 96 per user per year, while USD 96.01 conflicts. A complete rate on the official pricing page qualifies directly. Historical search-based records require agreement across distinct paths. Different billing settings on the same page count as a single source.

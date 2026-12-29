@@ -120,3 +120,65 @@ def test_plan_categories_share_one_chart_without_inventing_missing_prices():
             assert "/mo avg." in label and "billed annually" in label
         else:
             assert "/mo" in label and "billed monthly" in label and "avg." not in label
+
+
+def test_matrix_combines_official_inclusions_with_product_evidence():
+    html = (
+        CLICK
+        + """<main>
+    <div><h3>Includes:</h3><ul><li>Reports and dashboards</li>
+    <li>No time tracking</li></ul></div>
+    <nav><ul><li>Templates</li></ul></nav>
+    <table><tr><th>Features</th><th>Free</th><th>Enterprise</th></tr>
+    <tr><th>Board view</th><td>False</td><td>True</td></tr>
+    <tr><th>Automation</th><td>Trial</td><td>Included</td></tr>
+    <tr><th>Gantt</th><td>Trial</td><td>Not included</td></tr>
+    <tr><th>Forms</th><td>Free checked</td><td>Enterprise</td></tr>
+    <tr><th>Checklists coming soon</th><td>True</td><td>True</td></tr>
+    </table></main>"""
+    )
+    product = {
+        "url": "https://clickup.com/features",
+        "quote": "Reporting and custom fields",
+    }
+    profile = {
+        "observed": "2026-12-30",
+        "issues": [],
+        "evidence": {"Core features": product},
+    }
+    records = official.parse("clickup.com", html)
+    collection.apply_pricing(profile, "clickup.com", records)
+    profiles = {
+        "clickup.com": profile,
+        "trello.com": {
+            "observed": "2026-12-30",
+            "issues": [],
+            "evidence": {
+                "Core features": {
+                    "url": "https://trello.com/features",
+                    "quote": "Boards and reporting",
+                }
+            },
+        },
+    }
+    draft = findings("test", profiles)
+    assert draft.records[0]["features"] == [
+        "automations",
+        "boards",
+        "custom fields",
+        "dashboards",
+        "forms",
+        "reporting",
+    ]
+    (view,) = draft.views
+    assert (
+        official.URLS["clickup.com"] in view.caption and product["url"] in view.caption
+    )
+    fig = view.figure()
+    assert fig.layout.xaxis.side == "top"
+    matrix = fig.data[0]
+    assert list(matrix.y[:2]) == ["Boards", "Reporting"]
+    assert list(matrix.text[2]) == ["Cited", "—"]
+    assert "unconfirmed" in view.caption
+    collection.apply_pricing(profile, "clickup.com", [])
+    assert profile["support"]["Core features"] == [product]

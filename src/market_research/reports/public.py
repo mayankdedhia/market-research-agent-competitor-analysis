@@ -4,7 +4,7 @@ from datetime import date
 from urllib.parse import quote, urlsplit
 
 from ..asana import PRODUCTS, SCOPE
-from ..evidence import CAPABILITY, FIELDS
+from ..evidence import FIELDS, feature_names
 from ..pricing import format_offer, offers
 from .briefing import PUBLIC_ACTIONS, compose, literal
 from .rates import prepare_rates
@@ -88,7 +88,13 @@ def findings(key, profiles, version=1, action=None, *, spec=SCOPE, baseline=None
                 for entry in items
             ]
             citations = [
-                bib.cite(entry, priced if col == "price" else when) for entry in items
+                bib.cite(
+                    entry,
+                    priced
+                    if col == "price" or entry.get("provider") == "Official plan table"
+                    else when,
+                )
+                for entry in items
             ]
             refs = list(dict.fromkeys(citations))
             summaries = []
@@ -99,9 +105,10 @@ def findings(key, profiles, version=1, action=None, *, spec=SCOPE, baseline=None
                         label = format_offer(offer)
                         details.append(f"{label} {cite}")
                 elif col == "feature":
+                    if entry.get("provider") == "Official plan table":
+                        excerpt = "Included in at least one plan · " + excerpt
                     row["features"] = sorted(
-                        set(row["features"])
-                        | {m[0].lower() for m in CAPABILITY.finditer(entry["quote"])}
+                        set(row["features"]) | feature_names(entry["quote"])
                     )
                 elif col == "news":
                     row["event_date"] = entry["published"]

@@ -206,7 +206,7 @@ def extract(client, env, budget, fit, pages, fields, diagnostics):
 
 
 def apply_pricing(profile, domain, records):
-    """Replace a price snapshot without disturbing product or news evidence."""
+    """Refresh prices and plan inclusions, preserving independent product evidence."""
     records = [
         r
         for r in records
@@ -230,6 +230,31 @@ def apply_pricing(profile, domain, records):
         issues.append("Conflicting prices on the official pricing page.")
     profile["pricing_issues"] = issues
     profile["issues"].extend(issues)
+    field = "Core features"
+    support = profile.setdefault("support", {})
+    prior = profile["evidence"].get(field)
+    items = [
+        i
+        for i in support.get(field, [prior] if prior else [])
+        if i.get("provider") != "Official plan table"
+    ]
+    for entry in records:
+        if labels := entry.get("feature_labels"):
+            items.append(
+                {
+                    "url": entry["url"],
+                    "title": entry.get("title"),
+                    "provider": "Official plan table",
+                    "quote": " · ".join(labels),
+                }
+            )
+            break
+    if items:
+        support[field] = items
+        profile["evidence"][field] = items[0]
+    else:
+        support.pop(field, None)
+        profile["evidence"].pop(field, None)
     profile["confidence"] = confidence(profile)
 
 
@@ -327,7 +352,9 @@ def collect(domain, update):
             for field in fields:
                 if field in result:
                     evidence[field] = result[field][0]
-                    profile["support"][field] = result[field]
+                    profile["support"][field] = result[field] + profile["support"].get(
+                        field, []
+                    )
             fields = [
                 field
                 for field, status in critique(profile).items()

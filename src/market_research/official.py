@@ -1,4 +1,4 @@
-"""Read only public vendor price cards. Never use discovery URLs for pricing."""
+"""Read public vendor plan inclusions and price cards. Never use discovery URLs for pricing."""
 
 import json
 import re
@@ -10,6 +10,7 @@ from bs4 import BeautifulSoup
 from playwright.sync_api import Error as BrowserError
 from playwright.sync_api import sync_playwright
 
+from .evidence import feature_names, semantic_gap
 from .pricing import offers
 
 URLS = {
@@ -183,9 +184,71 @@ def clickup_cards(soup, title):
             )
 
 
+def plan_labels(soup):
+    """Read explicit plan inclusions, skipping navigation, FAQs and trial-only rows."""
+    for listing in soup.select("main ul"):
+        heading = listing.parent.find(["h2", "h3"])
+        if heading and re.fullmatch(
+            r"Includes|Included in Free|Everything (?:in|from) (?:Free|Standard|Premium), plus",
+            heading.get_text(" ", strip=True).rstrip(":"),
+            re.IGNORECASE,
+        ):
+            for item in listing.find_all("li", recursive=False):
+                yield next(item.stripped_strings, "")
+    for table in soup.select("main table"):
+        rows = iter(table.select("tr"))
+        header = next(rows, None)
+        if not header:
+            continue
+        columns = [cell.get_text(" ", strip=True) for cell in header.select("th,td")]
+        plans = columns[1:]
+        if "Free" not in plans or "Enterprise" not in plans:
+            continue
+        for row in rows:
+            cells = row.find_all(["th", "td"], recursive=False)
+            if len(cells) != len(columns):
+                continue
+            for plan, cell in zip(plans, cells[1:], strict=True):
+                value = cell.get_text(" ", strip=True).removeprefix(plan + " ")
+                if re.fullmatch(
+                    r"True|Included|checked|Unlimited|[1-9][0-9,]* automation steps? per .+",
+                    value,
+                    re.IGNORECASE,
+                ):
+                    yield next(cells[0].stripped_strings, "")
+                    break
+
+
+def included_features(soup):
+    seen = set()
+    labels = []
+    for label in plan_labels(soup):
+        if (
+            len(label) > 80
+            or re.search(
+                r"\b(?:no|not|excluded|unavailable|trial)\b", label, re.IGNORECASE
+            )
+            or semantic_gap("Core features", label)
+        ):
+            continue
+        names = feature_names(label)
+        if names - seen:
+            labels.append(label)
+            seen.update(names)
+    return labels
+
+
 def parse(domain, html, currency=None):
     soup = BeautifulSoup(html, "html.parser")
     title = soup.title.get_text(strip=True) if soup.title else "Official pricing"
+    cards = price_cards(domain, soup, title, currency)
+    labels = included_features(soup)
+    if cards and labels:
+        cards[0]["feature_labels"] = labels
+    return cards
+
+
+def price_cards(domain, soup, title, currency):
     if domain == "atlassian.com":
         return list(
             jira_cards(

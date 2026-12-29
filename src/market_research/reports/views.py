@@ -1,5 +1,6 @@
 """Only the small, validated plotting series reach Plotly."""
 
+from collections import Counter
 from decimal import Decimal
 from itertools import groupby
 
@@ -52,15 +53,13 @@ class View(BaseModel):
                 marker={"color": "#b75027", "size": 14},
             )
         else:
-            features = sorted(
-                {f for group in self.values for f in group.split("|") if f}
-            )
-            z = [
-                [int(f in group.split("|")) for group in self.values] for f in features
-            ]
+            groups = [set(group.split("|")) - {""} for group in self.values]
+            counts = Counter(f for group in groups for f in group)
+            features = sorted(counts, key=lambda f: (-counts[f], f))
+            z = [[int(f in group) for group in groups] for f in features]
             trace = go.Heatmap(
                 x=self.labels,
-                y=features,
+                y=[name.capitalize() for name in features],
                 z=z,
                 zmin=0,
                 zmax=1,
@@ -68,9 +67,12 @@ class View(BaseModel):
                 ygap=2,
                 colorscale=["#edf3f1", "#86cec0"],
                 showscale=False,
-                text=[["Cited" if v else "?" for v in row] for row in z],
+                text=[["Cited" if v else "—" for v in row] for row in z],
                 texttemplate="%{text}",
-                hoverinfo="skip",
+                customdata=[
+                    ["Cited" if v else "Unconfirmed" for v in row] for row in z
+                ],
+                hovertemplate="%{x} · %{y}<br>%{customdata}<extra></extra>",
             )
             height = 135 + 36 * len(features)
         fig = go.Figure(trace)
@@ -83,6 +85,20 @@ class View(BaseModel):
         )
         fig.update_yaxes(automargin=True, autorange="reversed")
         fig.update_xaxes(automargin=True, nticks=3 if self.kind != FEATURES else None)
+        if self.kind == FEATURES:
+            fig.update_xaxes(side="top", tickfont_size=12, tickangle=0)
+            fig.update_layout(margin_t=68)
+            fig.add_annotation(
+                xref="paper",
+                yref="paper",
+                x=0.5,
+                y=1,
+                yshift=31,
+                text="Cited = documented  ·  — = unconfirmed",
+                showarrow=False,
+                yanchor="bottom",
+                font_size=11,
+            )
         return fig
 
 
@@ -218,7 +234,7 @@ def select_views(spec, records):
             views.append(
                 View(
                     kind=kind,
-                    caption="Cited terms show what the sources mention. ? means unknown. "
+                    caption="Cited means a source mentions the feature. A dash means unconfirmed. Availability may vary by plan. "
                     + " ".join(r["feature_refs"] for r in records),
                     labels=tuple(r["name"] for r in records),
                     values=tuple("|".join(r["features"]) for r in records),
