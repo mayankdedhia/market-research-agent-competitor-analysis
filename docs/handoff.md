@@ -2,6 +2,13 @@
 
 **Repository workflow** — Push each commit to its upstream branch and verify synchronization.
 
+## 2026-12-30 · Phase 4.3.4 · Verification and bounded retries
+
+- Custom collection checks source passages, field relevance and product identity. It separates contradictory offers and explicit opposing feature statements from supported evidence. Review linked sources for semantic accuracy, paraphrases and region fit.
+- [One optional retry](../README.md#live-product-search) runs only for unresolved fields, with a maximum of eight model requests across both passes. The shared budget still applies. The default remains a single pass. Unresolved conflicts retain their citations.
+- All 162 tests passed together, including notebooks and the Chromium suite. Ruff passed for app.py, src and tests. Also checked the retry disclosure and conflict view with offline fixtures at 1440 and 390 pixels. No paid provider calls. Live Eylys and SaaS validation is outstanding.
+- Next is [4.3.5](release.md#phase-43-generalized-live-agentic-research) for audience-specific briefing, revisions and approved exports. Use supported entries only for claims. Keep conflicts and missing evidence visible. Custom evidence is still session-only.
+
 ## 2026-12-30 · Phase 4.3.3 · Parallel custom collection
 
 - After shortlist approval, [review vendor pages and authorize collection](../README.md#live-product-search). Results stay in session, ordered by target and selected competitors. The user confirms vendor ownership. Discovery links never automatically become official price sources.

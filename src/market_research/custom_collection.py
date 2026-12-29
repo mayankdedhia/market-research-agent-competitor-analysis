@@ -4,19 +4,26 @@ import os
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from threading import Event
 
 import httpx
 from dotenv import dotenv_values
 
 from .collection import extract, provider_for, publication
 from .discovery import identity
-from .evidence import normalize
+from .evidence import KINDS, normalize
 from .live import KEYS, ROOT, post
 from .live_discovery import ApprovedShortlist, settings
 from .providers import ADAPTERS
 from .vendor_prices import matches, price_records, read_html, vendor_url
+from .verification import FIELDS as REVIEW_FIELDS
+from .verification import (
+    check_selections,
+    reconcile_prices,
+    summarize,
+)
 
-FIELDS = ("Core features", "Positioning", "Recent news")
+FIELDS = REVIEW_FIELDS[1:]
 
 
 @dataclass(frozen=True)
@@ -55,21 +62,36 @@ def vendors_for(approved, urls):
     return vendors
 
 
-def query(spec, vendor, kind):
+def query(spec, vendor, kind, retry_fields=()):
     base = f'"{vendor.name}" {spec.market} {spec.geography}'
     if kind == "news":
-        return f"{base} launches updates announcements last {spec.days} days"
+        terms = (
+            "press releases product changes"
+            if retry_fields
+            else "launches updates announcements"
+        )
+        return f"{base} {terms} last {spec.days} days"
     if kind == "vendor":
         return f"{base} official website product pricing"
-    return f"site:{vendor.domain} {base} features benefits for {spec.buyer}"
+    terms = "features benefits"
+    if retry_fields:
+        terms = " ".join(
+            t
+            for f, t in (
+                ("Core features", "specifications capabilities"),
+                ("Positioning", "intended audience use cases"),
+            )
+            if f in retry_fields
+        )
+    return f"site:{vendor.domain} {base} {terms} for {spec.buyer}"
 
 
-def lookup(env, spec, vendor, kind):
-    provider = provider_for(env, kind, 0)
+def lookup(env, spec, vendor, kind, retry_fields=()):
+    provider = provider_for(env, kind, bool(retry_fields))
     if not provider:
         raise ConnectionError("Search provider unavailable")
     adapter = ADAPTERS[provider]
-    payload = adapter.payload(query(spec, vendor, kind))
+    payload = adapter.payload(query(spec, vendor, kind, retry_fields))
     if provider == "Tavily":
         payload.update(max_results=5, search_depth="basic")
         if kind == "news":
@@ -141,21 +163,24 @@ def find_pages(approved):
         )
 
 
-def collect_custom(approved, urls):
+def collect_custom(approved, urls, *, retry=False):
     vendors = vendors_for(approved, urls)
     spec = approved.spec
     today = datetime.now(UTC).date()
     env, budget = settings()
+    budget_blocked = Event()
     profiles = {
         v.name: {
             "observed": str(today),
             "name": v.name,
             "website": v.url,
-            "evidence": {},
             "support": {},
             "prices": [],
             "issues": [],
             "diagnostics": [],
+            "conflicts": {},
+            "opposing": {},
+            "retried": (),
         }
         for v in vendors
     }
@@ -166,15 +191,9 @@ def collect_custom(approved, urls):
             rows = [r for r in rows if r["offers"][0]["currency"] == "INR"]
         return rows
 
-    def select(v, pages):
-        fields = [
-            field
-            for field in FIELDS
-            if any(
-                p["kind"] == ("news" if field == "Recent news" else "product")
-                for p in pages
-            )
-        ]
+    def select(v, pages, fields):
+        if budget_blocked.is_set():
+            return {}
         with httpx.Client(timeout=20) as client:
             return extract(
                 client,
@@ -187,67 +206,109 @@ def collect_custom(approved, urls):
                 custom=True,
             )
 
+    # One search per unresolved category and one selection per product per pass.
+    # A second pass requires explicit approval and cannot replace supported fields.
     with ThreadPoolExecutor(max_workers=8) as pool:
-        tasks = {}
-        for v in vendors:
-            if v.url:
-                tasks[v, "pricing"] = pool.submit(prices, v)
-                tasks[v, "product"] = pool.submit(lookup, env, spec, v, "product")
-            else:
-                profiles[v.name]["issues"].append(
-                    "No vendor page confirmed. Pricing and product evidence skipped."
-                )
-            tasks[v, "news"] = pool.submit(lookup, env, spec, v, "news")
-        pending = {}
-        for v in vendors:
-            profile = profiles[v.name]
-            pages = []
-            for kind in ("product", "news"):
-                if (v, kind) not in tasks:
+        for attempt in range(2 if retry else 1):
+            tasks = {}
+            requested = {}
+            for v in vendors:
+                profile = profiles[v.name]
+                fields = summarize(profile)
+                if budget_blocked.is_set():
+                    fields = tuple(f for f in fields if f == "Pricing")
+                if not fields:
                     continue
-                try:
-                    rows = tasks[v, kind].result()
-                    if kind == "news":
-                        rows = [
-                            r
-                            for r in rows
-                            if r["published"]
-                            and 0
-                            <= (today - publication(r["published"])).days
-                            < spec.days
-                        ]
-                    pages.extend(rows[:3])
-                except (OSError, ValueError, TypeError):
-                    profile["issues"].append(f"{kind.title()} search unavailable.")
-            if pages:
-                pending[v] = pool.submit(select, v, pages)
-        for v in vendors:
-            profile = profiles[v.name]
-            if v.url:
-                try:
-                    profile["prices"] = tasks[v, "pricing"].result()
-                except (
-                    httpx.HTTPError,
-                    OSError,
-                    ValueError,
-                    LookupError,
-                    RecursionError,
-                ):
-                    profile["issues"].append("Vendor page unavailable or unreadable.")
-                if profile["prices"]:
-                    profile["support"]["Pricing"] = profile["prices"]
-                else:
-                    profile["issues"].append(
-                        "No complete official price for the requested market."
+                requested[v] = fields
+                if attempt:
+                    profile["retried"] = fields
+                    profile["diagnostics"].append("Retry · " + ", ".join(fields))
+                for kind in dict.fromkeys(KINDS[f] for f in fields):
+                    if kind == "pricing":
+                        tasks[v, kind] = pool.submit(prices, v)
+                    else:
+                        tasks[v, kind] = pool.submit(
+                            lookup, env, spec, v, kind, fields if attempt else ()
+                        )
+
+            pending = {}
+            for v, fields in requested.items():
+                profile = profiles[v.name]
+                pages = []
+                for kind in ("product", "news"):
+                    if (v, kind) not in tasks:
+                        continue
+                    try:
+                        rows = tasks[v, kind].result()
+                        if kind == "news":
+                            rows = [
+                                r
+                                for r in rows
+                                if r["published"]
+                                and 0
+                                <= (today - publication(r["published"])).days
+                                < spec.days
+                            ]
+                        pages.extend(rows[:3])
+                    except (OSError, ValueError, TypeError):
+                        profile["diagnostics"].append(
+                            f"{kind.title()} search unavailable."
+                        )
+                if pages:
+                    selectable = [
+                        f for f in fields if any(p["kind"] == KINDS[f] for p in pages)
+                    ]
+                    pending[v] = (
+                        pages,
+                        selectable,
+                        pool.submit(select, v, pages, selectable),
                     )
-            if v in pending:
-                try:
-                    profile["support"].update(pending[v].result())
-                except (OSError, ValueError, RuntimeError, TypeError, ArithmeticError):
-                    profile["issues"].append(
-                        "Passage selection failed. Check the model or remaining budget."
+
+            for v in requested:
+                profile = profiles[v.name]
+                if (v, "pricing") in tasks:
+                    try:
+                        reconcile_prices(profile, tasks[v, "pricing"].result())
+                    except (
+                        httpx.HTTPError,
+                        OSError,
+                        ValueError,
+                        LookupError,
+                        RecursionError,
+                    ):
+                        profile["diagnostics"].append(
+                            "Vendor page unavailable or unreadable."
+                        )
+                if v in pending:
+                    pages, selectable, task = pending[v]
+                    try:
+                        result = task.result()
+                    except (RuntimeError, ArithmeticError):
+                        budget_blocked.set()
+                        profile["diagnostics"].append(
+                            "Selection stopped. Check model budget and metering."
+                        )
+                        result = {}
+                    except (OSError, ValueError, TypeError):
+                        profile["diagnostics"].append("Passage selection failed.")
+                        result = {}
+                    check_selections(
+                        profile, v, pages, result, selectable, tuple(profiles)
                     )
-            profile["evidence"] = {
-                field: items[0] for field, items in profile["support"].items()
-            }
+
+    for profile in profiles.values():
+        missing = summarize(profile)
+        profile.pop("opposing")
+        if not profile["website"]:
+            profile["issues"].append(
+                "No vendor page confirmed. Pricing and product evidence skipped."
+            )
+        elif profile["status"]["Pricing"] == "Missing":
+            profile["issues"].append(
+                "No complete official price for the requested market."
+            )
+        if budget_blocked.is_set() and any(f != "Pricing" for f in missing):
+            profile["issues"].append(
+                "Model budget or metering blocked further selection."
+            )
     return profiles

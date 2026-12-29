@@ -1,4 +1,4 @@
-"""Review vendor identities and authorize one custom collection pass."""
+"""Review vendor identities, retry limits and checked evidence."""
 
 import streamlit as st
 
@@ -13,35 +13,51 @@ from .custom_collection import (
 from .pricing import format_offer
 
 
+def show_citation(row):
+    for rate in row.get("offers", []):
+        st.text(format_offer(rate))
+        if rate["variant"] != rate["plan"]:
+            st.text("Variant · " + rate["variant"])
+    if row.get("offers") and row["offers"][0]["billing"] == "one-time":
+        with st.expander("Vendor price data"):
+            st.code(row["quote"], language="json", wrap_lines=True)
+    else:
+        st.text(row["quote"])
+    st.link_button(
+        "Open source · " + (row.get("published") or row["provider"]), row["url"]
+    )
+
+
 def show_profiles(profiles):
     st.subheader("Collected evidence")
     st.caption(
-        "Session only · Review the source passages before relying on them. Verification and custom exports are still planned."
+        "Supported means the cited passage or vendor offer passed local checks. Review meaning and availability before relying on it. Results stay in this session."
     )
     for name, profile in profiles.items():
         with st.container(border=True):
             st.text(f"{name} · Checked {profile['observed']}")
+            if profile.get("retried"):
+                st.caption("Retried once · " + ", ".join(profile["retried"]))
             for issue in profile["issues"]:
                 st.warning(issue)
             for field in ("Pricing", *FIELDS):
-                st.markdown(f"**{field}**")
                 rows = profile["support"].get(field, [])
-                if not rows:
-                    st.caption("Missing evidence")
+                status = profile["status"][field]
+                st.markdown(f"**{field}** · {status}")
+                if status == "Missing":
+                    st.caption("No qualifying evidence found.")
                 for row in rows:
-                    for rate in row.get("offers", []):
-                        st.text(format_offer(rate))
-                        if rate["variant"] != rate["plan"]:
-                            st.text("Variant · " + rate["variant"])
-                    if field == "Pricing" and row["offers"][0]["billing"] == "one-time":
-                        with st.expander("Vendor price data"):
-                            st.code(row["quote"], language="json", wrap_lines=True)
-                    else:
-                        st.text(row["quote"])
-                    st.link_button(
-                        "Open source · " + (row.get("published") or row["provider"]),
-                        row["url"],
+                    show_citation(row)
+                if disputed := profile["conflicts"].get(field):
+                    st.warning(
+                        "These entries disagree. They are excluded from supported evidence."
                     )
+                    for row in disputed:
+                        show_citation(row)
+            if profile.get("diagnostics"):
+                with st.expander("Review checks and rejected evidence"):
+                    for entry in profile["diagnostics"]:
+                        st.text(entry)
 
 
 def show_collection(approved, token):
@@ -95,18 +111,32 @@ def show_collection(approved, token):
     if "custom_profiles" in state:
         show_profiles(state.custom_profiles)
         return
+    retry = st.checkbox(
+        "Allow one retry for missing or conflicting fields", key="retry_" + token
+    )
     with st.expander("Review public search queries"):
         for vendor in vendors:
             if vendor.url:
                 st.code(query(approved.spec, vendor, "product"), language=None)
             st.code(query(approved.spec, vendor, "news"), language=None)
+            if retry:
+                if vendor.url:
+                    for fields in (FIELDS[:1], FIELDS[1:2], FIELDS[:2]):
+                        st.code(
+                            query(approved.spec, vendor, "product", fields),
+                            language=None,
+                        )
+                st.code(query(approved.spec, vendor, "news", FIELDS), language=None)
+    limit = 8 if retry else 4
     st.caption(
-        "Up to four direct vendor reads and eight searches via Tavily, Exa or Context.dev. Search credits apply. OpenRouter receives product names and search passages for up to four GPT-4.1 mini requests ($0.04 total model limit). No retries."
+        f"Up to {limit} direct vendor reads and {limit * 2} searches via Tavily, Exa or Context.dev. Search credits apply. OpenRouter receives product names and search passages for up to {limit} GPT-4.1 mini requests (${limit / 100:.2f} total model limit). The shared model budget also applies."
     )
-    if st.button("Confirm pages and collect", type="primary", key="collect_" + token):
+    if st.button(
+        "Confirm pages and collect", type="primary", key=f"collect_{token}_{retry}"
+    ):
         try:
             with st.spinner("Collecting pricing, features, positioning and news…"):
-                state.custom_profiles = collect_custom(approved, urls)
+                state.custom_profiles = collect_custom(approved, urls, retry=retry)
         except (ValueError, RuntimeError, ArithmeticError, OSError):
             st.error(
                 "Collection unavailable. Check provider settings and the model budget."

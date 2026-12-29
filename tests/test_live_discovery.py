@@ -164,10 +164,20 @@ def test_custom_approval(tmp_path, monkeypatch):
     assert [m.name for m in app.session_state.approved_shortlist.rivals] == NAMES[1:]
     collections = []
 
-    def collect(approved, urls):
+    retry_choices = []
+
+    def collect(approved, urls, *, retry):
+        retry_choices.append(retry)
         collections.append((approved.spec.target, tuple(urls)))
         return {
             approved.spec.target: {
+                "status": {
+                    "Core features": "Supported",
+                    "Pricing": "Missing",
+                    "Positioning": "Missing",
+                    "Recent news": "Missing",
+                },
+                "conflicts": {},
                 "observed": "2026-12-30",
                 "issues": [],
                 "support": {
@@ -203,7 +213,10 @@ def test_custom_approval(tmp_path, monkeypatch):
         "https://target.example/new"
     ).run()
     assert "custom_profiles" not in app.session_state
+    next(c for c in app.checkbox if "Allow one retry" in c.label).check().run()
+    assert any("$0.08" in c.value for c in app.caption)
     click("Confirm pages and collect")
+    assert retry_choices == [False, True]
     app.multiselect[0].set_value(NAMES[:3]).run()
     assert "custom_profiles" not in app.session_state
     assert "approved_shortlist" not in app.session_state

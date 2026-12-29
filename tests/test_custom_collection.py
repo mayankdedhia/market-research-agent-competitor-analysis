@@ -234,3 +234,218 @@ def test_collection_parallel_bounded_and_isolated(kind, monkeypatch):
     assert "Pricing" not in profiles["Beacon"]["evidence"]
     assert "Recent news" not in profiles["Cedar"]["evidence"]
     assert "Pricing" in profiles["Cedar"]["evidence"]
+
+
+def test_targeted_retry_preserves_verified_branches(monkeypatch):
+    shortlist = approved()
+    names = custom.products(shortlist)
+    calls = []
+    reads = []
+    selections = []
+    monkeypatch.setattr(
+        custom,
+        "settings",
+        lambda: (
+            {
+                "TAVILY_API_KEY": "fake",
+                "OPENROUTER_API_KEY": "fake",
+                "EXA_API_KEY": "backup",
+            },
+            None,
+        ),
+    )
+
+    def read(url):
+        reads.append(url)
+        if url == URLS[1] and reads.count(url) == 1:
+            raise ConnectionError
+        name = names[URLS.index(url)]
+        return physical(name)
+
+    def search(client, endpoint, key, payload, retry_transport):
+        query = payload["query"]
+        name = query.split('"')[1]
+        calls.append((name, query, key))
+        if "press releases" in query:
+            assert name == "Beacon" and key == "backup"
+            raise ConnectionError
+        if payload.get("topic") == "news":
+            text = (
+                f"{name} launched a new timer."
+                if name != "Beacon"
+                else "Someone else launched a new timer."
+            )
+            return {
+                "results": [
+                    {
+                        "url": "https://news.example/event",
+                        "title": name,
+                        "content": text,
+                        "published_date": str(datetime.now(UTC).date()),
+                    }
+                ]
+            }
+        if "intended audience" in query:
+            assert (
+                name == names[0] and "specifications" not in query and key == "backup"
+            )
+            text = (
+                f"{name} includes a different setting. Built for frequent travellers."
+            )
+        else:
+            text = f"{name} includes adjustable heat settings. " + (
+                "See our website." if name == names[0] else "Designed for busy adults."
+            )
+        return {
+            "results": [{"url": URLS[names.index(name)], "content": text, "text": text}]
+        }
+
+    def complete(client, key, budget, system, user, **kwargs):
+        req = json.loads(user)
+        selections.append((req["product"], req["requested_fields"]))
+        return json.dumps(
+            {
+                "Core features": [{"id": 0, "passage": 0}],
+                "Positioning": [{"id": 0, "passage": 1}],
+                "Recent news": [{"id": 1, "passage": 0}],
+            }
+        )
+
+    monkeypatch.setattr(custom, "post", search)
+    monkeypatch.setattr(custom, "read_html", read)
+    monkeypatch.setattr(collection, "complete", complete)
+    results = custom.collect_custom(shortlist, URLS, retry=True)
+    target = results[names[0]]
+    assert target["retried"] == ("Positioning",)
+    assert target["evidence"]["Core features"]["quote"].endswith(
+        "adjustable heat settings."
+    )
+    assert (
+        target["evidence"]["Positioning"]["quote"] == "Built for frequent travellers."
+    )
+    assert set(target["status"].values()) == {"Supported"}
+    assert results["Aster"]["retried"] == ("Pricing",)
+    assert results["Aster"]["status"]["Pricing"] == "Supported"
+    assert results["Beacon"]["retried"] == ("Recent news",)
+    assert results["Beacon"]["status"]["Recent news"] == "Missing"
+    assert results["Beacon"]["status"]["Core features"] == "Supported"
+    assert not results["Cedar"]["retried"]
+    assert len(calls) == 10 and len(reads) == 5
+    assert len(selections) == 5 and (names[0], ["Positioning"]) in selections
+
+
+def test_disputes_preserve_distinct_terms():
+    from market_research.verification import reconcile_prices, summarize
+
+    profile = {"website": URLS[0], "support": {}, "conflicts": {}, "prices": []}
+    html = (
+        physical("Nimbus")
+        + physical("Nimbus", price=4000)
+        + physical("Nimbus", sku="blue", price=3200)
+    )
+    rows = vendor.price_records("Nimbus", "Physical product", URLS[0], TODAY, html)
+    reconcile_prices(profile, rows)
+    reconcile_prices(profile, rows[:1])
+    summarize(profile)
+    assert profile["status"]["Pricing"] == "Conflict"
+    assert len(profile["conflicts"]["Pricing"]) == 2
+    assert [r["offers"][0]["variant"] for r in profile["support"]["Pricing"]] == [
+        "blue"
+    ]
+
+    html = """<title>Nimbus</title>
+    <article><h3>Gold</h3>USD 10 per seat per month billed annually</article>
+    <article><h3>Gold</h3>USD 120 per seat per year billed annually</article>
+    <article><h3>Gold</h3>USD 14 per seat per month billed monthly</article>
+    <article><h3>Gold</h3>EUR 9 per seat per month billed annually</article>"""
+    rows = vendor.price_records("Nimbus", "SaaS subscription", URLS[0], TODAY, html)
+    profile = {"website": URLS[0], "support": {}, "conflicts": {}, "prices": []}
+    reconcile_prices(profile, rows)
+    assert len(profile["support"]["Pricing"]) == 4 and not profile["conflicts"]
+    higher = vendor.price_records(
+        "Nimbus", "SaaS subscription", URLS[0], TODAY, html.replace("120", "121")
+    )
+    reconcile_prices(profile, higher)
+    assert len(profile["conflicts"]["Pricing"]) == 3
+    assert len(profile["support"]["Pricing"]) == 2
+
+
+def test_unsupported_and_opposing_passages():
+    from market_research.evidence import select
+    from market_research.verification import check_selections, summarize
+
+    profile = {
+        "website": URLS[0],
+        "support": {},
+        "conflicts": {},
+        "opposing": {},
+        "diagnostics": [],
+    }
+    v = custom.Vendor("Nimbus", URLS[0])
+    pages = [
+        {
+            "url": URLS[0],
+            "title": "Nimbus",
+            "text": "Nimbus supports wireless charging. Nimbus does not support wireless charging. Nimbus may include advanced modes. Shop now for great deals. Nimbus includes a timer.",
+            "kind": "product",
+            "provider": "Exa",
+            "published": None,
+        }
+    ]
+    items = [
+        select({"id": 0, "passage": i}, pages, "Core features", custom=True)[0]
+        for i in (0, 2, 3, 4)
+    ]
+    fake = items[0] | {"quote": "Nimbus supports adjustable heat."}
+    check_selections(
+        profile,
+        v,
+        pages,
+        {"Core features": [*items, fake], "Positioning": [items[3]]},
+        ("Core features", "Positioning"),
+    )
+    summarize(profile)
+    assert profile["status"]["Core features"] == "Conflict"
+    assert len(profile["conflicts"]["Core features"]) == 2
+    assert profile["support"]["Core features"] == [items[-1]]
+    assert profile["status"]["Positioning"] == "Missing"
+    assert len(profile["diagnostics"]) == 4
+
+
+def test_retry_stops_at_shared_budget(monkeypatch, tmp_path):
+    from market_research.live import Budget
+
+    ledger = Budget(tmp_path / "cap.sqlite", "0.01")
+    ledger.reserve()
+    monkeypatch.setattr(
+        custom, "settings", lambda: ({"OPENROUTER_API_KEY": "test"}, ledger)
+    )
+    calls = []
+
+    def lookup(env, spec, v, kind, fields):
+        calls.append((v.name, kind, fields))
+        return [
+            {
+                "kind": "news",
+                "text": v.name + " announced a new timer.",
+                "url": "https://news.example/",
+                "published": str(datetime.now(UTC).date()),
+                "provider": "Exa",
+                "title": v.name,
+            }
+        ]
+
+    monkeypatch.setattr(custom, "lookup", lookup)
+
+    def no_post(*args, **kwargs):
+        pytest.fail("Unreserved model call")
+
+    monkeypatch.setattr(custom.httpx.Client, "post", no_post)
+    results = custom.collect_custom(approved(), [""] * 4, retry=True)
+    assert len(calls) == 4 and all(
+        kind == "news" and not fields for _, kind, fields in calls
+    )
+    for p in results.values():
+        assert p["status"]["Pricing"] == "Skipped"
+        assert p["status"]["Recent news"] == "Missing"
+        assert not p["retried"] and any("budget" in s for s in p["issues"])

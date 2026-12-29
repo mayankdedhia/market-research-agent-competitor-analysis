@@ -2,7 +2,7 @@
 
 **Phase 4.2 · Official pricing pages** — Review a cited comparison for five audiences, compare a selected prior brief and preview the files to save. See the [Asana example](examples/asana.md) and [export instructions](#review-and-export).
 
-**[Phase 4.3.1–4.3.3](docs/release.md#phase-43-generalized-live-agentic-research) · In progress** — Confirm a custom product, approve three ranked alternatives and collect cited evidence for all four. Verification and custom reporting are still planned.
+**[Phase 4.3.1–4.3.4](docs/release.md#phase-43-generalized-live-agentic-research) · In progress** — Confirm a custom product, approve three ranked alternatives and collect cited evidence for all four. Review passage checks and conflicting claims, with an optional retry. Custom reporting is still planned.
 
 **Competitor discovery** — [Notebook 03](notebooks/03_competitor_discovery.ipynb) ranks fictional products, shows evidence for each score and simulates shortlist review. The app uses the same offline ranking for its Canvasport sample. [Notebook 01](notebooks/01_search_providers.ipynb) compares synthetic Tavily, Context.dev and Exa responses.
 
@@ -26,7 +26,10 @@ Enter `Eylys Eye Massager in India`, press Enter and choose **Propose new plan**
 2. Review the public fields and query. **Confirm scope and discover** spends up to one search each on Tavily, Exa and Context.dev, plus up to three OpenRouter requests ($0.03 model ceiling). Search credits are separate. Private notes and brief instructions stay local.
 3. Inspect the cited excerpts. Scores are model judgments and regional availability needs human review. Remove a selection to replace it, then **Approve three competitors**. Approval is session-only and changes invalidate it.
 4. Enter an official HTTPS product or subscription pricing URL for each product. **Find vendor pages** optionally spends up to four searches to suggest links. Inspect the seller, variant and region before choosing **Use this page**. A blank URL limits that product to news.
-5. Review the queries and click **Confirm pages and collect**. This authorizes up to four vendor page reads, eight searches and four OpenRouter requests ($0.04 model ceiling). Search credits are separate. Check the linked offers and passages. Changes to pages, scope or shortlist clear results.
+5. Review the public queries and decide whether to **Allow one retry for missing or conflicting fields**. Click **Confirm pages and collect**. The default maximum is four vendor reads, eight searches and four OpenRouter calls ($0.04). With retry enabled the total maximum is eight reads, sixteen searches and eight model calls ($0.08). Search credits are separate. The shared OpenRouter budget still applies.
+6. Review each field and its linked evidence. **Supported** means a vendor offer or source excerpt passed local checks. **Conflict** keeps disputed entries separate from usable evidence. **Missing** means the checks found no qualifying evidence. **Skipped** means a vendor URL was left blank. Inspect the check log for rejected selections and retries. Changing a page, scope or shortlist clears results.
+
+The optional second pass requests only unresolved fields. A retry cannot settle contradictory prices by repeating one of them. Prices are compared within the same variant, currency, unit and commitment. The feature check flags explicit positive and negative statements with matching wording. Local rules can miss paraphrases or misinterpret context. Check the original sources before sharing conclusions.
 
 Custom collection reads static HTML without redirects. It recognizes structured Product offers for physical goods and subscription cards with explicit currency, unit, period and billing. India comparisons retain INR offers. A script-only page, unsupported layout, missing terms or unavailable price leaves a gap. One-time purchases have no monthly equivalent. The custom workflow currently ends at session-only evidence review. The sidebar Asana example supports export.
 
