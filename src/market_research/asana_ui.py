@@ -2,12 +2,14 @@
 
 import time
 from collections import Counter
+from typing import get_args
 
 import streamlit as st
 
 from .asana import INDEX, REFERENCES, SNAPSHOT, rank_asana
 from .collection import BY_DOMAIN
 from .evidence import critique
+from .intake import OBJECTIVES, Chart, Display
 from .live import KEYS, refresh_asana
 
 
@@ -136,8 +138,37 @@ def show_asana(service, dispatch):
         "attempts (USD 0.06 reserved against the shared $1 cap). Search credits are separate. "
         "Shortlists and drafts expire after 24 hours. Approved findings stay on this device."
     )
-    if st.button("Confirm shortlist", disabled=len(selected) != 3, type="primary"):
-        dispatch(service.confirm_shortlist(result.choose(selected)))
+    with st.expander("Briefing options"):
+        audience = st.selectbox("Primary reader", list(OBJECTIVES))
+        stakeholders = st.multiselect(
+            "Additional sections", [a for a in OBJECTIVES if a != audience]
+        )
+        baseline = st.selectbox(
+            "Prior approved Asana brief",
+            ["", *service.baselines("Asana")],
+            format_func=lambda k: k[:8] or "None",
+        )
+        display = st.radio("Report display", get_args(Display), horizontal=True)
+        charts = (
+            st.multiselect("Requested charts", get_args(Chart))
+            if display == "Choose charts"
+            else ()
+        )
+    if st.button(
+        "Confirm shortlist",
+        disabled=len(selected) != 3 or (display == "Choose charts" and not charts),
+        type="primary",
+    ):
+        dispatch(
+            service.confirm_shortlist(
+                result.choose(selected),
+                audience=audience,
+                stakeholders=stakeholders,
+                baseline=baseline,
+                display=display,
+                charts=charts,
+            )
+        )
 
 
 def show_coverage(profiles):

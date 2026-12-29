@@ -19,11 +19,12 @@ from langgraph.types import Command, interrupt
 from langsmith import tracing_context
 
 from .asana import SCOPE, SNAPSHOT, rank_asana
-from .collection import collect, findings
+from .collection import collect
 from .discovery_sample import replay
 from .evidence import confidence
 from .intake import PlanDraft, RunSpec
-from .reports import ACTIONS, RIVALS, Draft, render
+from .reports import ACTIONS, PUBLIC_ACTIONS, RIVALS, Draft, findings, render
+from .reports.exports import archive, html_report, manifest
 
 LEASE_SECONDS = 30
 ACTIVE_LIMIT = 600
@@ -48,6 +49,8 @@ class State(TypedDict):
     draft: dict
     decision: str
     profiles: dict
+    scope: dict
+    baseline: dict
 
 
 def review_node(state: State):
@@ -56,18 +59,34 @@ def review_node(state: State):
     if response["digest"] != draft.digest:
         raise ValueError("Review the latest version.")
     if response["decision"] == "revise":
-        if profiles := state.get("profiles"):
-            draft = findings(
-                draft.run_id, profiles, draft.version + 1, response["action"]
-            )
-            return {"draft": draft.model_dump(), "decision": "revise"}
-        draft = render(
-            draft.run_id,
-            draft.audience,
-            draft.version + 1,
-            response["action"],
-            response.get("domains", draft.domains),
+        profiles = state.get("profiles")
+        spec = (
+            RunSpec(**state["scope"])
+            if state.get("scope")
+            else SCOPE
+            if profiles
+            else PlanDraft.propose("Canvasport", audience=draft.audience).spec
         )
+        spec = spec.model_copy(
+            update={
+                "audience": response.get("audience", draft.audience),
+                "stakeholders": tuple(response.get("stakeholders", draft.stakeholders)),
+            }
+        )
+        kwargs = {"spec": spec, "baseline": state.get("baseline")}
+        if profiles:
+            draft = findings(
+                draft.run_id, profiles, draft.version + 1, response["action"], **kwargs
+            )
+        else:
+            draft = render(
+                draft.run_id,
+                spec.audience,
+                draft.version + 1,
+                response["action"],
+                response.get("domains", draft.domains),
+                **kwargs,
+            )
     return {"draft": draft.model_dump(), "decision": response["decision"]}
 
 
@@ -87,6 +106,8 @@ class Research:
         CREATE TABLE IF NOT EXISTS runs(id TEXT PRIMARY KEY, expires REAL);
         CREATE TABLE IF NOT EXISTS plans(id TEXT PRIMARY KEY, scope TEXT);
         CREATE TABLE IF NOT EXISTS reports(id TEXT PRIMARY KEY, digest TEXT, body BLOB);
+        CREATE TABLE IF NOT EXISTS snapshots(id TEXT PRIMARY KEY, draft TEXT, manifest TEXT, approved REAL);
+        CREATE TABLE IF NOT EXISTS artifacts(id TEXT, name TEXT, body BLOB, PRIMARY KEY(id,name));
         CREATE TABLE IF NOT EXISTS jobs(
             id TEXT PRIMARY KEY, status TEXT, created REAL, expires REAL, queued REAL,
             token TEXT, lease_until REAL, started REAL, active REAL DEFAULT 0,
@@ -128,6 +149,7 @@ class Research:
     def _remove(self, key, status):
         self.saver.delete_thread(key)
         if status != "approved":
+            self.db.execute("DELETE FROM artifacts WHERE id=?", (key,))
             self.db.execute("DELETE FROM competitors WHERE id=?", (key,))
             self.db.execute("DELETE FROM plans WHERE id=?", (key,))
         self.db.execute(
@@ -192,6 +214,7 @@ class Research:
 
     def enqueue(self, plan: PlanDraft, confirmation: str) -> str:
         spec = plan.confirm(confirmation)
+        self._baseline(spec, "Canvasport")
         with self._write():
             if self.db.execute(
                 "SELECT 1 FROM reports WHERE id=?", (confirmation,)
@@ -210,7 +233,51 @@ class Research:
                 )
         return confirmation
 
-    def confirm_shortlist(self, domains):
+    def _baseline(self, spec, target):
+        if not spec.baseline:
+            return {}
+        previous = self.approved(spec.baseline)
+        if not previous or previous.target != target:
+            raise ValueError("Select an approved baseline for the same product.")
+        return previous.model_dump(include={"records", "version", "as_of", "days"})
+
+    def baselines(self, target):
+        return [
+            key
+            for key in self.saved()
+            if (d := self.approved(key)) and d.target == target
+        ]
+
+    def approved(self, key):
+        row = self.db.execute(
+            "SELECT draft FROM snapshots WHERE id=?", (key,)
+        ).fetchone()
+        return Draft.model_validate_json(row[0]) if row else None
+
+    def confirm_shortlist(
+        self,
+        domains,
+        *,
+        audience=SCOPE.audience,
+        stakeholders=(),
+        display="Automatic",
+        charts=(),
+        baseline="",
+    ):
+        spec = RunSpec(
+            **{
+                **SCOPE.model_dump(),
+                "spending_cap": 0.06,
+                "audience": audience,
+                "stakeholders": stakeholders,
+                "display": display,
+                "charts": charts,
+                "baseline": baseline,
+            }
+        )
+        if spec.questions:
+            raise ValueError(spec.questions[0])
+        self._baseline(spec, "Asana")
         selected = rank_asana(SNAPSHOT).choose(domains)
         key = uuid4().hex
         with self._write():
@@ -223,7 +290,7 @@ class Research:
                 "INSERT INTO plans VALUES (?,?)",
                 (
                     key,
-                    SCOPE.model_copy(update={"spending_cap": 0.06}).model_dump_json(),
+                    spec.model_dump_json(),
                 ),
             )
             self.db.executemany(
@@ -468,20 +535,33 @@ class Research:
 
     def _transition(self, key, response):
         if response is None:
-            if profiles := self.profiles(key):
-                draft = findings(key, profiles)
-                self.graph.invoke(
-                    {"draft": draft.model_dump(), "profiles": profiles, "decision": ""},
-                    config(key),
-                )
-                return
+            profiles = self.profiles(key)
             raw = self.db.execute(
                 "SELECT scope FROM plans WHERE id=?", (key,)
             ).fetchone()[0]
-            audience = RunSpec.model_validate_json(raw).audience
-            draft = render(key, audience, 1, ACTIONS[audience])
+            spec = RunSpec.model_validate_json(raw)
+            baseline = self._baseline(spec, "Asana" if profiles else "Canvasport")
+            draft = (
+                findings(key, profiles, spec=spec, baseline=baseline)
+                if profiles
+                else render(
+                    key,
+                    spec.audience,
+                    1,
+                    ACTIONS[spec.audience],
+                    spec=spec,
+                    baseline=baseline,
+                )
+            )
             self.graph.invoke(
-                {"draft": draft.model_dump(), "decision": ""}, config(key)
+                {
+                    "draft": draft.model_dump(),
+                    "profiles": profiles,
+                    "scope": spec.model_dump(),
+                    "baseline": baseline,
+                    "decision": "",
+                },
+                config(key),
             )
             return
         self.graph.invoke(Command(resume=response), config(key))
@@ -493,6 +573,15 @@ class Research:
             draft = Draft(**state["draft"])
             if draft.digest != response["digest"] or draft.run_id != key:
                 raise ValueError("The report has changed.")
+            digests = manifest(
+                {"brief.md": draft.markdown.encode(), **self._files(key)}
+            )
+            if digests != response["manifest"]:
+                raise ValueError("Export changed after review.")
+            self.db.execute(
+                "INSERT INTO snapshots VALUES (?,?,?,?)",
+                (key, draft.model_dump_json(), json.dumps(digests), now()),
+            )
             self.db.execute(
                 "INSERT INTO reports VALUES (?,?,?)",
                 (key, draft.digest, draft.markdown.encode()),
@@ -506,7 +595,54 @@ class Research:
             raise ValueError("This review is closed or expired.")
         return self._draft(key)
 
-    def respond(self, draft, decision, action="", *, domains=None):
+    def _files(self, key):
+        return dict(
+            self.db.execute("SELECT name,body FROM artifacts WHERE id=?", (key,))
+        )
+
+    def previewed(self, draft):
+        if self.review(draft.run_id) != draft:
+            raise ValueError("Review the latest version.")
+        return {"brief.md": draft.markdown.encode(), **self._files(draft.run_id)}
+
+    def preview(self, draft, formats):
+        if not set(formats) <= {"HTML", "ZIP", "Tables ZIP"} or {
+            "ZIP",
+            "Tables ZIP",
+        } <= set(formats):
+            raise ValueError("Choose a supported format and at most one ZIP.")
+        files = {"brief.md": draft.markdown.encode()}
+        if "HTML" in formats:
+            files["brief.html"] = html_report(draft)
+        if "ZIP" in formats:
+            files["brief.zip"] = archive(draft)
+        elif "Tables ZIP" in formats:
+            files["tables.zip"] = archive(draft, tables=True)
+        with self._write():
+            row = self.db.execute(
+                "SELECT status FROM jobs WHERE id=? AND expires>?",
+                (draft.run_id, now()),
+            ).fetchone()
+            if not row or row[0] != "review" or self._draft(draft.run_id) != draft:
+                raise ValueError("Review the latest version.")
+            self.db.execute("DELETE FROM artifacts WHERE id=?", (draft.run_id,))
+            self.db.executemany(
+                "INSERT INTO artifacts VALUES (?,?,?)",
+                [(draft.run_id, k, v) for k, v in files.items() if k != "brief.md"],
+            )
+        return files
+
+    def respond(
+        self,
+        draft,
+        decision,
+        action="",
+        *,
+        domains=None,
+        audience=None,
+        stakeholders=None,
+        reviewed=None,
+    ):
         key = draft.run_id
         if decision not in ("revise", "approve", "reject"):
             raise ValueError("Invalid decision.")
@@ -517,19 +653,41 @@ class Research:
         if domains is not None and self.progress(key):
             raise ValueError("Confirm a new shortlist to change competitors.")
         selected = draft.domains if domains is None else replay().choose(domains)
+        audience = audience or draft.audience
+        stakeholders = (
+            draft.stakeholders if stakeholders is None else tuple(stakeholders)
+        )
+        if (
+            audience not in ACTIONS
+            or audience in stakeholders
+            or not set(stakeholders) <= ACTIONS.keys()
+        ):
+            raise ValueError("Choose distinct readers.")
+        if decision != "revise" and (
+            audience != draft.audience or stakeholders != draft.stakeholders
+        ):
+            raise ValueError("Apply reader changes before approval.")
+        if audience != draft.audience and action == draft.action:
+            action = (PUBLIC_ACTIONS if self.progress(key) else ACTIONS)[audience]
+        if reviewed is None:
+            reviewed = manifest({"brief.md": draft.markdown.encode()})
         response = json.dumps(
             {
                 "decision": decision,
                 "action": action.strip(),
                 "digest": draft.digest,
                 "domains": selected,
+                "audience": audience,
+                "stakeholders": stakeholders,
+                "manifest": reviewed,
             }
         )
         with self._write():
             if (
                 decision == "approve"
                 and key in self.saved()
-                and self.download(key) == draft.markdown.encode()
+                and self.approved(key) == draft
+                and self.digests(key) == reviewed
             ):
                 return
             row = self.db.execute(
@@ -540,6 +698,12 @@ class Research:
                 return
             if not row or row[0] != "review" or self._draft(key) != draft:
                 raise ValueError("Review the latest version.")
+            if decision != "approve" or set(reviewed) == {"brief.md"}:
+                self.db.execute("DELETE FROM artifacts WHERE id=?", (key,))
+            if decision == "approve" and reviewed != manifest(
+                {"brief.md": draft.markdown.encode(), **self._files(key)}
+            ):
+                raise ValueError("Preview the selected files again.")
             self.db.execute(
                 "UPDATE jobs SET status='queued',queued=?,response=? WHERE id=?",
                 (now(), response, key),
@@ -574,8 +738,18 @@ class Research:
         self._drain(draft.run_id)
         return self.review(draft.run_id) if decision == "revise" else draft
 
-    def download(self, key):
+    def digests(self, key):
+        row = self.db.execute(
+            "SELECT manifest FROM snapshots WHERE id=?", (key,)
+        ).fetchone()
+        return json.loads(row[0]) if row else {}
+
+    def download(self, key, name="brief.md"):
         row = self.db.execute("SELECT body FROM reports WHERE id=?", (key,)).fetchone()
         if not row:
             raise ValueError("No approved brief found.")
-        return row[0]
+        data = row[0] if name == "brief.md" else self._files(key).get(name)
+        hashes = self.digests(key)
+        if data is None or hashes and manifest({name: data})[name] != hashes.get(name):
+            raise ValueError("Missing or changed approved file.")
+        return data

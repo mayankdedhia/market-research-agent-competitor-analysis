@@ -81,3 +81,15 @@ def test_asana_review(tmp_path, monkeypatch):
     assert not any(b.label == "Confirm shortlist" for b in app.button)
     click(app, "Return to saved search")
     assert not app.success and calls == [1]
+
+
+def test_format_preview(tmp_path, monkeypatch):
+    monkeypatch.setenv("RESEARCH_DIR", str(tmp_path))
+    app = AppTest.from_file("../app.py", default_timeout=15).run()
+    click(app, "Confirm and start")
+    formats = next(w for w in app.multiselect if w.label == "Include with Markdown")
+    formats.set_value(["HTML", "Tables ZIP"]).run()
+    assert next(b for b in app.button if b.label == "Approve and save").disabled
+    click(app, "Preview selected files")
+    click(app, "Approve and save")
+    assert len(app.get("download_button")) == 3

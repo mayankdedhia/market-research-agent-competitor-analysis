@@ -1,7 +1,9 @@
 """Run with uv run streamlit run app.py."""
 
+import io
 import os
 import re
+import zipfile
 from datetime import datetime
 from pathlib import Path
 from typing import get_args
@@ -14,6 +16,7 @@ from market_research.collection import BY_DOMAIN
 from market_research.discovery_sample import replay
 from market_research.intake import OBJECTIVES, Chart, Display, PlanDraft
 from market_research.reports import ACTIONS, RIVALS
+from market_research.reports.exports import manifest
 from market_research.worker import Workers
 
 st.set_page_config(page_title="Canvasport · Competitor research", layout="wide")
@@ -30,10 +33,11 @@ h1 {font-family:Georgia,serif!important;font-weight:normal!important;letter-spac
   .block-container table tbody td {display:block;text-align:left!important;border:none;padding:.45rem .75rem}
   .block-container td:first-child {background:#edf3f1;font-weight:700}
   .block-container td::before {display:block;font-size:.85rem;color:#35625f;font-weight:600}
-  .block-container td:nth-child(2)::before {content:"USD per user per month"}
+  .block-container td:nth-child(2)::before {content:"Pricing"}
   .block-container td:nth-child(3)::before {content:"Core features"}
   .block-container td:nth-child(4)::before {content:"Positioning"}
-  .block-container td:nth-child(5)::before {content:"News in the last 90 days"}
+  .block-container td:nth-child(5)::before {content:"Recent news"}
+  .block-container td:nth-child(6)::before {content:"Why selected"}
 }
 </style>""")
 
@@ -190,7 +194,7 @@ def scope(service):
         st.warning(question)
     pending = False
     if mode.startswith("Use"):
-        edit_fields(plan, service.saved())
+        edit_fields(plan, service.baselines("Canvasport"))
     elif mode == "Edit statement":
         pending = edit_statement(plan)
     st.divider()
@@ -249,7 +253,7 @@ def scope(service):
     with right, st.container(border=True):
         st.subheader("Canvasport sample")
         st.write(
-            "Only the primary reader changes this fixed US example. Other scope and display choices are recorded for future research."
+            "Readers, news window, baseline and display apply to this fixed US example. Other scope choices stay in your plan."
         )
         st.caption("Synthetic data · USD per user per month, billed annually")
         for rival in RIVALS:
@@ -263,37 +267,128 @@ def scope(service):
         st.write(ACTIONS[spec.audience])
 
 
+def briefing(draft):
+    rest = draft.markdown
+    for i, view in enumerate(draft.views):
+        caption = f"**{view.kind}** · {view.caption}"
+        before, _, rest = rest.partition(caption)
+        st.markdown(before + caption)
+        st.plotly_chart(
+            view.figure(),
+            key=f"chart-{draft.digest}-{i}",
+            theme=None,
+            config={"displayModeBar": False},
+        )
+    st.markdown(rest)
+
+
+def preview_files(service, draft):
+    formats = st.multiselect(
+        "Include with Markdown",
+        ["HTML", "ZIP", "Tables ZIP"],
+        key="formats-" + draft.digest,
+        help="HTML includes interactive charts. ZIP includes PNG charts. Tables ZIP contains only the text and tables.",
+    )
+    if not formats:
+        return manifest({"brief.md": draft.markdown.encode()})
+    if "ZIP" in formats and "Tables ZIP" in formats:
+        st.warning("Choose one ZIP format.")
+        return None
+    key = "preview-" + draft.digest
+    if st.button("Preview selected files"):
+        st.session_state.pop(key, None)
+        try:
+            files = service.preview(draft, formats)
+        except (RuntimeError, ValueError, OSError):
+            st.warning(
+                "Preview failed. Check Chrome for PNG rendering or select Tables ZIP and preview again."
+            )
+            return None
+        st.session_state[key] = (formats, manifest(files))
+    selected, hashes = st.session_state.get(key, ([], {}))
+    if formats != selected:
+        return None
+    files = service.previewed(draft)
+    if manifest(files) != hashes:
+        st.warning("Files changed. Preview again.")
+        return None
+    for name, data in files.items():
+        if name.endswith(".html"):
+            st.iframe(data.decode(), height=520, alt="Standalone briefing preview")
+        if name.endswith(".zip"):
+            with (
+                zipfile.ZipFile(io.BytesIO(data)) as bundle,
+                st.expander(name + " · Preview contents", expanded=True),
+            ):
+                st.code(
+                    bundle.read("brief.md").decode(),
+                    language="markdown",
+                    height=220,
+                )
+                for path in bundle.namelist():
+                    if path.endswith(".png"):
+                        st.image(bundle.read(path), caption=path)
+    return hashes
+
+
 def review(service, key):
     draft = service.review(key)
     if profiles := service.profiles(key):
         show_coverage(profiles)
-    st.markdown(draft.markdown)
+    briefing(draft)
     st.divider()
     domains = None if service.progress(key) else sample_selection(draft, key)
     st.subheader("Review your recommendation")
     edit = st.text_area(
         "Suggested next step", draft.action, key=f"{key}_{draft.version}", max_chars=400
     )
-    changed = edit.strip() != draft.action or (
-        domains is not None and domains != draft.domains
+    with st.expander("Change readers"):
+        audience = st.selectbox(
+            "Primary reader",
+            list(ACTIONS),
+            index=list(ACTIONS).index(draft.audience),
+            key="reader-" + draft.digest,
+        )
+        others = st.multiselect(
+            "Additional sections",
+            [a for a in ACTIONS if a != audience],
+            default=[a for a in draft.stakeholders if a != audience],
+            key="others-" + draft.digest + audience,
+        )
+        st.caption(
+            "Changing the primary reader refreshes the suggested action unless you enter an edit."
+        )
+    changed = (
+        audience != draft.audience
+        or tuple(others) != draft.stakeholders
+        or edit.strip() != draft.action
+        or (domains is not None and domains != draft.domains)
     )
     if changed:
         st.caption("Apply your edits to preview the new version before approval.")
+    reviewed = None if changed else preview_files(service, draft)
     with st.container(horizontal=True):
         if st.button(
             "Apply revision",
             key=f"revise-{key}-{draft.digest}",
             disabled=not changed or not edit.strip(),
         ):
-            service.respond(draft, "revise", edit, domains=domains)
+            service.respond(
+                draft,
+                "revise",
+                edit,
+                domains=domains,
+                audience=audience,
+                stakeholders=others,
+            )
             dispatch(key)
         if st.button(
             "Approve and save",
             type="primary",
             key=f"approve-{key}-{draft.digest}",
-            disabled=changed,
+            disabled=changed or not reviewed,
         ):
-            service.respond(draft, "approve")
+            service.respond(draft, "approve", reviewed=reviewed)
             dispatch(key)
         if st.button("Reject draft", key=f"reject-{key}-{draft.digest}"):
             service.respond(draft, "reject")
@@ -452,6 +547,8 @@ def main(service):
             for item in ids:
                 spec = service.scope(item)
                 label = spec.audience if spec else "Canvasport"
+                if item in saved and (approved := service.approved(item)):
+                    label = approved.audience
                 if service.progress(item):
                     label = "Asana"
                 if st.button(
@@ -485,7 +582,15 @@ def main(service):
         )
         if public:
             show_coverage(service.profiles(key))
-        st.markdown(body.decode())
+        for name in service.digests(key):
+            if name != "brief.md":
+                st.download_button(
+                    "Download " + name, service.download(key, name), name
+                )
+        if snapshot := service.approved(key):
+            briefing(snapshot)
+        else:
+            st.markdown(body.decode())
     elif key in pending:
         review(service, key)
     elif key:

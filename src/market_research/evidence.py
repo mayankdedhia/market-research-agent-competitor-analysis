@@ -182,6 +182,7 @@ def select(entry, pages, field):
         "passage": pick.passage,
         "quote": excerpt,
         "url": page["url"],
+        "title": page.get("title", ""),
         "published": page["published"],
         "provider": page.get("provider", "Tavily"),
     }, None

@@ -300,3 +300,54 @@ def test_asana(browser, server, device, width, height):
         capture(page, device + "-coverage")
     finally:
         page.context.close()
+
+
+def test_offline_exports(browser, tmp_path, monkeypatch):
+    from io import BytesIO
+    from zipfile import ZipFile
+
+    from market_research.reports.exports import manifest
+
+    RESULTS.mkdir(exist_ok=True)
+    # Use the same local Chromium installation for Kaleido and Playwright.
+    with browser.new_context() as context:
+        page = context.new_page()
+        cache = (
+            Path.home()
+            / ("Library/Caches" if sys.platform == "darwin" else ".cache")
+            / "ms-playwright"
+        )
+        shells = list(cache.glob("chromium_headless_shell-*/**/chrome-headless-shell"))
+        if shells:
+            monkeypatch.setenv("BROWSER_PATH", str(max(shells)))
+        with Research(tmp_path) as service:
+            draft = service.start("Founder", consent=True)
+            files = service.preview(draft, ["HTML", "ZIP"])
+            service.respond(draft, "approve", reviewed=manifest(files))
+            service.execute(service.claim())
+            report = tmp_path / "brief.html"
+            report.write_bytes(service.download(draft.run_id, "brief.html"))
+            with ZipFile(
+                BytesIO(service.download(draft.run_id, "brief.zip"))
+            ) as bundle:
+                for i in range(3):
+                    name = f"assets/chart-{i}.png"
+                    assert name.encode() in bundle.read("brief.md")
+                    Image.open(BytesIO(bundle.read(name))).verify()
+        external = []
+        page.route(
+            "https://**",
+            lambda route: (external.append(route.request.url), route.abort()),
+        )
+        context.set_offline(True)
+        for width in (1440, 390):
+            page.set_viewport_size({"width": width, "height": 900})
+            page.goto(report.as_uri())
+            expect(page.locator(".js-plotly-plot .main-svg:first-child")).to_have_count(
+                3
+            )
+            expect(page.locator("table tbody tr")).to_have_count(3)
+            expect(page.locator("#source-1")).to_be_visible()
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+            page.screenshot(path=RESULTS / f"offline-{width}.png", full_page=True)
+        assert not external

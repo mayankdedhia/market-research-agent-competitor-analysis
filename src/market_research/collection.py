@@ -5,7 +5,6 @@ import re
 from collections import Counter
 from datetime import UTC, date, datetime
 from email.utils import parsedate_to_datetime
-from urllib.parse import quote
 
 import httpx
 from dotenv import dotenv_values
@@ -24,9 +23,9 @@ from .evidence import (
     validate,
 )
 from .live import KEYS, MODEL, ROOT, Budget, complete, post
-from .pricing import SEPARATE_TERMS, format_offer, reconcile
+from .pricing import SEPARATE_TERMS, reconcile
 from .providers import ADAPTERS
-from .reports import Draft
+from .reports import findings  # noqa: F401 - retain the Phase 3 import path
 
 BY_DOMAIN = {p.domain: p for p in PRODUCTS}
 
@@ -100,6 +99,7 @@ def sources(data, kind, fit, today, provider="Tavily", rejected=None):
         yield {
             "kind": kind,
             "text": body,
+            "title": title,
             "url": str(url).split("#")[0],
             "published": str(published) if published else None,
             "provider": provider,
@@ -323,66 +323,3 @@ def collect(domain, update):
     issues.extend(pricing_issues)
     profile["confidence"] = confidence(profile)
     return profile
-
-
-def escape(value):
-    return re.sub(r"([^\w\s])", r"\\\1", value)
-
-
-def findings(
-    key,
-    profiles,
-    version=1,
-    action="Check plan terms and evidence gaps before comparing vendors.",
-):
-    lines = [
-        "# Asana alternatives",
-        f"US · Small software teams · Version {version}",
-        "Search excerpts matched to sources. Confirm meaning and billing terms before comparing prices.",
-    ]
-    if any(p.get("confidence") for p in profiles.values()):
-        lines.append(
-            "Evidence confidence ranges from 0 (missing) to 3 (matching details across pages). Pages can share a publisher."
-        )
-    for domain, profile in profiles.items():
-        lines.append(f"## {BY_DOMAIN[domain].name}")
-        if profile["observed"]:
-            lines.append(f"Checked {profile['observed']} UTC")
-        lines.extend(profile["issues"])
-        for field in FIELDS:
-            item = profile["evidence"].get(field)
-            rating = profile.get("confidence", {}).get(field)
-            heading = f"**{field}**"
-            if rating:
-                heading += f" · {rating['score']}/3 · {rating['reason']}"
-            if field == "Pricing" and profile.get("prices"):
-                lines.append(heading)
-                for index, price in enumerate(profile["prices"], 1):
-                    url = quote(price["url"], safe=":/?&=%+._-")
-                    for offer in price.get("offers", []):
-                        lines.append(f"- {format_offer(offer)} [Source {index}]({url})")
-                    lines.append(
-                        f"- {escape(price['quote'])} [Source {index} excerpt]({url})"
-                    )
-                continue
-            if item:
-                excerpts = []
-                for citation in profile.get("support", {}).get(field, [item]):
-                    url = quote(citation["url"], safe=":/?&=%+._-")
-                    when = citation["published"] or "Official page"
-                    excerpts.append(f"{escape(citation['quote'])} [{when}]({url})")
-                value = " · ".join(excerpts)
-            elif field == "Recent news":
-                value = f"No verified news found in the last {SCOPE.days} days."
-            else:
-                value = "Missing evidence"
-            lines.append(heading + ("\n\n" if rating else " · ") + value)
-    lines.extend(["## Suggested next step", action])
-    return Draft(
-        run_id=key,
-        version=version,
-        audience=SCOPE.audience,
-        action=action,
-        markdown="\n\n".join(lines),
-        domains=tuple(profiles),
-    )
