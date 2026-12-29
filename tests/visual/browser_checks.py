@@ -147,13 +147,14 @@ def test_brief(browser, server, device, width, height):
     page.set_default_timeout(12000)
     try:
         page.goto(server)
+        page.get_by_role("button", name="Try Canvasport sample").click()
         expect(page.get_by_text("Proofharbor", exact=True)).to_be_visible(timeout=20000)
         capture(page, device + "-plan")
         request = page.get_by_role("textbox", name="What would you like to research?")
         request.fill("Mercury competitors")
         request.press("Enter")
         page.get_by_role("button", name="Propose new plan").click()
-        start = page.get_by_role("button", name="Confirm and start")
+        start = page.get_by_role("button", name="Search the web")
         expect(page.get_by_text("Which Mercury", exact=False)).to_be_visible()
         expect(start).to_be_disabled()
         page.get_by_text("Use a form · Edit fields", exact=True).click()
@@ -240,6 +241,7 @@ def test_dashboard(browser, server, tmp_path, device, width, height):
     )
     try:
         page.goto(server)
+        page.get_by_role("button", name="Try Canvasport sample").click()
         page.get_by_role("button", name="Confirm and start").click()
         expect(page.get_by_text("Queued · #1", exact=False)).to_be_visible()
         expect(page.get_by_text("0/3 sample records", exact=False)).to_be_visible()
@@ -274,6 +276,7 @@ def test_asana(browser, server, device, width, height):
     page.set_default_timeout(8000)
     try:
         page.goto(server)
+        page.get_by_role("button", name="Try Canvasport sample").click()
         expect(page.get_by_text("Proofharbor", exact=True)).to_be_visible(timeout=20000)
         if device == "mobile":
             page.get_by_test_id("stExpandSidebarButton").click()

@@ -15,11 +15,12 @@ from market_research.asana_ui import show_asana, show_coverage
 from market_research.collection import BY_DOMAIN
 from market_research.discovery_sample import replay
 from market_research.intake import OBJECTIVES, Chart, Display, PlanDraft
+from market_research.product_search import search_products, search_query
 from market_research.reports import ACTIONS, RIVALS
 from market_research.reports.exports import manifest
 from market_research.worker import Workers
 
-st.set_page_config(page_title="Canvasport · Competitor research", layout="wide")
+st.set_page_config(page_title="Competitor research", layout="wide")
 st.html("""<style>
 .block-container {max-width:1120px;padding-top:3.5rem}
 h1 {font-family:Georgia,serif!important;font-weight:normal!important;letter-spacing:-.035em}
@@ -147,14 +148,58 @@ def edit_statement(plan):
     return True
 
 
+def product_results(plan, pending):
+    query = search_query(plan.spec)
+    st.subheader("Find competitor sources")
+    st.caption(
+        "One Tavily search uses provider credits. Only the query below is sent. Other brief settings and private notes stay local."
+    )
+    st.code(query, language=None)
+    if st.button(
+        "Search the web",
+        type="primary",
+        disabled=pending or bool(plan.spec.questions),
+        key=plan.confirmation,
+    ):
+        st.session_state.pop("product_results", None)
+        try:
+            with st.spinner("Searching for alternatives…"):
+                pages = search_products(query)
+        except (ConnectionError, ValueError) as exc:
+            st.error(str(exc))
+            return
+        st.session_state.product_results = (query, pages)
+    previous, pages = st.session_state.get("product_results", (None, ()))
+    if previous != query:
+        return
+    if not pages:
+        st.info("No results. Try changing the market or geography in Edit fields.")
+        return
+    st.caption(
+        "Search results may include the target itself. Review the sources to verify competitors."
+    )
+    for page in pages:
+        with st.container(border=True):
+            st.text(page.title or page.url.host)
+            if page.excerpt:
+                st.text(page.excerpt[:500])
+            st.link_button("Open source", str(page.url))
+
+
+def load_sample():
+    st.session_state.request = "Canvasport"
+    st.session_state.plan = PlanDraft.propose("Canvasport")
+    st.session_state.pop("private_notes", None)
+
+
 def scope(service):
     state = st.session_state
     if "private_notes" in state:
         # Preserve the session widget value while the form is hidden.
         state.private_notes = state.private_notes
-    st.title("Plan a competitor brief")
+    st.title("Research competitors")
     if "plan" not in state:
-        state.plan = PlanDraft.propose("Canvasport")
+        state.plan = PlanDraft.propose()
     plan = state.plan
     statement_key = f"statement_{plan.session_id}_{plan.revision}"
     unresolved = state.get(statement_key, plan.spec.statement) != plan.spec.statement
@@ -163,8 +208,14 @@ def scope(service):
         value=plan.query,
         key="request",
         disabled=unresolved,
-        placeholder="Slack in India for founders, exclude Teams, last 30 days",
+        placeholder="Enter a product and press Enter, e.g. Eylys Eye Massager in India",
     )
+    if not query.strip() and not unresolved:
+        st.caption(
+            "Enter a product to preview a web search, or try the fictional offline brief."
+        )
+        st.button("Try Canvasport sample", on_click=load_sample)
+        return
     if query != plan.query:
         st.caption(
             "A new request replaces the current plan. Use Edit fields to refine it."
@@ -185,7 +236,12 @@ def scope(service):
     spec = plan.spec
     # Render the user-supplied title literally, including Markdown image links.
     st.subheader(re.sub(r"([^\w\s])", r"\\\1", spec.title) or "Research plan")
-    st.text(spec.statement)
+    if spec.is_sample or mode == "Edit statement":
+        st.text(spec.statement)
+    else:
+        st.info(
+            "Live web search returns source links and excerpts. Full briefs are available for the Canvasport sample and Asana discovery."
+        )
     for origin in ("Provided", "Suggested", "Edited"):
         names = [
             k.replace("_", " ")
@@ -198,10 +254,13 @@ def scope(service):
         st.warning(question)
     pending = False
     if mode.startswith("Use"):
-        edit_fields(plan, service.baselines("Canvasport"))
+        edit_fields(plan, service.baselines("Canvasport") if spec.is_sample else [])
     elif mode == "Edit statement":
         pending = edit_statement(plan)
     st.divider()
+    if not spec.is_sample:
+        product_results(plan, pending)
+        return
     left, right = st.columns([1.1, 1], gap="large")
     with left:
         st.subheader("Confirm the scope")
@@ -537,7 +596,7 @@ def main(service):
     with st.sidebar:
         st.header("Research desk")
         if st.button("New research", width="stretch"):
-            for name in ("plan", "request", "mode", "private_notes"):
+            for name in ("plan", "request", "mode", "private_notes", "product_results"):
                 st.session_state.pop(name, None)
             open_run(None)
         if st.button("Dashboard", width="stretch"):
@@ -569,6 +628,9 @@ def main(service):
     public = bool(key and service.progress(key))
     if public:
         st.badge("Public research · Asana", color="blue")
+    elif not key:
+        if st.session_state.get("plan") and st.session_state.plan.spec.is_sample:
+            st.badge("Offline demonstration · Synthetic data", color="green")
     elif key != "dashboard" or not any(
         service.progress(k) for k in [*saved, *(j["id"] for j in jobs)]
     ):

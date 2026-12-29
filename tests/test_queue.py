@@ -73,7 +73,7 @@ def test_atomic_claims_and_recovery(tmp_path, monkeypatch):
 def test_cancel_queued_and_duplicate(tmp_path):
     with Research(tmp_path, slots=1) as desk:
         enqueue(desk, "US")
-        plan = PlanDraft.propose("Slack")
+        plan = PlanDraft.propose("Canvasport")
         key = desk.enqueue(plan, plan.confirmation)
         running = desk.claim()
         assert desk.claim() is None

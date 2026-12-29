@@ -15,6 +15,7 @@ def click(app, label):
 def test_offline_app(tmp_path, monkeypatch):
     monkeypatch.setenv("RESEARCH_DIR", str(tmp_path))
     app = AppTest.from_file("../app.py", default_timeout=15).run()
+    click(app, "Try Canvasport sample")
     click(app, "Confirm and start")
     app.text_area[0].set_value("Run a trial.").run()
     assert next(b for b in app.button if b.label == "Approve and save").disabled
@@ -23,16 +24,17 @@ def test_offline_app(tmp_path, monkeypatch):
     click(app, "Approve and save")
     assert len(app.get("download_button")) == 1
     click(app, "New research")
+    click(app, "Try Canvasport sample")
     click(app, "Confirm and start")
     click(app, "Reject draft")
-    assert len(app.selectbox) == 1
+    assert app.text_input(key="request").value == ""
 
 
 def test_statement_conflict(tmp_path, monkeypatch):
     monkeypatch.setenv("RESEARCH_DIR", str(tmp_path))
     app = AppTest.from_file("../app.py", default_timeout=15).run()
     app.text_input(key="request").set_value(
-        "Slack in India for founders, exclude Teams, last 30 days"
+        "Canvasport in India for founders, exclude Teams, last 30 days"
     ).run()
     click(app, "Propose new plan")
     app.radio(key="mode").set_value("Edit statement").run()
@@ -86,6 +88,7 @@ def test_asana_review(tmp_path, monkeypatch):
 def test_format_preview(tmp_path, monkeypatch):
     monkeypatch.setenv("RESEARCH_DIR", str(tmp_path))
     app = AppTest.from_file("../app.py", default_timeout=15).run()
+    click(app, "Try Canvasport sample")
     click(app, "Confirm and start")
     formats = next(w for w in app.multiselect if w.label == "Include with Markdown")
     formats.set_value(["HTML", "Tables ZIP"]).run()
@@ -93,3 +96,32 @@ def test_format_preview(tmp_path, monkeypatch):
     click(app, "Preview selected files")
     click(app, "Approve and save")
     assert len(app.get("download_button")) == 3
+
+
+def test_product_search(tmp_path, monkeypatch):
+    monkeypatch.setenv("RESEARCH_DIR", str(tmp_path))
+    monkeypatch.setenv("TAVILY_API_KEY", "test")
+    calls = []
+
+    def post(client, endpoint, key, payload, retry_transport):
+        calls.append(payload["query"])
+        return {
+            "results": [{"title": "Heated mask", "url": "https://example.org/mask"}]
+        }
+
+    monkeypatch.setattr("market_research.product_search.post", post)
+    app = AppTest.from_file("../app.py", default_timeout=15).run()
+    app.text_input(key="request").set_value(
+        "Search competitors of Eylys Eye Massager in India"
+    ).run()
+    click(app, "Propose new plan")
+    assert not calls and not any(b.label == "Confirm and start" for b in app.button)
+    app.radio(key="mode").set_value("Use a form · Edit fields").run()
+    app.text_area(key="private_notes").set_value("secret").run()
+    click(app, "Search the web")
+    app.run()
+    assert calls == ["Eylys Eye Massager competitors and alternatives India"]
+    assert any(t.value == "Heated mask" for t in app.text)
+    assert not any("Canvasport" in t.value for t in app.subheader)
+    app.text_input(key="field_target").set_value("Different product").run()
+    assert not any(t.value == "Heated mask" for t in app.text)

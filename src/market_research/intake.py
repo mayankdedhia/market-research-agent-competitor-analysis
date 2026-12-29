@@ -53,6 +53,10 @@ class RunSpec(BaseModel):
     spending_cap: Literal[0, 0.06] = 0  # USD model reservation per request
 
     @property
+    def is_sample(self):
+        return self.target.casefold() == "canvasport"
+
+    @property
     def statement(self):
         return (
             f"Identify three competitors of {self.target} in {self.market}.\n"
@@ -139,7 +143,7 @@ def parse_query(query):
     if len(parts) == 2:
         values["geography"] = parts[1].strip()
     values["target"] = re.sub(
-        r"^competitors of |^competitors for |\bcompetitors$",
+        r"^(?:(?:search(?: for)?|find|identify)\s+)?competitors (?:of|for) |\bcompetitors$",
         "",
         parts[0],
         flags=re.IGNORECASE,

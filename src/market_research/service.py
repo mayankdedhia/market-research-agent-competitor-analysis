@@ -214,6 +214,10 @@ class Research:
 
     def enqueue(self, plan: PlanDraft, confirmation: str) -> str:
         spec = plan.confirm(confirmation)
+        if not spec.is_sample:
+            raise ValueError(
+                "The offline queue only supports Canvasport. Use web search for other products."
+            )
         self._baseline(spec, "Canvasport")
         with self._write():
             if self.db.execute(
@@ -540,6 +544,8 @@ class Research:
                 "SELECT scope FROM plans WHERE id=?", (key,)
             ).fetchone()[0]
             spec = RunSpec.model_validate_json(raw)
+            if not profiles and not spec.is_sample:
+                raise ValueError("Cannot render sample data for a different product.")
             baseline = self._baseline(spec, "Asana" if profiles else "Canvasport")
             draft = (
                 findings(key, profiles, spec=spec, baseline=baseline)

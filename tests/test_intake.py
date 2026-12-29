@@ -63,8 +63,8 @@ def test_blocked_plans(tmp_path, plan):
     ],
 )
 def test_confirmation_replay(tmp_path, display, charts):
-    plan = PlanDraft.propose("Mercury competitors").edit(
-        website="https://mercury.example", display=display, charts=charts
+    plan = PlanDraft.propose("Canvasport").edit(
+        website="https://canvasport.example", display=display, charts=charts
     )
     with Research(tmp_path) as service:
         key = service.submit(plan, plan.confirmation)
@@ -81,7 +81,7 @@ def test_confirmation_replay(tmp_path, display, charts):
 
 def test_discard_unapproved_scope(tmp_path, monkeypatch):
     with Research(tmp_path) as service:
-        plan = PlanDraft.propose("Slack, exclude Teams, exclude Chat")
+        plan = PlanDraft.propose("Canvasport, exclude Teams, exclude Chat")
         assert plan.spec.exclusions == "Teams, Chat"
         key = service.submit(plan, plan.confirmation)
         service.decide(service.review(key), "reject")
@@ -90,3 +90,11 @@ def test_discard_unapproved_scope(tmp_path, monkeypatch):
         key = service.submit(later, later.confirmation)
         monkeypatch.setattr("market_research.service.now", lambda: 4_000_000_000)
         assert service.scope(key) is None
+
+
+def test_custom_product_cannot_run_sample(tmp_path):
+    plan = PlanDraft.propose("Canvasport").edit(target="Eylys Eye Massager")
+    with Research(tmp_path) as service:
+        with pytest.raises(ValueError, match="only supports Canvasport"):
+            service.submit(plan, plan.confirmation)
+        assert not service.jobs()
