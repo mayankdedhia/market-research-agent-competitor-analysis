@@ -256,3 +256,32 @@ def test_model_budget_stops_before_second_completion(tmp_path, monkeypatch):
     assert sum("openrouter" in url for url in calls) == 1
     assert "budget" in review.warnings[-1]
     assert not review.ranked
+
+
+def test_insufficient_matches_show_disabled_approval(monkeypatch):
+    for count in range(4):
+        review = live.rank_matches(PLAN.spec, fixture([row(n) for n in NAMES[:count]]))
+        monkeypatch.setattr(
+            "market_research.discovery_ui.discover_live",
+            lambda *args, result=review: result,
+        )
+
+        def render():
+            import streamlit as st
+
+            from market_research.discovery_ui import show_discovery
+
+            show_discovery(st.session_state.plan, False)
+
+        app = AppTest.from_function(render)
+        app.session_state.plan = PLAN
+        app.run()
+        next(
+            b for b in app.button if b.label == "Confirm scope and discover"
+        ).click().run()
+        assert not app.exception
+        approve = next(b for b in app.button if b.label == "Approve three competitors")
+        assert approve.disabled == (count < 3)
+        if count < 3:
+            assert any(f"{count} of 3 required" in w.value for w in app.warning)
+        assert "approved_shortlist" not in app.session_state

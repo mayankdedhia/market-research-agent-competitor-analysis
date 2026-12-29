@@ -181,6 +181,10 @@ def product_results(plan, pending):
     previous, pages = st.session_state.get("product_results", (None, ()))
     if previous != query:
         return
+    if "discovery_review" not in st.session_state:
+        st.info(
+            "This search returns links only. To approve competitors, review product identity above and choose Confirm scope and discover."
+        )
     if not pages:
         st.info("No results. Try changing the market or geography in Edit fields.")
         return

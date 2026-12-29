@@ -87,16 +87,12 @@ def show_discovery(plan, pending):
         "Model estimates · Product fit 4, buyer fit 3, regional evidence 2, additional source 1. Verify availability and the cited passages before approving."
     )
     names = [m.name for m in review.ranked]
-    for i, m in enumerate(review.ranked, 1):
-        with st.container(border=True):
-            st.text(f"{i}. {m.name} · {m.score}/10")
-            for e in m.evidence:
-                st.text(e.assessment.reason)
-                st.text(f"“{e.assessment.quote}”")
-                st.link_button(f"Open {e.provider} source", str(e.page.url))
+    selected = []
     if len(names) < 3:
         st.warning(
-            "Fewer than three qualifying alternatives. Revise the scope or search again."
+            f"{len(names)} of 3 required competitors qualified. Approval needs three distinct matches. "
+            "In Edit fields, check Market, Buyer and Exclusions or add names under Rival candidates to verify. "
+            "Then use Confirm scope and discover. Another search uses credits."
         )
     else:
         tied = len(names) > 3 and review.ranked[2].score == review.ranked[3].score
@@ -113,15 +109,28 @@ def show_discovery(plan, pending):
         if approved and selected != [m.name for m in approved.rivals]:
             state.pop("approved_shortlist")
             clear_collection()
-        if st.button(
-            "Approve three competitors",
-            disabled=len(selected) != 3,
-            key="approve_" + token,
-        ):
-            state.approved_shortlist = review.approve(selected)
-        if "approved_shortlist" in state:
-            st.success("Shortlist approved for this session.")
-            show_collection(state.approved_shortlist, token)
+        st.caption(
+            f"{len(selected)} of 3 selected from {len(names)} qualifying matches. Review their sources below before approving."
+        )
+    if st.button(
+        "Approve three competitors",
+        disabled=len(selected) != 3,
+        key="approve_" + token,
+        type="primary",
+    ):
+        state.approved_shortlist = review.approve(selected)
+    if "approved_shortlist" in state:
+        st.success("Shortlist approved for this session.")
+        show_collection(state.approved_shortlist, token)
+    if names:
+        st.subheader("Selection evidence")
+    for i, m in enumerate(review.ranked, 1):
+        with st.container(border=True):
+            st.text(f"{i}. {m.name} · {m.score}/10")
+            for e in m.evidence:
+                st.text(e.assessment.reason)
+                st.text(f"“{e.assessment.quote}”")
+                st.link_button(f"Open {e.provider} source", str(e.page.url))
     if st.button("Reset for another search"):
         state.plan = plan.edit()
         st.rerun()

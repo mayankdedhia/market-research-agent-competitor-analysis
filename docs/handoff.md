@@ -2,6 +2,10 @@
 
 **Repository workflow** — Push each commit to its upstream branch and verify synchronization.
 
+## 2026-12-30 · Shortlist approval visibility
+
+The approval control appears above the evidence cards after ranked discovery. Fewer than three qualifying results show a count and recovery guidance. Source-only search explains how to reach ranked discovery. Twelve focused tests passed, including zero to three matches. Offline Chromium checks verified disabled and enabled states at 1440 and 390 pixels.
+
 ## 2026-12-30 · Phase 4.3.5 · Custom briefs and approved exports
 
 - **Create review draft** stores the confirmed scope, selection reasons, checked excerpts and disputed entries in the local review queue. The draft expires after 24 hours. Reader changes, revision and preview reuse this snapshot without another provider call. Approve the exact Markdown, HTML and ZIP files to retain them after restart.
