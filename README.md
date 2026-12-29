@@ -1,8 +1,6 @@
 # Market Research Agent — Competitor Analysis
 
-**Phase 4.2 · Official pricing pages** — Review a cited comparison for five audiences, compare a selected prior brief and preview the files to save. See the [Asana example](examples/asana.md) and [export instructions](#review-and-export).
-
-**[Phase 4.3.1–4.3.4](docs/release.md#phase-43-generalized-live-agentic-research) · In progress** — Confirm a custom product, approve three ranked alternatives and collect cited evidence for all four. Review passage checks and conflicting claims, with an optional retry. Custom reporting is still planned.
+**[Phase 4.3 · Custom research](docs/release.md#phase-43-generalized-live-agentic-research)** — Confirm a physical product or SaaS subscription, approve three rivals and review cited evidence. Prepare a brief for five audiences, revise it and approve the [files to download](#review-and-export). [Notebook 09](notebooks/09_end_to_end_research.ipynb) replays both categories with synthetic data. Live acceptance is pending.
 
 **Competitor discovery** — [Notebook 03](notebooks/03_competitor_discovery.ipynb) ranks fictional products, shows evidence for each score and simulates shortlist review. The app uses the same offline ranking for its Canvasport sample. [Notebook 01](notebooks/01_search_providers.ipynb) compares synthetic Tavily, Context.dev and Exa responses.
 
@@ -28,10 +26,11 @@ Enter `Eylys Eye Massager in India`, press Enter and choose **Propose new plan**
 4. Enter an official HTTPS product or subscription pricing URL for each product. **Find vendor pages** optionally spends up to four searches to suggest links. Inspect the seller, variant and region before choosing **Use this page**. A blank URL limits that product to news.
 5. Review the public queries and decide whether to **Allow one retry for missing or conflicting fields**. Click **Confirm pages and collect**. The default maximum is four vendor reads, eight searches and four OpenRouter calls ($0.04). With retry enabled the total maximum is eight reads, sixteen searches and eight model calls ($0.08). Search credits are separate. The shared OpenRouter budget still applies.
 6. Review each field and its linked evidence. **Supported** means a vendor offer or source excerpt passed local checks. **Conflict** keeps disputed entries separate from usable evidence. **Missing** means the checks found no qualifying evidence. **Skipped** means a vendor URL was left blank. Inspect the check log for rejected selections and retries. Changing a page, scope or shortlist clears results.
+7. Choose automatic charts, specific charts or tables only. **Create review draft** stores the confirmed scope, shortlist rationale and checked evidence locally. This step uses no provider credits. Reopen the draft from **Awaiting review** for up to 24 hours. Use **Change readers** and **Apply revision** to adjust the brief before [preview and approval](#review-and-export).
 
 The optional second pass requests only unresolved fields. A retry cannot settle contradictory prices by repeating one of them. Prices are compared within the same variant, currency, unit and commitment. The feature check flags explicit positive and negative statements with matching wording. Local rules can miss paraphrases or misinterpret context. Check the original sources before sharing conclusions.
 
-Custom collection reads static HTML without redirects. It recognizes structured Product offers for physical goods and subscription cards with explicit currency, unit, period and billing. India comparisons retain INR offers. A script-only page, unsupported layout, missing terms or unavailable price leaves a gap. One-time purchases have no monthly equivalent. The custom workflow currently ends at session-only evidence review. The sidebar Asana example supports export.
+Custom collection reads static HTML without redirects. It recognizes structured Product offers for physical goods and subscription cards with explicit currency, unit, period and billing. India comparisons retain INR offers. A script-only page, unsupported layout, missing terms or unavailable price leaves a gap. One-time purchases have no monthly equivalent. Before draft creation, collection results stay in the session. The sidebar also offers the separate [Asana example](examples/asana.md).
 
 For source links alone, set `TAVILY_API_KEY` and choose **Search the web** after reviewing its separate query. This spends one Tavily search request.
 
@@ -43,9 +42,11 @@ Use **Edit statement** to change values within the sentence template or **Edit f
 
 ### Review and export
 
-Select chart preferences and optional prior brief in the Canvasport plan or **Briefing options** on Asana discovery. Use **Change readers** during brief review to adjust the recommendation or add sections using the collected evidence. Apply revisions before previewing files. Only an explicitly selected, approved Phase 4 brief for the same example enters a comparison. Changes in feature mentions, positioning excerpts and news may reflect search coverage. Prices require matching terms. Legacy Markdown downloads remain available.
+For custom products, the opening summary compares matching offers with the target. The four-product table links supported claims and selection reasons to numbered sources. Disputed entries appear separately. Missing and skipped fields remain visible. Reader changes reuse the same evidence.
 
-Automatic display orders the supported charts for the reader. Price bars require comparable offers for at least two products. The feature matrix shows mentions. The event timeline appears only when at least five distinct dated events fall within the news window. The table still shows the latest news for each product. Tables retain gaps and source links. Other chart requests get an explanation. Both examples include the main product alongside the three alternatives.
+Prior brief comparisons are available for the Canvasport plan and **Briefing options** on Asana discovery. Use **Change readers** during brief review to adjust the recommendation or add sections using the collected evidence. Apply revisions before previewing files. Only an explicitly selected, approved Phase 4 brief for the same example enters a comparison. Changes in feature mentions, positioning excerpts and news may reflect search coverage. Prices require matching terms. Legacy Markdown downloads remain available.
+
+The Canvasport and Asana examples order automatic charts for the reader. Price bars require comparable offers for at least two products. The feature matrix shows mentions. The event timeline appears only when at least five distinct dated events fall within the news window. The table still shows the latest news for each product. Tables retain gaps and source links. Other chart requests get an explanation. Both examples include the main product alongside the three alternatives.
 
 **Target audience** identifies the buyers each vendor explicitly addresses. It appears in the overview and product profiles. The buyer segment in the research plan remains a comparison criterion.
 

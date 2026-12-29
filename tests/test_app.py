@@ -149,3 +149,53 @@ def test_product_search(tmp_path, monkeypatch):
     assert not any("Canvasport" in t.value for t in app.subheader)
     app.text_input(key="field_target").set_value("Different product").run()
     assert not any(t.value == "Heated mask" for t in app.text)
+
+
+def test_custom_review_and_download(tmp_path, monkeypatch):
+    from dataclasses import replace
+
+    from market_research.live_discovery import Review
+    from notebooks.custom_replay import replay_custom
+
+    monkeypatch.setenv("RESEARCH_DIR", str(tmp_path))
+    approved, profiles = replay_custom("Physical product")
+    monkeypatch.setattr(
+        "market_research.discovery_ui.suggest",
+        lambda plan, token: (
+            replace(plan, spec=approved.spec, revision=plan.revision + 1),
+            "",
+        ),
+    )
+    monkeypatch.setattr(
+        "market_research.discovery_ui.discover_live",
+        lambda plan, token: Review(plan.confirm(token), approved.rivals, ()),
+    )
+    monkeypatch.setattr(
+        "market_research.collection_ui.collect_custom",
+        lambda selected, urls, retry: profiles,
+    )
+    app = AppTest.from_file("../app.py", default_timeout=15).run()
+    app.text_input(key="request").set_value("Eylys Eye Massager in India").run()
+    for step in (
+        "Propose new plan",
+        "Suggest product details",
+        "Confirm scope and discover",
+        "Approve three competitors",
+        "Confirm pages and collect",
+        "Create review draft",
+    ):
+        click(app, step)
+    assert any("Eylys Eye Massager" in m.value for m in app.markdown)
+    assert not app.get("download_button")
+    app.selectbox[0].select("Founder").run()
+    click(app, "Apply revision")
+    assert "Interview buyers" in app.text_area[0].value
+    next(m for m in app.multiselect if m.label == "Include with Markdown").set_value(
+        ["Tables ZIP"]
+    ).run()
+    click(app, "Preview selected files")
+    click(app, "Approve and save")
+    assert len(app.get("download_button")) == 2
+    click(app, "Dashboard")
+    click(app, next(b.label for b in app.button if b.label.startswith("Open brief ·")))
+    assert len(app.get("download_button")) == 2

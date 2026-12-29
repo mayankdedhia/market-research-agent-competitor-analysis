@@ -136,11 +136,15 @@ class View(BaseModel):
         )
         fig.update_yaxes(automargin=True, autorange="reversed")
         fig.update_xaxes(automargin=True, nticks=3 if self.kind != FEATURES else None)
+        if self.kind == PRICE and self.price_axis:
+            fig.update_xaxes(title_text=self.price_axis)
+            fig.update_layout(height=max(240, 95 + 38 * len(self.labels)))
         if self.kind == FEATURES:
             # Leave room for Plotly to rotate longer headers on narrow screens.
-            extra = (
-                48 if len(self.labels) >= 4 and max(map(len, self.labels)) > 7 else 0
-            )
+            longest = max(map(len, self.labels))
+            extra = 48 if len(self.labels) >= 4 and longest > 7 else 0
+            if longest > 13:
+                extra = max(extra, 6 * longest)
             fig.update_xaxes(
                 side="top",
                 tickfont_size=12,

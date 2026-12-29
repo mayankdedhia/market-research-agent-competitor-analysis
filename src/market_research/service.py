@@ -24,6 +24,8 @@ from .discovery_sample import replay
 from .evidence import FIELDS, confidence
 from .intake import PlanDraft, RunSpec
 from .reports import ACTIONS, PUBLIC_ACTIONS, RIVALS, Draft, findings, render
+from .reports.custom import ACTIONS as CUSTOM_ACTIONS
+from .reports.custom import custom_brief, snapshot
 from .reports.exports import archive, html_report, manifest
 
 LEASE_SECONDS = 30
@@ -74,7 +76,11 @@ def review_node(state: State):
             }
         )
         kwargs = {"spec": spec, "baseline": state.get("baseline")}
-        if profiles:
+        if spec.kind and profiles:
+            draft = custom_brief(
+                draft.run_id, profiles, draft.version + 1, response["action"], spec=spec
+            )
+        elif profiles:
             draft = findings(
                 draft.run_id, profiles, draft.version + 1, response["action"], **kwargs
             )
@@ -241,7 +247,7 @@ class Research:
         if not spec.baseline:
             return {}
         previous = self.approved(spec.baseline)
-        if not previous or previous.target != target:
+        if not previous or previous.target != target or self.scope(spec.baseline).kind:
             raise ValueError("Select an approved baseline for the same product.")
         return previous.model_dump(include={"records", "version", "as_of", "days"})
 
@@ -249,7 +255,9 @@ class Research:
         return [
             key
             for key in self.saved()
-            if (d := self.approved(key)) and d.target == target
+            if (d := self.approved(key))
+            and d.target == target
+            and not self.scope(key).kind
         ]
 
     def approved(self, key):
@@ -257,6 +265,42 @@ class Research:
             "SELECT draft FROM snapshots WHERE id=?", (key,)
         ).fetchone()
         return Draft.model_validate_json(row[0]) if row else None
+
+    def enqueue_custom(self, approved, profiles, *, display=None, charts=None):
+        """Freeze reviewed custom evidence. Queued work requires no provider credentials."""
+        spec = RunSpec(
+            **(
+                approved.spec.model_dump()
+                | {
+                    "display": display
+                    if display is not None
+                    else approved.spec.display,
+                    "charts": tuple(charts)
+                    if charts is not None
+                    else approved.spec.charts,
+                }
+            )
+        )
+        if spec.questions:
+            raise ValueError(spec.questions[0])
+        if not spec.kind or spec.is_sample or spec.baseline:
+            raise ValueError("Use a custom product scope without a sample baseline.")
+        rows = snapshot(approved, profiles)
+        key = uuid4().hex
+        with self._write():
+            stamp = now()
+            self.db.execute(
+                "INSERT INTO jobs(id,status,created,expires,queued,completed) VALUES (?,'queued',?,?,?,4)",
+                (key, stamp, stamp + 86400, stamp),
+            )
+            self.db.execute(
+                "INSERT INTO plans VALUES (?,?)", (key, spec.model_dump_json())
+            )
+            self.db.executemany(
+                "INSERT INTO competitors VALUES (?,?,'checked',?)",
+                [(key, name, json.dumps(row)) for name, row in rows.items()],
+            )
+        return key
 
     def confirm_shortlist(
         self,
@@ -549,7 +593,9 @@ class Research:
                 raise ValueError("Cannot render sample data for a different product.")
             baseline = self._baseline(spec, "Asana" if profiles else "Canvasport")
             draft = (
-                findings(key, profiles, spec=spec, baseline=baseline)
+                custom_brief(key, profiles, spec=spec)
+                if spec.kind and profiles
+                else findings(key, profiles, spec=spec, baseline=baseline)
                 if profiles
                 else render(
                     key,
@@ -675,7 +721,10 @@ class Research:
         ):
             raise ValueError("Apply reader changes before approval.")
         if audience != draft.audience and action == draft.action:
-            action = (PUBLIC_ACTIONS if self.progress(key) else ACTIONS)[audience]
+            actions = PUBLIC_ACTIONS if self.progress(key) else ACTIONS
+            if (scope := self.scope(key)) and scope.kind and not scope.is_sample:
+                actions = CUSTOM_ACTIONS
+            action = actions[audience]
         if reviewed is None:
             reviewed = manifest({"brief.md": draft.markdown.encode()})
         response = json.dumps(

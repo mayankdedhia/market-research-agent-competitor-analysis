@@ -1,5 +1,7 @@
 # Report visualization strategy
 
+**Phase 4.3.5** — Custom product briefs compare supported offers checked on the same date within a single market. One-time prices retain item units and variant labels. Subscription bars require matching tier names, currency, unit, rate period and billing commitment. Short feature phrases are taken from cited passages. Longer descriptions stay in the comparison table. The timeline requires five dated reports. Disputed claims stay outside charts and appear in a separate section.
+
 **Phase 4.2** — Price bars, a feature mention matrix, a market share pie and an event timeline are available in review and standalone HTML. Markdown retains the evidence table. Optional ZIPs include static images. Other views below remain planned.
 
 ## Reader experience

@@ -18,7 +18,7 @@ Numbers give the final reading order. Build each notebook when its underlying ca
 | 4 | [06_orchestrator.ipynb](../notebooks/06_orchestrator.ipynb) | Visualize graph transitions and inspect typed state at handoffs. |
 | 4 | [09_end_to_end_research.ipynb](../notebooks/09_end_to_end_research.ipynb) | Generate a cited briefing, inspect audience changes and verify the approved export. |
 | 4 | [11_report_visualizations.ipynb](../notebooks/11_report_visualizations.ipynb) | Compare chart choices by stakeholder, test missing and conflicting evidence, trace citations and verify interactive and static exports across screen sizes. |
-| 4.3 | Extend [09_end_to_end_research.ipynb](../notebooks/09_end_to_end_research.ipynb) | Replay the [Eylys India and SaaS cases](release.md#acceptance-before-evaluation) through the shared service. Inspect shortlist approval, price units, evidence gaps and exported citations. Keep live runs opt-in. |
+| 4.3 | [09_end_to_end_research.ipynb](../notebooks/09_end_to_end_research.ipynb) | Replay the [Eylys India and SaaS cases](release.md#acceptance-before-evaluation) through the shared service using [synthetic fixtures](../notebooks/custom_replay.py). Inspect shortlist approval, price units, evidence gaps and exported citations. Keep live runs opt-in. |
 | 5 | 08_agent_evaluations.ipynb | Compare prompt and model versions on held-out cases. Document failures, latency and cost. |
 
 ## Notebook standard

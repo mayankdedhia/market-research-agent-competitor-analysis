@@ -2,6 +2,13 @@
 
 **Repository workflow** — Push each commit to its upstream branch and verify synchronization.
 
+## 2026-12-30 · Phase 4.3.5 · Custom briefs and approved exports
+
+- **Create review draft** stores the confirmed scope, selection reasons, checked excerpts and disputed entries in the local review queue. The draft expires after 24 hours. Reader changes, revision and preview reuse this snapshot without another provider call. Approve the exact Markdown, HTML and ZIP files to retain them after restart.
+- Custom briefs compare the target and three approved rivals. Price charts group matching terms, feature matrices use short source phrases and timelines require five dated reports. Unsupported or disputed entries remain visible outside charts and conclusions.
+- All 168 tests passed together. Seven focused tests passed again after wording edits. Ruff passed for the Python code and [Notebook 09](../notebooks/09_end_to_end_research.ipynb), which ran with both synthetic cases in a fresh kernel. Inspected the updated intake screenshots and approved standalone HTML at 1440 and 390 pixels. Adjusted spacing for long product names in the mobile matrix. Checked downloaded bytes against previews after restart.
+- [Live acceptance](release.md#acceptance-before-evaluation) remains open before Phase 5. No live lookups or paid provider calls were made. Synthetic examples use fictional offers and reserved example URLs. Run Eylys India and a second SaaS product with approved budgets, verify actual vendor ownership and claims, then record provider coverage, gaps, cost and elapsed time.
+
 ## 2026-12-30 · Phase 4.3.4 · Verification and bounded retries
 
 - Custom collection checks source passages, field relevance and product identity. It separates contradictory offers and explicit opposing feature statements from supported evidence. Review linked sources for semantic accuracy, paraphrases and region fit.

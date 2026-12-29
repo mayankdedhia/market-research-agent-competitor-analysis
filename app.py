@@ -249,7 +249,7 @@ def scope(service):
         st.text(spec.statement)
     else:
         st.info(
-            "Review a ranked shortlist or run a single source search. Full briefs are available for the Canvasport sample and Asana discovery."
+            "Approve three alternatives and collect evidence to prepare a brief, or run a single source search."
         )
     for origin in ("Provided", "Suggested", "Edited"):
         names = [
@@ -269,6 +269,39 @@ def scope(service):
     st.divider()
     if not spec.is_sample:
         show_discovery(plan, pending)
+        if not pending and "custom_profiles" in state and "approved_shortlist" in state:
+            st.subheader("Prepare a brief")
+            st.caption(
+                "Save the reviewed evidence and scope locally for 24 hours. No new provider calls. Choose readers and revise the recommendation in review. Approved files remain on this device."
+            )
+            display = st.radio(
+                "Report display",
+                get_args(Display),
+                horizontal=True,
+                key="custom_display",
+            )
+            charts = (
+                st.multiselect(
+                    "Requested charts",
+                    ["Price bars", "Feature matrix", "Event timeline"],
+                    key="custom_charts",
+                )
+                if display == "Choose charts"
+                else ()
+            )
+            if st.button(
+                "Create review draft",
+                type="primary",
+                disabled=display == "Choose charts" and not charts,
+            ):
+                key = service.enqueue_custom(
+                    state.approved_shortlist,
+                    state.custom_profiles,
+                    display=display,
+                    charts=charts,
+                )
+                state.pop("private_notes", None)
+                dispatch(key)
         st.divider()
         product_results(plan, pending)
         return
@@ -400,7 +433,7 @@ def preview_files(service, draft):
 
 def review(service, key):
     draft = service.review(key)
-    if profiles := service.profiles(key):
+    if (profiles := service.profiles(key)) and not service.scope(key).kind:
         show_coverage(profiles)
     briefing(draft)
     st.divider()
@@ -526,7 +559,10 @@ def request_card(service, job, position=0):
                 f"{key[:8]} · {job['completed']}/{len(progress)} products · Expires {expires}"
             )
             for domain, step in progress.items():
-                st.write(f"**{BY_DOMAIN[domain].name}** · {step.capitalize()}")
+                if spec and spec.kind:
+                    st.text(f"{domain} · {step.capitalize()}")
+                else:
+                    st.write(f"**{BY_DOMAIN[domain].name}** · {step.capitalize()}")
         else:
             st.caption(
                 f"{key[:8]} · {job['completed']}/3 sample records · {job['seconds']:.1f}s active · $0 spent · Expires {expires}"
@@ -569,7 +605,9 @@ def dashboard(service, jobs, saved):
         if spec:
             st.text(f"{spec.target} · {spec.geography}")
         if st.button(
-            f"Open Asana · {item[:8]}"
+            f"Open brief · {item[:8]}"
+            if spec and spec.kind
+            else f"Open Asana · {item[:8]}"
             if service.progress(item)
             else f"Open sample · {item[:8]}",
             key="saved-" + item,
@@ -638,7 +676,10 @@ def main(service):
         show_asana(service, dispatch)
         return
     public = bool(key and service.progress(key))
-    if public:
+    custom = public and service.scope(key).kind
+    if custom:
+        st.badge("Custom research", color="blue")
+    elif public:
         st.badge("Public research · Asana", color="blue")
     elif not key:
         if st.session_state.get("plan") and st.session_state.plan.spec.is_sample:
@@ -654,11 +695,15 @@ def main(service):
         st.download_button(
             "Download Markdown",
             body,
-            f"asana-{key[:8]}.md" if public else f"canvasport-{key[:6]}.md",
+            f"comparison-{key[:8]}.md"
+            if custom
+            else f"asana-{key[:8]}.md"
+            if public
+            else f"canvasport-{key[:6]}.md",
             "text/markdown",
             type="primary",
         )
-        if public:
+        if public and not custom:
             show_coverage(service.profiles(key))
         for name in service.digests(key):
             if name != "brief.md":
