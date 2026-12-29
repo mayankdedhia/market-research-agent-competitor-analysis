@@ -142,3 +142,19 @@ def test_public_baseline_remaps_citations_and_reuses_evidence(tmp_path, monkeypa
         desk.execute(desk.claim())
         assert desk.review(second).records == draft.records
         assert len(calls) == 6
+
+
+def test_superscript_citations_keep_links_and_compare_with_older_reports():
+    from market_research.reports.briefing import field_text
+    from market_research.reports.public import Bibliography
+
+    bib = Bibliography()
+    for n in range(1, 13):
+        item = {"url": f"https://example.com/page/{n}"}
+        ref = bib.cite(item, "2026-12-30")
+    assert ref == "[¹²](https://example.com/page/12)"
+    assert bib.cite(item, "2026-12-30") == ref
+    for links in (ref, "[Source 12](https://example.com/page/12)", "[1](#source-1)"):
+        assert field_text({"feature": f"Boards {links}"}, "feature") == "Boards"
+    draft = render("demo", "Founder", 1, ACTIONS["Founder"])
+    assert "[¹](#source-1)" in draft.markdown

@@ -59,8 +59,20 @@ def literal(text):
     return re.sub(r"([\\`*_[\]<>|#!~$])", r"\\\1", " ".join(text.split()))
 
 
+SUPERSCRIPTS = "⁰¹²³⁴⁵⁶⁷⁸⁹"
+CITATION_DIGITS = str.maketrans("0123456789", SUPERSCRIPTS)
+
+
+def citation(number, url):
+    """Keep links portable across Markdown renderers with raw HTML disabled."""
+    return f"[{str(number).translate(CITATION_DIGITS)}]({url})"
+
+
 def field_text(record, col):
-    return re.sub(r"\[(?:Source )?\d+\]\([^)]+\)", "", record[col]).strip()
+    # Older comparison snapshots use ordinary digits or "Source N".
+    return re.sub(
+        rf"\[(?:Source )?[0-9{SUPERSCRIPTS}]+\]\([^)]+\)", "", record[col]
+    ).strip()
 
 
 def prices(record):

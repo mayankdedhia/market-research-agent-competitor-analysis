@@ -78,7 +78,7 @@ def sample_prices(domains):
 def render(
     run_id, audience, version, action, domains=None, *, spec=None, baseline=None
 ):
-    from .briefing import compose
+    from .briefing import citation, compose
 
     spec = spec or PlanDraft.propose("Canvasport", audience=audience).spec
     shortlist = replay()
@@ -88,7 +88,7 @@ def render(
     bibliography = []
     for i, d in enumerate(selected, 1):
         r = SHEETS[d]
-        cite = f"[{i}](#source-{i})"
+        cite = citation(i, f"#source-{i}")
         when = "2026-12-27"
         event = datetime.strptime(r.news.split(" on ")[1], "%d %b %Y").date()
         recent = (date.fromisoformat(when) - event).days < spec.days

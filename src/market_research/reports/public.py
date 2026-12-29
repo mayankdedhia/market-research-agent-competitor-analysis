@@ -6,7 +6,7 @@ from urllib.parse import quote, urlsplit
 from ..asana import PRODUCTS, SCOPE
 from ..evidence import FIELDS, feature_names
 from ..pricing import format_offer, offers
-from .briefing import PUBLIC_ACTIONS, compose, literal
+from .briefing import PUBLIC_ACTIONS, citation, compose, literal
 from .rates import prepare_rates
 
 
@@ -37,7 +37,7 @@ class Bibliography:
             index = 2 * self.pages[url] - 1
             if observed not in self.lines[index]:
                 self.lines[index] += f" · Also retrieved {observed}"
-        return f"[Source {self.pages[url]}]({url})"
+        return citation(self.pages[url], url)
 
 
 def findings(key, profiles, version=1, action=None, *, spec=SCOPE, baseline=None):
