@@ -2,13 +2,15 @@
 
 **Phase 4.2 · Official pricing pages** — Review a cited comparison for five audiences, compare a selected prior brief and preview the files to save. See the [Asana example](examples/asana.md) and [export instructions](#review-and-export).
 
+**Next milestone · [Phase 4.3](docs/release.md#phase-43-generalized-live-agentic-research)** will extend the full research and reporting workflow to physical products and SaaS subscriptions, starting with Eylys Eye Massager in India.
+
 **Competitor discovery** — [Notebook 03](notebooks/03_competitor_discovery.ipynb) ranks fictional products, shows evidence for each score and simulates shortlist review. The app uses the same offline ranking for its Canvasport sample. [Notebook 01](notebooks/01_search_providers.ipynb) compares synthetic Tavily, Context.dev and Exa responses.
 
 **Streamlit · Offline request queue** — Review a [synthetic three-rival brief](examples/canvasport.md) for Canvasport. Build a plan from a short request or a form. The primary audience sets the recommendation. You can change the shortlist during review. Background workers process up to three requests at once. Use the sidebar for the separate Asana discovery experiment.
 
 ## Run locally
 
-With Python 3.12 and uv, run these commands from the repository root. No API keys are needed.
+With Python 3.12 and uv, run these commands from the repository root. The offline sample needs no keys.
 
 ```sh
 uv sync --locked --group notebooks
@@ -16,9 +18,15 @@ uv run --locked --group notebooks playwright install chromium --only-shell
 uv run --group notebooks streamlit run app.py --server.address 127.0.0.1
 ```
 
-Try `Slack in India for founders, exclude Teams, last 30 days` and select **Propose new plan**. The offline parser understands a company name, optional region and reader, and comma-separated exclusions and news periods. Check the preview for other wording. Try `Mercury competitors` to see the clarification step.
+### Live product search
 
-Use **Edit statement** to change values within the sentence template or **Edit fields** for structured edits. Check field origins and the report display preference. Confirming saves the scope locally and opens the Canvasport sample. Private notes stay in the session. Open **See scores and selection evidence**. Under **Leave out of the brief**, select Proofharbor to bring Inkpad into the report. Edit the recommendation if needed, then select **Apply revision**. Check the updated prices and sources before approving. Reopen the draft from the sidebar after restarting the app. Approve and download Markdown, or reject to discard the draft. Drafts expire after 24 hours and are purged on the next service access. Approved briefs persist in the ignored local database under `storage/`. The demo supports one local operator.
+Set `TAVILY_API_KEY` in the project’s `.env` or environment. Enter `Eylys Eye Massager in India`, press Enter and choose **Propose new plan**. Use **Edit fields** to narrow the market, for example to `heated eye masks`. Review the exact query and click **Search the web** to spend one Tavily search request. Results are session-only source links and excerpts. Verify the products yourself before treating them as competitors. The full live briefing pipeline currently supports only **Asana discovery** in the sidebar.
+
+### Offline sample
+
+Choose **Try Canvasport sample** to run the fictional example. To exercise the parser, try `Canvasport in India for founders, exclude Teams, last 30 days` and select **Propose new plan**. The offline parser understands a company name, optional region and reader, and comma-separated exclusions and news periods. Check the preview for other wording. Try `Mercury competitors` to see the clarification step.
+
+Use **Edit statement** to change values within the sentence template or **Edit fields** for structured edits. Check field origins and the report display preference. Only a Canvasport plan can start the offline queue. Confirming saves the scope locally and opens the Canvasport sample. Private notes stay in the session. Open **See scores and selection evidence**. Under **Leave out of the brief**, select Proofharbor to bring Inkpad into the report. Edit the recommendation if needed, then select **Apply revision**. Check the updated prices and sources before approving. Reopen the draft from the sidebar after restarting the app. Approve and download Markdown, or reject to discard the draft. Drafts expire after 24 hours and are purged on the next service access. Approved briefs persist in the ignored local database under `storage/`. The demo supports one local operator.
 
 ### Review and export
 

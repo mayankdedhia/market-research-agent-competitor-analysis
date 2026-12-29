@@ -17,8 +17,25 @@ For every UI change, follow the [visual testing workflow](visual_testing.md). Ex
 | 2 · Discovery | Model-assisted intake, LangChain discovery agent, three provider adapters, ranking and editable shortlist | Replay duplicates, ambiguous targets, ties and outages. Verify each authorized provider separately and compare combined results against human candidate labels |
 | 3 · Research | Parallel collection, analyst, source validation and targeted retry | Check dates, conflicting prices, missing tiers, hostile page instructions and partial failures. Confirm one slow rival cannot erase other results |
 | 4 · Briefing | Orchestrator synthesis, five audience views, selected baseline comparisons and final review | Run a public company end to end, inspect citations and export a reviewed sample covering three competitors with an as-of date and source manifest |
+| 4.3 · [Generalized live agentic research](#phase-43-generalized-live-agentic-research) | Run the full workflow for user-selected physical products and SaaS subscriptions | Complete the Eylys India case and a second SaaS case outside Asana before Phase 5 |
 | 5 · Evaluation | Offline regression suite, redacted LangSmith experiment and timed user pilot | Publish actual pass counts, failure categories, latency and costs. Record unmet targets openly |
 | 6 · Delivery | Setup guide, dataset notes, prompt and iteration history, observations and Loom outline | Reproduce from a clean checkout, verify example links and rehearse the demo. Project owner records Loom |
+
+## Phase 4.3 Generalized live agentic research
+
+**Planned before Phase 5.** Carry the confirmed product and market through the entire workflow. Keep Canvasport available as an explicit offline sample and Asana as a regression case. A failed live run must report the failure or evidence gap without substituting a sample.
+
+1. Resolve the product, brand, category, buyer and geography from intake. Ask for clarification when identity is uncertain. Preview the public scope, providers and spending limits before authorizing live work.
+2. Discover alternatives through Tavily, Exa and Context.dev. Deduplicate aliases, remove the target and respect exclusions. Use model-assisted ranking with cited reasons. Let the user replace candidates and approve three competitors before collection.
+3. Collect pricing, features, positioning and dated news in parallel. Capture official prices with source, date, currency, variant and unit. Distinguish one-time purchases from recurring charges and retain subscription billing terms.
+4. Check claims against source passages, retry unresolved fields within the approved budget and show remaining gaps or conflicts. Preserve verified evidence from successful branches.
+5. Generate the audience-specific brief with numbered citations, appropriate visualizations and a source list. Support revision, explicit approval and Markdown, HTML and ZIP export.
+
+### Acceptance before evaluation
+
+- **First live case — Eylys Eye Massager in India.** Start from the product query in Streamlit. Review and approve three relevant alternatives available in India. Verify product features and check INR prices per item against vendor pages. Flag unavailable prices and avoid monthly subscription conversions. Open the approved export and trace claims to their sources.
+- **Generalization check — a SaaS product other than Asana.** Repeat the same workflow with a new input, without adding product-specific code or a fixed shortlist. Check plan tiers, billing periods and per-user units where applicable.
+- **Regression checks.** Replay both categories offline. Test ambiguous identity, a provider outage, missing prices, unsupported claims and a shortlist change. Verify that the confirmed target survives review, resume and export. Record live evidence, gaps, cost and elapsed time in the handoff before starting Phase 5.
 
 ## Visualization milestones
 

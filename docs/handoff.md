@@ -2,6 +2,10 @@
 
 **Repository workflow** — Push each commit to its upstream branch and verify synchronization.
 
+## 2026-12-30 · Next milestone · Phase 4.3
+
+[Generalized live agentic research](release.md#phase-43-generalized-live-agentic-research) is planned before Phase 5 evaluation. Start with Eylys Eye Massager in India, then verify the same workflow on a SaaS product other than Asana. The current custom search returns sources only. Full discovery, collection, verification and approved export for arbitrary products remain open.
+
 ## 2026-12-30 · Phase 4.2 · Direct vendor pricing
 
 - New Asana collection uses official price cards only. Pricing is outside provider search and model extraction. The remaining two search categories allow up to 12 search attempts across the shortlist. An unavailable page leaves a gap.
@@ -24,7 +28,7 @@ The fresh Asana run yielded 30 pricing rows across three competitors. A parenthe
 - Canvasport and Asana now share five reader views, additional stakeholder sections, selected baseline comparisons, numbered sources and chart decisions. Readers and recommendations can change without collecting again. Previously approved Markdown remains downloadable. Only new snapshots can serve as baselines.
 - Select optional HTML and ZIP formats during review. Approval checks the draft and file digests. Restart and tamper tests cover exact-byte downloads. Kaleido needs Chrome or BROWSER_PATH. Tables ZIP is a separate preview when static rendering fails.
 - Replayed an edited subset of saved public excerpts for Jira, ClickUp and Trello in temporary storage. Checked 27 references against 11 distinct bibliography entries in [the example](../examples/asana.md). All retained links returned HTTP 200. Excluded a ClickUp positioning page that returned 404. No paid calls or changes to stored research. Live recollection and human acceptance remain untested. The current collectors have no comparable target metrics.
-- Reviewed desktop and mobile screenshots, including network-disabled HTML. Ruff and all 118 locked tests passed. The suite covers all eight notebooks in fresh kernels and verifies the three PNG files in the ZIP using local Chromium. The next milestone is Phase 5 evaluation.
+- Reviewed desktop and mobile screenshots, including network-disabled HTML. Ruff and all 118 locked tests passed. The suite covers all eight notebooks in fresh kernels and verifies the three PNG files in the ZIP using local Chromium.
 
 ## 2026-12-30 · Phase 3 · Confidence and precision
 
