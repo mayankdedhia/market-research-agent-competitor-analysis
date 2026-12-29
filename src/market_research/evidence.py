@@ -135,7 +135,7 @@ GENERIC = re.compile(
 )
 
 
-def semantic_gap(field, excerpt):
+def semantic_gap(field, excerpt, *, custom=False):
     """Conservative screening for evidence that merely names the topic."""
     if field == "Recent news":
         action = EVENT.search(excerpt)
@@ -149,7 +149,7 @@ def semantic_gap(field, excerpt):
         if not re.search(r"[a-zA-Z]{3,}", detail):
             return "unspecified development"
     if field == "Core features" and (
-        not CAPABILITY.search(excerpt)
+        (not custom and not CAPABILITY.search(excerpt))
         or re.search(
             r"#1|\b(?:world.s best|top.rated|number one|industry.leading|does not (?:support|offer|include)|"
             r"lacks?|cannot|without|not available|coming soon|not supported|planned for)\b",
@@ -161,7 +161,7 @@ def semantic_gap(field, excerpt):
     if field == "Target audience" and not audience_segments(excerpt):
         return "no specific buyer segment"
     if field == "Positioning" and (
-        not AUDIENCE.search(excerpt)
+        (not custom and not AUDIENCE.search(excerpt))
         or re.fullmatch(
             r"(?:built|designed|ideal|made) for (?:all |your )?teams[.!]?",
             excerpt.strip(),
@@ -195,7 +195,7 @@ def english_candidate(text):
     return bool(letters) and sum(c.isascii() for c in letters) / len(letters) >= 0.85
 
 
-def select(entry, pages, field):
+def select(entry, pages, field, *, custom=False):
     kind = KINDS[field]
     try:
         pick = Selection.model_validate(entry)
@@ -226,7 +226,7 @@ def select(entry, pages, field):
         return None, "missing price or plan signal"
     if kind == "news" and not page.get("published"):
         return None, "missing publication date"
-    if reason := semantic_gap(field, excerpt):
+    if reason := semantic_gap(field, excerpt, custom=custom):
         return None, reason
     return {
         "passage": pick.passage,
@@ -238,7 +238,7 @@ def select(entry, pages, field):
     }, None
 
 
-def validate(raw, pages, fields, diagnostics):
+def validate(raw, pages, fields, diagnostics, *, custom=False):
     if not isinstance(raw, dict):
         raise TypeError("Expected a JSON object")
     result = {}
@@ -249,7 +249,7 @@ def validate(raw, pages, fields, diagnostics):
         if not entries:
             diagnostics.append(f"{field} · no model selection")
         for entry in entries[: 12 if field == "Pricing" else 3]:
-            item, reason = select(entry, pages, field)
+            item, reason = select(entry, pages, field, custom=custom)
             if reason:
                 diagnostics.append(f"{field} · rejected · {reason}")
             else:

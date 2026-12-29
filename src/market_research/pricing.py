@@ -157,6 +157,8 @@ def format_offer(offer):
 
 def monthly_amount(offer):
     """Divide once and round only for presentation. Never change the commitment."""
+    if offer.get("billing") == "one-time":
+        raise ValueError("One-time purchases have no monthly equivalent.")
     amount = Decimal(offer["amount"])
     if offer["period"] == "year":
         return str((amount / 12).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))

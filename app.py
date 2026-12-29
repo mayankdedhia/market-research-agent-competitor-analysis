@@ -608,6 +608,9 @@ def main(service):
                 "product_results",
                 "discovery_review",
                 "approved_shortlist",
+                "collection_urls",
+                "custom_profiles",
+                "vendor_options",
                 "identity_question",
             ):
                 st.session_state.pop(name, None)

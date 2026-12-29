@@ -2,7 +2,7 @@
 
 **Phase 4.2 · Official pricing pages** — Review a cited comparison for five audiences, compare a selected prior brief and preview the files to save. See the [Asana example](examples/asana.md) and [export instructions](#review-and-export).
 
-**[Phase 4.3.1–4.3.2](docs/release.md#phase-43-generalized-live-agentic-research) · In progress** — Review a custom product and approve three ranked alternatives. Custom collection and reporting are still planned.
+**[Phase 4.3.1–4.3.3](docs/release.md#phase-43-generalized-live-agentic-research) · In progress** — Confirm a custom product, approve three ranked alternatives and collect cited evidence for all four. Verification and custom reporting are still planned.
 
 **Competitor discovery** — [Notebook 03](notebooks/03_competitor_discovery.ipynb) ranks fictional products, shows evidence for each score and simulates shortlist review. The app uses the same offline ranking for its Canvasport sample. [Notebook 01](notebooks/01_search_providers.ipynb) compares synthetic Tavily, Context.dev and Exa responses.
 
@@ -24,7 +24,11 @@ Enter `Eylys Eye Massager in India`, press Enter and choose **Propose new plan**
 
 1. Use **Edit fields** to confirm brand, product type, market, buyer and geography. Or click **Suggest product details** to send the name and geography to OpenRouter once (up to $0.01). Check suggestions and resolve questions before proceeding.
 2. Review the public fields and query. **Confirm scope and discover** spends up to one search each on Tavily, Exa and Context.dev, plus up to three OpenRouter requests ($0.03 model ceiling). Search credits are separate. Private notes and brief instructions stay local.
-3. Inspect the cited excerpts. Scores are model judgments and regional availability needs human review. Remove a selection to replace it, then **Approve three competitors**. Approval is session-only and changes invalidate it. The custom workflow stops here. The sidebar Asana example supports collection and export.
+3. Inspect the cited excerpts. Scores are model judgments and regional availability needs human review. Remove a selection to replace it, then **Approve three competitors**. Approval is session-only and changes invalidate it.
+4. Enter an official HTTPS product or subscription pricing URL for each product. **Find vendor pages** optionally spends up to four searches to suggest links. Inspect the seller, variant and region before choosing **Use this page**. A blank URL limits that product to news.
+5. Review the queries and click **Confirm pages and collect**. This authorizes up to four vendor page reads, eight searches and four OpenRouter requests ($0.04 model ceiling). Search credits are separate. Check the linked offers and passages. Changes to pages, scope or shortlist clear results.
+
+Custom collection reads static HTML without redirects. It recognizes structured Product offers for physical goods and subscription cards with explicit currency, unit, period and billing. India comparisons retain INR offers. A script-only page, unsupported layout, missing terms or unavailable price leaves a gap. One-time purchases have no monthly equivalent. The custom workflow currently ends at session-only evidence review. The sidebar Asana example supports export.
 
 For source links alone, set `TAVILY_API_KEY` and choose **Search the web** after reviewing its separate query. This spends one Tavily search request.
 

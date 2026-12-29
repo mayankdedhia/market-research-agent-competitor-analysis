@@ -31,9 +31,9 @@ Keep research planning focused on the product, buyers, market and research objec
 
 1. **4.3.1 · Product intake.** Resolve the product, brand, category, buyer and geography from intake. Ask for clarification when identity is uncertain. Preview the public scope, providers and spending limits before authorizing live work.
 2. **4.3.2 · Competitor discovery.** Discover alternatives through Tavily, Exa and Context.dev. Deduplicate aliases, remove the target and respect exclusions. Use model-assisted ranking with cited reasons. Let the user replace candidates and approve three competitors before collection.
-3. Collect pricing, features, positioning and dated news in parallel. Capture official prices with source, date, currency, variant and unit. Distinguish one-time purchases from recurring charges and retain subscription billing terms.
-4. Check claims against source passages, retry unresolved fields within the approved budget and show remaining gaps or conflicts. Preserve verified evidence from successful branches.
-5. Generate the audience-specific brief with numbered citations, appropriate visualizations and a source list. Support revision, explicit approval and Markdown, HTML and ZIP export.
+3. **4.3.3 · Parallel collection.** Collect pricing, features, positioning and dated news in parallel. Capture official prices with source, date, currency, variant and unit. Distinguish one-time purchases from recurring charges and retain subscription billing terms.
+4. **4.3.4 · Verification.** Check claims against source passages, retry unresolved fields within the approved budget and show remaining gaps or conflicts. Preserve verified evidence from successful branches.
+5. **4.3.5 · Brief and export.** Generate the audience-specific brief with numbered citations, appropriate visualizations and a source list. Support revision, explicit approval and Markdown, HTML and ZIP export.
 
 ### Acceptance before evaluation
 

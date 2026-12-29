@@ -1,0 +1,229 @@
+"""Static, user-confirmed vendor pages. Never follow a link from page content."""
+
+import ipaddress
+import json
+import re
+import socket
+from decimal import Decimal
+
+import httpx
+from bs4 import BeautifulSoup
+from pydantic import HttpUrl
+
+from .evidence import normalize
+from .pricing import offers
+
+
+def vendor_url(value):
+    url = HttpUrl(value)
+    if (
+        url.scheme != "https"
+        or url.port != 443
+        or url.username
+        or url.password
+        or "." not in url.host
+        or url.fragment
+    ):
+        raise ValueError(
+            "Use a public HTTPS vendor page without credentials or fragment."
+        )
+    return str(url)
+
+
+def read_html(value):
+    url = httpx.URL(vendor_url(value))
+    # Pin the public address for this connection while preserving TLS hostname checks.
+    addresses = socket.getaddrinfo(url.raw_host.decode(), 443, type=socket.SOCK_STREAM)
+    ips = [ipaddress.ip_address(row[4][0]) for row in addresses]
+    if not ips or any(not ip.is_global or ip.is_multicast for ip in ips):
+        raise ValueError("Non-public address")
+    ip = min(ips, key=lambda ip: ip.version)
+    with (
+        httpx.Client(timeout=10, trust_env=False, follow_redirects=False) as client,
+        client.stream(
+            "GET",
+            url.copy_with(host=str(ip)),
+            headers={"Host": url.raw_host.decode(), "Accept": "text/html"},
+            extensions={"sni_hostname": url.raw_host.decode()},
+        ) as response,
+    ):
+        response.raise_for_status()
+        if "text/html" not in response.headers.get("content-type", ""):
+            raise ValueError("Expected HTML")
+        body = bytearray()
+        for chunk in response.iter_bytes(chunk_size=65536):
+            if len(body) + len(chunk) > 4_000_000:
+                raise ValueError("Page too large")
+            body.extend(chunk)
+        return body.decode(response.encoding or "utf-8", errors="replace")
+
+
+def matches(name, text):
+    tokens = re.findall(r"\w+", name.casefold())
+    return bool(
+        tokens
+        and re.search(
+            r"(?<!\w)" + r"[\W_]+".join(map(re.escape, tokens)) + r"(?!\w)",
+            text.casefold(),
+        )
+    )
+
+
+def nodes(value):
+    if isinstance(value, list):
+        for item in value:
+            yield from nodes(item)
+    elif isinstance(value, dict):
+        yield value
+        for key in ("@graph", "hasVariant", "mainEntity"):
+            if key in value:
+                yield from nodes(value[key])
+
+
+def physical(soup, name, today):
+    for script in soup.select('script[type="application/ld+json"]'):
+        try:
+            root = json.loads(script.get_text(), parse_float=Decimal)
+        except (ValueError, RecursionError):
+            continue
+        for item in nodes(root):
+            label = item.get("name")
+            if item.get("@type") != "Product" or not isinstance(label, str):
+                continue
+            brand = item.get("brand", "")
+            if isinstance(brand, dict):
+                brand = brand.get("name", "")
+            if not matches(name, label) and not (
+                isinstance(brand, str) and matches(name, f"{brand} {label}")
+            ):
+                continue
+            for offer in nodes(item.get("offers")):
+                if (
+                    offer.get("@type") != "Offer"
+                    or offer.get("priceSpecification")
+                    or offer.get("eligibleQuantity")
+                    or offer.get("billingDuration")
+                    or offer.get("billingIncrement")
+                ):
+                    continue
+                currency = str(offer.get("priceCurrency", "")).upper()
+                amount = str(offer.get("price", ""))
+                status = str(offer.get("availability", "")).split("/")[-1]
+                if status and status not in ("InStock", "LimitedAvailability"):
+                    continue
+                if str(offer.get("priceValidUntil", today))[:10] < str(today) or str(
+                    offer.get("validFrom", today)
+                )[:10] > str(today):
+                    continue
+                if (
+                    not re.fullmatch("[A-Z]{3}", currency)
+                    or not re.fullmatch(r"\d+(?:\.\d{1,2})?", amount)
+                    or Decimal(amount) <= 0
+                ):
+                    continue
+                variant = str(
+                    offer.get("sku") or offer.get("name") or item.get("sku") or label
+                )
+                if re.search(
+                    r"\b(subscription|monthly|rental|installment|per month)\b",
+                    f"{label} {variant} {offer.get('name', '')}",
+                    re.IGNORECASE,
+                ):
+                    continue
+                quote = json.dumps(
+                    {
+                        **{k: item[k] for k in ("name", "sku") if k in item},
+                        "offers": {
+                            k: offer[k]
+                            for k in (
+                                "name",
+                                "sku",
+                                "price",
+                                "priceCurrency",
+                                "availability",
+                                "priceValidUntil",
+                            )
+                            if k in offer
+                        },
+                    },
+                    ensure_ascii=False,
+                    default=str,
+                )
+                yield (
+                    quote,
+                    {
+                        "plan": label,
+                        "variant": variant,
+                        "amount": amount,
+                        "currency": currency,
+                        "unit": "item",
+                        "period": None,
+                        "billing": "one-time",
+                    },
+                )
+
+
+def subscriptions(soup, name):
+    if not matches(name, soup.get_text(" ", strip=True)):
+        return
+    for tag in soup.select("del,s,strike"):
+        tag.decompose()
+    for heading in soup.select("h1,h2,h3,h4,[itemprop=name]"):
+        plan = normalize(heading.get_text(" ", strip=True))
+        if not plan or len(plan) > 65:
+            continue
+        for card in heading.parents:
+            quote = normalize(card.get_text(" ", strip=True))
+            if len(quote) > 650 or len(card.select("h1,h2,h3,h4,[itemprop=name]")) > 1:
+                break
+            if not quote.startswith(plan):
+                continue
+            description = quote[len(plan) :]
+            currencies = re.findall(
+                r"(?:\b(?:USD|INR|GBP|EUR|CAD|AUD)\b|₹|€|£)\s*(?=\d)",
+                description,
+                re.IGNORECASE,
+            )
+            if not currencies:
+                continue
+            # Reuse the term parser with a placeholder tier and restore source labels.
+            if len(currencies) != 1:
+                break
+            marker = currencies[0]
+            code = marker.strip().upper()
+            currency = {"₹": "INR", "£": "GBP", "€": "EUR"}.get(code, code)
+            text = description.replace(marker, "USD ", 1)
+            text = re.sub(r"(?<=\d),(?=\d{3}\b)", "", text)
+            rates = list(offers("Pro " + text))
+            if (
+                len(rates) == 1
+                and not rates[0].get("gaps")
+                and rates[0]["plan"] == "pro"
+            ):
+                yield (
+                    quote,
+                    rates[0] | {"plan": plan, "variant": plan, "currency": currency},
+                )
+                break
+
+
+def price_records(name, kind, url, today, html):
+    soup = BeautifulSoup(html, "html.parser")
+    title = soup.title.get_text(" ", strip=True) if soup.title else name
+    rows = (
+        physical(soup, name, today)
+        if kind == "Physical product"
+        else subscriptions(soup, name)
+    )
+    unique = {}
+    for quote, rate in rows:
+        unique[quote] = {
+            "url": url,
+            "observed": str(today),
+            "title": title,
+            "quote": quote,
+            "provider": "Official pricing page",
+            "published": None,
+            "offers": [rate],
+        }
+    return list(unique.values())

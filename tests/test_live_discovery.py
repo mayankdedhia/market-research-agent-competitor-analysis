@@ -162,7 +162,50 @@ def test_custom_approval(tmp_path, monkeypatch):
     app.multiselect[0].set_value(NAMES[1:]).run()
     click("Approve three competitors")
     assert [m.name for m in app.session_state.approved_shortlist.rivals] == NAMES[1:]
+    collections = []
+
+    def collect(approved, urls):
+        collections.append((approved.spec.target, tuple(urls)))
+        return {
+            approved.spec.target: {
+                "observed": "2026-12-30",
+                "issues": [],
+                "support": {
+                    "Core features": [
+                        {
+                            "quote": "Adjustable heat settings.",
+                            "url": urls[0],
+                            "provider": "Tavily",
+                            "published": None,
+                        }
+                    ]
+                },
+            }
+        }
+
+    monkeypatch.setattr("market_research.collection_ui.collect_custom", collect)
+    monkeypatch.setattr(
+        "market_research.collection_ui.find_pages",
+        lambda a: {
+            a.spec.target: [{"title": "Vendor", "url": "https://target.example/buy"}]
+        },
+    )
+    click("Find vendor pages")
+    click("Use this page")
+    assert not collections
+    click("Confirm pages and collect")
+    app.run()
+    assert collections == [
+        (PLAN.spec.target, ("https://target.example/buy", "", "", ""))
+    ]
+    assert any(t.value == "Adjustable heat settings." for t in app.text)
+    next(t for t in app.text_input if t.label == "Official URL 1").set_value(
+        "https://target.example/new"
+    ).run()
+    assert "custom_profiles" not in app.session_state
+    click("Confirm pages and collect")
     app.multiselect[0].set_value(NAMES[:3]).run()
+    assert "custom_profiles" not in app.session_state
     assert "approved_shortlist" not in app.session_state
     click("Approve three competitors")
     app.text_input(key="field_buyer").set_value("other").run()

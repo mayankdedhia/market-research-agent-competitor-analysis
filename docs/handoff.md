@@ -2,6 +2,13 @@
 
 **Repository workflow** — Push each commit to its upstream branch and verify synchronization.
 
+## 2026-12-30 · Phase 4.3.3 · Parallel custom collection
+
+- After shortlist approval, [review vendor pages and authorize collection](../README.md#live-product-search). Results stay in session, ordered by target and selected competitors. The user confirms vendor ownership. Discovery links never automatically become official price sources.
+- Static Product offers preserve one-time item prices, variants and dates. Subscription cards require explicit terms. India retains INR offers only. Redirects, unsupported layouts and missing evidence leave gaps. Search and model usage is bounded per confirmation. No live provider calls were made during verification.
+- All 158 tests passed together, including notebooks and Chromium journeys. Ruff passed for app.py, src and tests. Separately inspected the custom evidence screen with offline fixtures at 1440 and 390 pixels. Verify real Eylys India and SaaS cases before accepting the live workflow.
+- Next is [4.3.4](release.md#phase-43-generalized-live-agentic-research) for claim checks, conflicts and bounded retries. Durable custom resume and brief export remain open.
+
 ## 2026-12-30 · Phase 4.3.1 and 4.3.2 in progress
 
 Custom products now support local identity editing, optional OpenRouter suggestions and a separately confirmed Tavily, Context.dev and Exa discovery run. Review quoted mentions, replace alternatives and approve three in the Streamlit session. The single Tavily search remains available. See [live product search](../README.md#live-product-search) for limits.

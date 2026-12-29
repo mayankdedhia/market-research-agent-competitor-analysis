@@ -2,6 +2,7 @@
 
 import streamlit as st
 
+from .collection_ui import show_collection
 from .live_discovery import (
     clarification,
     discover_live,
@@ -9,6 +10,11 @@ from .live_discovery import (
     query_for,
     suggest,
 )
+
+
+def clear_collection():
+    for name in ("vendor_options", "custom_profiles", "collection_urls"):
+        st.session_state.pop(name, None)
 
 
 def show_discovery(plan, pending):
@@ -19,6 +25,8 @@ def show_discovery(plan, pending):
         for name in ("discovery_review", "approved_shortlist", "identity_question"):
             state.pop(name, None)
         state.discovery_token = token
+    if "approved_shortlist" not in state:
+        clear_collection()
     st.subheader("Review product identity")
     st.caption(
         "Use Edit fields to enter details locally or request suggestions. Check the brand, product type, category and buyer before discovery."
@@ -104,6 +112,7 @@ def show_discovery(plan, pending):
         approved = state.get("approved_shortlist")
         if approved and selected != [m.name for m in approved.rivals]:
             state.pop("approved_shortlist")
+            clear_collection()
         if st.button(
             "Approve three competitors",
             disabled=len(selected) != 3,
@@ -111,9 +120,8 @@ def show_discovery(plan, pending):
         ):
             state.approved_shortlist = review.approve(selected)
         if "approved_shortlist" in state:
-            st.success(
-                "Shortlist approved for this session. Collection is not yet available for custom products."
-            )
+            st.success("Shortlist approved for this session.")
+            show_collection(state.approved_shortlist, token)
     if st.button("Reset for another search"):
         state.plan = plan.edit()
         st.rerun()
