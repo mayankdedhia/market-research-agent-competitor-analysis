@@ -59,23 +59,26 @@ class View(BaseModel):
             z = [[int(f in group) for group in groups] for f in features]
             # Keep saved reviews consistent with their original captions.
             legacy_dash = "A dash means unconfirmed." in self.caption
-            missing = "—" if legacy_dash else "!"
+            documented = '<b style="color:#087044">✓</b>'
+            missing = "—" if legacy_dash else '<b style="color:#895000">!</b>'
             trace = go.Heatmap(
                 x=self.labels,
                 y=[name.capitalize() for name in features],
                 z=z,
                 zmin=0,
                 zmax=1,
-                xgap=2,
-                ygap=2,
-                colorscale=["#edf3f1" if legacy_dash else "#ffe68a", "#86cec0"],
+                xgap=4,
+                ygap=3,
+                colorscale=["#edf3f1" if legacy_dash else "#fff1bd", "#dcf5e8"],
                 showscale=False,
-                text=[["Cited" if v else missing for v in row] for row in z],
+                text=[[documented if v else missing for v in row] for row in z],
                 texttemplate="%{text}",
-                textfont={"color": "#143c38", "size": 14},
+                textfont={"size": 18},
                 customdata=[
                     [
-                        "Cited" if v else "Unconfirmed · No supporting evidence found"
+                        "Documented in sources"
+                        if v
+                        else "Unconfirmed · No supporting evidence found"
                         for v in row
                     ]
                     for row in z
@@ -94,18 +97,27 @@ class View(BaseModel):
         fig.update_yaxes(automargin=True, autorange="reversed")
         fig.update_xaxes(automargin=True, nticks=3 if self.kind != FEATURES else None)
         if self.kind == FEATURES:
-            fig.update_xaxes(side="top", tickfont_size=12, tickangle=0)
-            fig.update_layout(margin_t=68)
+            fig.update_xaxes(
+                side="top",
+                tickfont_size=12,
+                tickfont_weight=700,
+                tickangle=0,
+                ticklabelstandoff=7,
+                showgrid=False,
+                fixedrange=True,
+            )
+            fig.update_yaxes(ticklabelstandoff=7, showgrid=False, fixedrange=True)
+            fig.update_layout(margin_t=78)
             fig.add_annotation(
                 xref="paper",
                 yref="paper",
                 x=0.5,
                 y=1,
-                yshift=31,
-                text=f"Cited = documented  ·  {missing} = unconfirmed",
+                yshift=37,
+                text=f"{documented}  Documented     {missing}  Unconfirmed",
                 showarrow=False,
                 yanchor="bottom",
-                font_size=11,
+                font_size=12,
             )
         return fig
 
@@ -242,7 +254,7 @@ def select_views(spec, records):
             views.append(
                 View(
                     kind=kind,
-                    caption="Cited means a source mentions the feature. A yellow exclamation mark means the feature is unconfirmed. Availability may vary by plan. "
+                    caption="A green ✓ marks a feature mentioned in the sources. A yellow ! marks an unconfirmed feature. Availability may vary by plan. "
                     + " ".join(r["feature_refs"] for r in records),
                     labels=tuple(r["name"] for r in records),
                     values=tuple("|".join(r["features"]) for r in records),
