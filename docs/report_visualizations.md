@@ -37,7 +37,9 @@ The Collector retrieves public evidence for the target and rivals within the con
 
 The pricing table is available even when the reader skips charts or no offers qualify. A numeric comparison uses the full commitment amount before display rounding. For example, USD 8 per user per month billed annually matches USD 96 per user per year, while USD 96.01 conflicts. A complete rate on the official pricing page qualifies directly. Historical search-based records require agreement across distinct paths. Different billing settings on the same page count as a single source.
 
-The optional cross-tier comparison groups only the lowest eligible positive rate per product among Entry, Basic, Starter, Standard, Unlimited, Core, Team and Essentials. It labels the product and actual plan. Unit, billing commitment, geography, date and currency must match. The candidate list is a heuristic. A feature comparison still needs separate evidence.
+Group prices by region, currency, unit, period and observation date. A chart requires two vendors in one category with the same billing commitment. Show all verified paid offers on that basis once, including plans without a peer. Striped bars denote annual billing and solid bars denote monthly billing. Each label names the commitment. An annual quote for a known team size is divided by the selected user count and 12 before rounding. The table retains the team price and calculation.
+
+Entry includes Entry, Basic, Starter, Standard, Unlimited, Core, Team and Essentials. Advanced includes Premium, Business, Advanced and Pro. Other plans keep their own names. These categories help navigate prices. Feature parity requires separate evidence.
 
 ## Delivery formats
 

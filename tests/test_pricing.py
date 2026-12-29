@@ -308,7 +308,10 @@ def test_entry_comparison_preserves_conflicts_and_original_quotes():
     assert len(draft.views) == 1
     view = draft.views[0]
     assert set(view.labels) == {"Trello · Standard", "ClickUp · Unlimited"}
-    assert set(view.values) == {"8.00", "9"} and "annual billing" in view.caption
+    assert (
+        set(view.values) == {"8.00", "9", "11"}
+        and "annual billing" in view.caption.lower()
+    )
     assert b"Monthly equivalent" in html_report(draft)
     tables = collection.findings(
         "run", profiles, spec=SCOPE.model_copy(update={"display": "Tables only"})

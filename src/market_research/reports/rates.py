@@ -1,12 +1,12 @@
 """Offer-level evidence used by the price table, charts and baseline comparison."""
 
 import re
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 from ..official import canonical
 from ..pricing import assess_rates, format_offer, monthly_amount, rate_key
 
-# Candidates for an entry comparison, not a claim about the entire catalog.
+# Group names describe price tiers only. Product capabilities can differ.
 ENTRY_LABELS = {
     "entry",
     "basic",
@@ -73,10 +73,20 @@ def prepare_rates(items, citations, observed, domain):
                     and Decimal(amount) > 0
                     and not o["plan"].startswith("free")
                 ):
+                    team = re.fullmatch(r"team of ([1-9][0-9]*)", o["unit"])
+                    derived = {}
+                    if team and o["period"] == "year":
+                        seats = int(team[1])
+                        per_user = (Decimal(o["amount"]) / (12 * seats)).quantize(
+                            Decimal("0.01"), rounding=ROUND_HALF_UP
+                        )
+                        monthly += f" · {o['currency']} {per_user} per user ({o['amount']} ÷ {seats} ÷ 12)"
+                        derived["per_user"] = str(per_user)
                     verified.setdefault(
                         key,
                         {
                             **o,
+                            **derived,
                             "amount": amount,
                             "period": "month",
                             "region": "US",
@@ -91,35 +101,29 @@ def prepare_rates(items, citations, observed, domain):
     return list(verified.values()), table
 
 
+def category(plan):
+    if plan in ENTRY_LABELS:
+        return "Entry"
+    if plan in {"premium", "business", "advanced", "pro"}:
+        return "Advanced"
+    return plan.title()
+
+
 def chart_rates(records):
-    """Keep exact tiers and add a distinct entry comparison only across different names."""
-    candidates = {}
+    """Use the per-user equivalent for charts while retaining original baseline units."""
     for row in records:
         for source in row["offers"]:
-            rate = {
+            amount = source.get("per_user", source["amount"])
+            if Decimal(amount) <= 0:
+                continue
+            yield {
                 **source,
+                "amount": amount,
+                "unit": "user" if "per_user" in source else source["unit"],
+                "category": category(source["plan"]),
                 "name": row["name"],
                 "cite": " ".join(source.get("refs", [])) or row["price_refs"],
             }
-            yield rate
-            if rate["plan"] not in ENTRY_LABELS or Decimal(rate["amount"]) <= 0:
-                continue
-            group = tuple(
-                rate[k]
-                for k in ("region", "currency", "unit", "period", "billing", "observed")
-            )
-            by_name = candidates.setdefault(group, {})
-            previous = by_name.get(rate["name"])
-            if not previous or Decimal(rate["amount"]) < Decimal(previous["amount"]):
-                by_name[rate["name"]] = rate
-    for group in candidates.values():
-        if len({o["plan"] for o in group.values()}) > 1:
-            for o in group.values():
-                yield {
-                    **o,
-                    "plan": "entry paid",
-                    "name": f"{o['name']} · {o['plan'].title()}",
-                }
 
 
 def price_table(rows):

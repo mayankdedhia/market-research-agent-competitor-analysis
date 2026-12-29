@@ -1,13 +1,21 @@
 """Only the small, validated plotting series reach Plotly."""
 
 from decimal import Decimal
+from itertools import groupby
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from .rates import chart_rates
 
 PRICE, FEATURES, EVENTS = "Price bars", "Feature matrix", "Event timeline"
 TERMS = ["region", "plan", "currency", "unit", "period", "billing", "observed"]
+
+
+class PriceBar(BaseModel, frozen=True):
+    vendor: str
+    plan: str
+    category: str
+    billing: str
 
 
 class View(BaseModel):
@@ -17,9 +25,15 @@ class View(BaseModel):
     labels: tuple[str, ...]
     values: tuple[str, ...]
 
+    price_axis: str = Field(default="", exclude_if=lambda value: not value)
+    # Avoid changing the serialized approval digest of existing reports.
+    bars: tuple[PriceBar, ...] = Field(default=(), exclude_if=lambda bars: not bars)
+
     def figure(self):
         import plotly.graph_objects as go
 
+        if self.bars:
+            return price_figure(self.bars, self.values, self.price_axis)
         height = 220
         if self.kind == PRICE:
             trace = go.Bar(
@@ -72,6 +86,108 @@ class View(BaseModel):
         return fig
 
 
+def price_views(frame):
+    basis = ["region", "currency", "unit", "period", "observed"]
+    identity = ["name", "plan", "billing"]
+    order = {"Entry": 0, "Advanced": 1, "Enterprise": 2, "Max": 3}
+    for (region, currency, unit, period, when), rows in frame.groupby(basis):
+        rows = rows.drop_duplicates([*identity, "amount"])
+        rows = rows[~rows.duplicated(identity, keep=False)]
+        if not (rows.groupby(["category", "billing"]).name.nunique() >= 2).any():
+            continue
+        refs = " ".join(dict.fromkeys(rows.cite))
+        if len(rows[["plan", "billing"]].drop_duplicates()) == 1:
+            low, high = min(map(Decimal, rows.amount)), max(map(Decimal, rows.amount))
+            caption = f"{region} · {rows.plan.iloc[0].title()} · {currency} {low} to {high} per {unit} per {period}, {rows.billing.iloc[0]} billing · {when}"
+            bars = ()
+            labels = tuple(rows.name)
+        else:
+            rows = rows.assign(rank=rows.category.map(order).fillna(4)).sort_values(
+                ["rank", "category", "name", "plan", "billing"]
+            )
+            bars = tuple(
+                PriceBar(
+                    vendor=r.name,
+                    plan=r.plan.title(),
+                    category=r.category,
+                    billing=r.billing,
+                )
+                for r in rows.itertuples()
+            )
+            labels = tuple(f"{b.vendor} · {b.plan}" for b in bars)
+            caption = f"{region} · {currency} per {unit} per {period} · {when}. Annual billing is shown as a monthly equivalent. Plans within a category may differ."
+        notes = dict.fromkeys(
+            f"{r.name} · {r.note}"
+            for r in rows.fillna("").itertuples()
+            if getattr(r, "note", "")
+        )
+        if notes:
+            caption = caption.rstrip(".") + ". " + ". ".join(notes) + "."
+        yield View(
+            kind=PRICE,
+            caption=f"{caption} {refs}",
+            labels=labels,
+            values=tuple(rows.amount),
+            bars=bars,
+            price_axis=f"{currency} per {unit} per {period}" if bars else "",
+        )
+
+
+def price_figure(bars, values, axis):
+    import plotly.graph_objects as go
+
+    palette = ["#14776b", "#4165aa", "#b75027", "#8054a3"]
+    colors = {
+        name: palette[i % len(palette)]
+        for i, name in enumerate(sorted({b.vendor for b in bars}))
+    }
+    fig = go.Figure()
+    ticks, positions = {}, []
+    y = 0
+    for category, points in groupby(bars, key=lambda b: b.category):
+        ticks[y] = f"<b>{category.upper()}</b>"
+        fig.add_hline(y=y, line_color="#d2e2df", line_width=1)
+        y += 1.15
+        for (vendor, plan), group in groupby(points, key=lambda b: (b.vendor, b.plan)):
+            count = len(list(group))
+            ticks[y + (count - 1) / 2] = f"<b>{vendor}</b><br>{plan}"
+            positions.extend(y + i for i in range(count))
+            y += count + 0.65
+    fig.add_bar(
+        x=list(map(float, values)),
+        y=positions,
+        orientation="h",
+        width=0.8,
+        marker_color=[colors[b.vendor] for b in bars],
+        marker_pattern_shape=["/" if b.billing == "annual" else "" for b in bars],
+        text=[
+            f"{Decimal(v):.2f} · {b.billing}" for b, v in zip(bars, values, strict=True)
+        ],
+        textposition="outside",
+        cliponaxis=False,
+        textfont_size=12,
+        customdata=[f"{b.vendor} · {b.plan}" for b in bars],
+        hovertemplate="%{customdata}<br>%{text}<extra></extra>",
+    )
+    fig.update_layout(
+        height=int(23 * y) + 48,
+        margin={"l": 5, "r": 112, "t": 8, "b": 12},
+        template="plotly_white",
+        font_color="#143c38",
+        dragmode=False,
+    )
+    fig.update_yaxes(
+        tickvals=list(ticks),
+        ticktext=list(ticks.values()),
+        ticklabelstandoff=9,
+        range=[y - 0.6, -0.7],
+        automargin=True,
+        showgrid=False,
+    )
+    fig.update_xaxes(title_text=axis, rangemode="tozero", nticks=4, automargin=True)
+    return fig
+
+
 def select_views(spec, records):
     if spec.display == "Tables only":
         return [], []
@@ -90,45 +206,7 @@ def select_views(spec, records):
         if kind == PRICE:
             offers = list(chart_rates(records))
             if offers:
-                for keys, rows in pd.DataFrame(offers).groupby(TERMS):
-                    rows = rows.drop_duplicates(["name", "amount"])
-                    rows = rows[~rows.name.duplicated(keep=False)]
-                    if len(rows) < 2:
-                        continue
-                    region, plan, currency, unit, period, billing, when = keys
-                    if plan == "entry paid":
-                        views_note = (
-                            "Lowest eligible entry prices. Features may differ. "
-                        )
-                    else:
-                        views_note = ""
-                    if "note" in rows:
-                        notes = list(
-                            dict.fromkeys(
-                                f"{r.name} · {r.note}"
-                                for r in rows.dropna(subset=["note"]).itertuples()
-                                if r.note
-                            )
-                        )
-                        if notes:
-                            views_note += " · ".join(notes) + ". "
-                    low, high = map(
-                        str,
-                        (
-                            min(map(Decimal, rows.amount)),
-                            max(map(Decimal, rows.amount)),
-                        ),
-                    )
-                    views.append(
-                        View(
-                            kind=kind,
-                            caption=views_note
-                            + f"{region} · {plan.title()} · {currency} {low} to {high} per {unit} per {period}, {billing} billing · {when} "
-                            + " ".join(rows.cite),
-                            labels=tuple(rows.name),
-                            values=tuple(rows.amount),
-                        )
-                    )
+                views.extend(price_views(pd.DataFrame(offers)))
         elif kind == FEATURES and any(r["features"] for r in records):
             views.append(
                 View(

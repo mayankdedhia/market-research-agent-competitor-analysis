@@ -12,13 +12,7 @@ Watch Jira · 2026-12-25 · Introducing Atlassian's Jira adapter for Vercel Chat
 
 **Feature matrix** · Cited terms show what the sources mention. ? means unknown.  [Source 6](https://clickup.com/blog/software-development-project-management-tools) [Source 9](https://www.trello.com/en-US/guide/enterprise/advanced-features)
 
-**Price bars** · Lowest eligible entry prices. Features may differ. ClickUp · Core · USD inferred from US view. US · Entry Paid · USD 5 to 9 per user per month, annual billing · 2026-12-29 [Source 5](https://clickup.com/pricing) [Source 8](https://trello.com/en-US/pricing)
-
-**Price bars** · Lowest eligible entry prices. Features may differ. Jira · Standard · Calculator · 10 users · ClickUp · Core · USD inferred from US view. US · Entry Paid · USD 6 to 12 per user per month, monthly billing · 2026-12-29 [Source 1](https://www.atlassian.com/software/jira/pricing?country=US) [Source 5](https://clickup.com/pricing) [Source 8](https://trello.com/en-US/pricing)
-
-**Price bars** · Jira · Calculator · 10 users. US · Premium · USD 12.50 to 19.60 per user per month, monthly billing · 2026-12-29 [Source 1](https://www.atlassian.com/software/jira/pricing?country=US) [Source 8](https://trello.com/en-US/pricing)
-
-**Price bars** · Jira · Calculator · 10 users. US · Standard · USD 6 to 9.70 per user per month, monthly billing · 2026-12-29 [Source 1](https://www.atlassian.com/software/jira/pricing?country=US) [Source 8](https://trello.com/en-US/pricing)
+**Price bars** · US · USD per user per month · 2026-12-29. Annual billing is shown as a monthly equivalent. Plans within a category may differ. ClickUp · USD inferred from US view. Jira · User tier 1–10. Jira · Calculator · 10 users. [Source 1](https://www.atlassian.com/software/jira/pricing?country=US) [Source 5](https://clickup.com/pricing) [Source 8](https://trello.com/en-US/pricing)
 
 | Product | Pricing | Core features | Positioning | News · 90 days | Why selected |
 | --- | --- | --- | --- | --- | --- |
@@ -36,8 +30,8 @@ US offers · Annual totals are divided by 12 and rounded to cents. Annual commit
 | --- | --- | --- | --- | --- |
 | Jira | Free plan mentioned | — | Check limits | 2026-12-29 [Source 1](https://www.atlassian.com/software/jira/pricing?country=US) |
 | Jira | Contact sales | — | Quote required | 2026-12-29 [Source 1](https://www.atlassian.com/software/jira/pricing?country=US) |
-| Jira | Standard · USD 950 per team of 10 per year · annual billing · User tier 1–10 | USD 79.17 per team of 10 (950 ÷ 12) | Official page | 2026-12-29 [Source 1](https://www.atlassian.com/software/jira/pricing?country=US) |
-| Jira | Premium · USD 1950 per team of 10 per year · annual billing · User tier 1–10 | USD 162.50 per team of 10 (1950 ÷ 12) | Official page | 2026-12-29 [Source 1](https://www.atlassian.com/software/jira/pricing?country=US) |
+| Jira | Standard · USD 950 per team of 10 per year · annual billing · User tier 1–10 | USD 79.17 per team of 10 (950 ÷ 12) · USD 7.92 per user (950 ÷ 10 ÷ 12) | Official page | 2026-12-29 [Source 1](https://www.atlassian.com/software/jira/pricing?country=US) |
+| Jira | Premium · USD 1950 per team of 10 per year · annual billing · User tier 1–10 | USD 162.50 per team of 10 (1950 ÷ 12) · USD 16.25 per user (1950 ÷ 10 ÷ 12) | Official page | 2026-12-29 [Source 1](https://www.atlassian.com/software/jira/pricing?country=US) |
 | Jira | Standard · USD 9.70 per user per month · monthly billing · Calculator · 10 users | USD 9.70 per user | Official page | 2026-12-29 [Source 1](https://www.atlassian.com/software/jira/pricing?country=US) |
 | Jira | Premium · USD 19.60 per user per month · monthly billing · Calculator · 10 users | USD 19.60 per user | Official page | 2026-12-29 [Source 1](https://www.atlassian.com/software/jira/pricing?country=US) |
 | ClickUp | Free plan mentioned | — | Check limits | 2026-12-29 [Source 5](https://clickup.com/pricing) |
