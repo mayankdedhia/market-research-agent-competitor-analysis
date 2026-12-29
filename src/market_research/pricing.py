@@ -72,9 +72,12 @@ def offers(excerpt):
             )
             clause = segment[0 if j == 0 else rate.start() : stop]
             if alternate:
-                clause = clause.split(")", 1)[0]
+                clause = segment[rate.start() : stop].split(")", 1)[0]
             unit = one(UNIT, clause)
             period = one(BASIS, clause)
+            # A parenthesized annual total overrides the preceding monthly basis.
+            if re.search(r"\b(?:annual|yearly) (?:price|total|cost)\b", clause):
+                period = "year"
             billing = one(
                 CYCLE,
                 clause[clause.index("(") + 1 :]

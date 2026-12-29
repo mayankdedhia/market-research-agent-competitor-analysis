@@ -385,3 +385,20 @@ def test_prices_survive_unavailable_model(agent, monkeypatch):
     assert profile["confidence"]["Pricing"]["score"] == 3
     assert len(profile["prices"]) == 2
     assert len(agent) == 3
+
+
+def test_enterprise_annual_total_overrides_parent_monthly_basis():
+    quote = "Enterprise $17.50USD Per user/month - billed annually ($210.00 annual price per user)"
+    items = [source("pricing", quote), source("en/pricing", quote)]
+    assert not reconcile(items)
+    assert [o["period"] for o in items[0]["offers"]] == ["month", "year"]
+    assert any(
+        "Conflicting" in issue
+        for issue in reconcile([source("pricing", quote.replace("210.00", "211.00"))])
+    )
+    incomplete = next(
+        offers(
+            "Enterprise Per user/month - billed annually ($210.00 annual price per user)"
+        )
+    )
+    assert incomplete["period"] == "year" and incomplete["currency"] is None

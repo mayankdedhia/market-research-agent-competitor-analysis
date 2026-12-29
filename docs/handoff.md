@@ -2,6 +2,10 @@
 
 **Repository workflow** — Push each commit to its upstream branch and verify synchronization.
 
+## 2026-12-30 · Phase 4.1 · Live pricing follow-up
+
+The fresh Asana run yielded 30 pricing rows across three competitors. A parenthesized annual price inherited the preceding monthly basis. The parser now recognizes explicit annual totals. Offline replay produced five corroborated Trello rates, with Jira and ClickUp still requiring review. A separate corrected draft retained all 30 rows. Verified Streamlit, HTML and ZIP, Ruff and 107 non-notebook tests. No additional provider calls.
+
 ## 2026-12-30 · Phase 4.1 · Pricing by plan
 
 - New reports include a cited pricing table across Streamlit, Markdown, offline HTML and ZIP. Pricing searches prioritize vendor pricing paths. Deterministic passage checks recover additional rates in the returned excerpts. The provider attempt and spending limits are unchanged.
