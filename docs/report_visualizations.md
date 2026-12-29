@@ -1,6 +1,6 @@
 # Report visualization strategy
 
-**Phase 4** — Price bars, a feature mention matrix and an event timeline are available in review and standalone HTML. Markdown retains the evidence table. Optional ZIPs include static images. Other views below remain planned.
+**Phase 4.1** — Price bars, a feature mention matrix and an event timeline are available in review and standalone HTML. Markdown retains the evidence table. Optional ZIPs include static images. Other views below remain planned.
 
 ## Reader experience
 
@@ -32,6 +32,12 @@ The Collector retrieves public evidence for the target and rivals within the con
 5. Render the approved formats from the same snapshot. Bind approval to the report version and a manifest of file digests. Regeneration after a material edit requires fresh review.
 
 **Synthetic example** — A USD 120 annual per-seat contract converts to USD 10 per seat per month, billed annually. A USD 15 monthly flat subscription belongs in a separate group. If the third vendor requires a quote, show “Contact sales”. With only one observation per comparable group, show a table and explain why no ranking is available.
+
+## Pricing decisions
+
+The pricing table is available even when the reader skips charts or no offers qualify. A numeric comparison uses the full commitment amount before display rounding. For example, USD 8 per user per month billed annually matches USD 96 per user per year, while USD 96.01 conflicts. Two page paths must agree. Campaign parameters on a single path do not count twice.
+
+The optional cross-tier comparison groups only the lowest corroborated positive rate per product among Entry, Basic, Starter, Standard, Unlimited, Core, Team and Essentials. It labels the product and actual plan. Unit, billing commitment, geography, date and currency must match. The candidate list is a heuristic. A feature comparison still needs separate evidence.
 
 ## Delivery formats
 

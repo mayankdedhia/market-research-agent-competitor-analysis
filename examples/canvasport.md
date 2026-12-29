@@ -24,6 +24,16 @@ Entry plans span USD 8 to 22 per user per month, billed annually. [1](#source-1)
 
 Canvasport · No comparable target observations in this run.
 
+## Pricing by plan
+
+US offers · Annual totals are divided by 12 and rounded to cents. Annual commitments stay separate from monthly subscriptions. Only corroborated paid rates qualify for charts.
+
+| Product | Quoted terms | Monthly equivalent | Evidence | Checked / sources |
+| --- | --- | --- | --- | --- |
+| Kiteframe | Entry · USD 8 per user per month · annual billing | USD 8 per user | Synthetic | 2026-12-27 [1](#source-1) |
+| Loopnest | Entry · USD 14 per user per month · annual billing | USD 14 per user | Synthetic | 2026-12-27 [2](#source-2) |
+| Proofharbor | Entry · USD 22 per user per month · annual billing | USD 22 per user | Synthetic | 2026-12-27 [3](#source-3) |
+
 ## Suggested next step
 
 Test whether small studios will pay for approval controls without a full agency suite.

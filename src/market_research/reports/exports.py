@@ -53,6 +53,10 @@ td:before{display:block;font-size:.85em;font-weight:600}
 td:nth-child(2):before{content:"Pricing"}td:nth-child(3):before{content:"Core features"}
 td:nth-child(4):before{content:"Positioning"}td:nth-child(5):before{content:"Recent news"}
 td:nth-child(6):before{content:"Why selected"}
+table:not(:has(th:nth-child(6))) td:nth-child(2):before{content:"Quoted terms"}
+table:not(:has(th:nth-child(6))) td:nth-child(3):before{content:"Monthly equivalent"}
+table:not(:has(th:nth-child(6))) td:nth-child(4):before{content:"Evidence"}
+table:not(:has(th:nth-child(6))) td:nth-child(5):before{content:"Checked / sources"}
 }
 </style>"""
         + scripts

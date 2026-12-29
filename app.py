@@ -38,6 +38,10 @@ h1 {font-family:Georgia,serif!important;font-weight:normal!important;letter-spac
   .block-container td:nth-child(4)::before {content:"Positioning"}
   .block-container td:nth-child(5)::before {content:"Recent news"}
   .block-container td:nth-child(6)::before {content:"Why selected"}
+  .block-container table:not(:has(th:nth-child(6))) td:nth-child(2)::before {content:"Quoted terms"}
+  .block-container table:not(:has(th:nth-child(6))) td:nth-child(3)::before {content:"Monthly equivalent"}
+  .block-container table:not(:has(th:nth-child(6))) td:nth-child(4)::before {content:"Evidence"}
+  .block-container table:not(:has(th:nth-child(6))) td:nth-child(5)::before {content:"Checked / sources"}
 }
 </style>""")
 

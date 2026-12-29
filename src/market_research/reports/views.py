@@ -4,6 +4,8 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict
 
+from .rates import chart_rates
+
 PRICE, FEATURES, EVENTS = "Price bars", "Feature matrix", "Event timeline"
 TERMS = ["region", "plan", "currency", "unit", "period", "billing", "observed"]
 
@@ -86,11 +88,7 @@ def select_views(spec, records):
     for kind in dict.fromkeys(requested):
         before = len(views)
         if kind == PRICE:
-            offers = [
-                dict(o, name=r["name"], cite=r["price_refs"])
-                for r in records
-                for o in r["offers"]
-            ]
+            offers = list(chart_rates(records))
             if offers:
                 for keys, rows in pd.DataFrame(offers).groupby(TERMS):
                     rows = rows.drop_duplicates(["name", "amount"])
@@ -98,6 +96,10 @@ def select_views(spec, records):
                     if len(rows) < 2:
                         continue
                     region, plan, currency, unit, period, billing, when = keys
+                    if plan == "entry paid":
+                        views_note = "Lowest corroborated entry candidates in the collected evidence. Features may differ. "
+                    else:
+                        views_note = ""
                     low, high = map(
                         str,
                         (
@@ -108,7 +110,8 @@ def select_views(spec, records):
                     views.append(
                         View(
                             kind=kind,
-                            caption=f"{region} · {plan.title()} · {currency} {low} to {high} per {unit} per {period}, {billing} billing · {when} "
+                            caption=views_note
+                            + f"{region} · {plan.title()} · {currency} {low} to {high} per {unit} per {period}, {billing} billing · {when} "
                             + " ".join(rows.cite),
                             labels=tuple(rows.name),
                             values=tuple(rows.amount),
@@ -142,7 +145,7 @@ def select_views(spec, records):
                 )
         if before == len(views):
             reason = {
-                PRICE: "Fewer than two verified offers share a date, region, tier, currency, unit and billing terms.",
+                PRICE: "Fewer than two corroborated offers share a comparable tier, date, region, currency, unit and billing commitment.",
                 EVENTS: "No dated developments in this window.",
                 FEATURES: "No supported capability terms.",
             }.get(

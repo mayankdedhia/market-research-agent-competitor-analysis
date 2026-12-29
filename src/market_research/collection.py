@@ -19,11 +19,12 @@ from .evidence import (
     english_candidate,
     normalize,
     passages,
+    select,
     selection_format,
     validate,
 )
 from .live import KEYS, MODEL, ROOT, Budget, complete, post
-from .pricing import SEPARATE_TERMS, reconcile
+from .pricing import SEPARATE_TERMS, offers, reconcile
 from .providers import ADAPTERS
 from .reports import findings  # noqa: F401 - retain the Phase 3 import path
 
@@ -92,10 +93,24 @@ def sources(data, kind, fit, today, provider="Tavily", rejected=None):
         }[kind]
         match = re.search(signal, content, re.IGNORECASE)
         start = max(0, match.start() - 180) if match else 0
-        body = (title + " | " + content[start : start + 790]).strip(" |")
+        body = (
+            title
+            + " | "
+            + content[start : start + (1800 if kind == "pricing" else 790)]
+        ).strip(" |")
         priority = int("/en-us/" in path or "country=us" in str(url).lower()) + int(
             bool(match)
         )
+        pricing_page = bool(
+            kind == "pricing"
+            and re.search(r"/(?:pricing|plans|price)(?:/|$)", path)
+            and not re.search(r"/(?:blog|community|articles)/", path)
+            and not url.host.startswith(("blog.", "community."))
+        )
+        if pricing_page:
+            priority += 4
+            if path.rstrip("/") == PRICING_PATHS.get(fit.domain, "").lower():
+                priority += 2
         yield {
             "kind": kind,
             "text": body,
@@ -104,19 +119,27 @@ def sources(data, kind, fit, today, provider="Tavily", rejected=None):
             "published": str(published) if published else None,
             "provider": provider,
             "priority": priority,
+            "pricing_page": pricing_page,
         }
 
 
 QUERIES = {
     "pricing": (
-        "pricing plans USD per user per month billed annually",
-        "subscription rates USD monthly annual billing plans FAQ",
+        "pricing all plans USD per user monthly and annual billing",
+        "pricing subscription rates per seat USD monthly annual billing plans FAQ",
     ),
     "product": (
         "features software development teams benefits overview",
         "software team use cases target customers features",
     ),
     "news": ("product updates releases news", "announcements launches new features"),
+}
+PRICING_PATHS = {
+    "atlassian.com": "/software/jira/pricing",
+    "trello.com": "/en-US/pricing",
+    "clickup.com": "/pricing",
+    "wrike.com": "/price",
+    "monday.com": "/dev/pricing",
 }
 PATHS = {"atlassian.com": "/software/jira", "monday.com": "/dev"}
 
@@ -147,6 +170,8 @@ def search(client, env, fit, kind, attempt, today, diagnostics, fields):
         )
     if kind != "news":
         path = PATHS.get(fit.domain, "") if not attempt else ""
+        if kind == "pricing" and not attempt:
+            path = PRICING_PATHS.get(fit.domain, path)
         query = f"site:{fit.domain}{path} {query}"
     else:
         query += f" last {SCOPE.days} days"
@@ -206,6 +231,42 @@ def extract(client, env, budget, fit, pages, fields, diagnostics):
         for page, row in zip(pages, context, strict=True)
     ]
     return validate(json.loads(raw), shown, fields, diagnostics)
+
+
+def supplement_prices(pages, result, diagnostics):
+    """Keep concrete additional tiers on official price pages, even beyond model truncation."""
+    existing = result.get("Pricing", [])
+    seen = {(item["url"], item["quote"]) for item in existing}
+    added = []
+    for page in pages:
+        if not page.get("pricing_page"):
+            continue
+        parts = passages(page["text"])
+        for i, part in enumerate(parts):
+            if (page["url"], part) in seen:
+                continue
+            item, _ = select(
+                {"id": 0, "passage": i}, [{**page, "shown": parts}], "Pricing"
+            )
+            if not item:
+                continue
+            # A fragment without enough local context still requires a valid model selection.
+            if not (
+                any(not o.get("gaps") for o in offers(part))
+                or re.search(
+                    r"\b(?:enterprise.{0,24}contact sales|free forever|free plan)\b",
+                    part,
+                    re.IGNORECASE,
+                )
+            ):
+                continue
+            seen.add((item["url"], part))
+            added.append(item)
+    if added:
+        result["Pricing"] = [*existing, *added]
+        diagnostics.append(
+            f"Pricing · {len(added)} additional official pricing passages"
+        )
 
 
 def collect(domain, update):
@@ -273,11 +334,13 @@ def collect(domain, update):
                 diagnostics.append("No eligible pages for extraction")
                 continue
             update("checking evidence")
+            stop_after_pass = False
             try:
                 result = extract(client, env, budget, fit, pages, fields, diagnostics)
             except RuntimeError:
                 issues.append("Check the model spending cap before further collection.")
-                break
+                stop_after_pass = True
+                result = {}
             except (OSError, ValueError, TypeError, ArithmeticError) as exc:
                 if isinstance(exc, OSError):
                     diagnostics.append("Model request failed")
@@ -287,11 +350,13 @@ def collect(domain, update):
                     diagnostics.append("Invalid model input, response or usage")
 
                 cached = pages
+                result = {}
                 if attempt:
                     issues.append(
                         "Evidence extraction failed. Check the model response."
                     )
-                continue
+            if "Pricing" in fields:
+                supplement_prices(pages, result, diagnostics)
             for field in fields:
                 if field not in result:
                     continue
@@ -313,6 +378,8 @@ def collect(domain, update):
                 for field, status in critique(profile).items()
                 if status != "Cited"
             ]
+            if stop_after_pass:
+                break
             if fields and not attempt:
                 diagnostics.append(
                     "Critic requested a second pass for " + ", ".join(fields)

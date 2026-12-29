@@ -2,6 +2,13 @@
 
 **Repository workflow** — Push each commit to its upstream branch and verify synchronization.
 
+## 2026-12-30 · Phase 4.1 · Pricing by plan
+
+- New reports include a cited pricing table across Streamlit, Markdown, offline HTML and ZIP. Pricing searches prioritize vendor pricing paths. Deterministic passage checks recover additional rates in the returned excerpts. The provider attempt and spending limits are unchanged.
+- Reconciliation now compares monthly equivalents within the same commitment using exact totals. Updated the old year-versus-month test to check agreement and a one-cent conflict. The lowest corroborated entry candidate per vendor can appear alongside a differently named tier. See the [comparison rules](report_visualizations.md#pricing-decisions).
+- Replayed saved Asana evidence into a separate local draft. Verified 18 table rows for three competitors in Streamlit. Prices remain uncorroborated. No live provider calls or edits to prior reports. Confirm a fresh shortlist to measure new search coverage.
+- Reviewed desktop and mobile baselines. Ruff passed and all 121 locked tests passed, including eight fresh notebook kernels, browser journeys, offline HTML and PNG verification.
+
 ## 2026-12-30 · Phase 4 · Briefing and reviewed exports
 
 - Canvasport and Asana now share five reader views, additional stakeholder sections, selected baseline comparisons, numbered sources and chart decisions. Readers and recommendations can change without collecting again. Previously approved Markdown remains downloadable. Only new snapshots can serve as baselines.

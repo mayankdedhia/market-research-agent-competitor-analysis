@@ -5,9 +5,9 @@ from urllib.parse import quote, urlsplit
 
 from ..asana import PRODUCTS, SCOPE
 from ..evidence import CAPABILITY, FIELDS
-from ..pricing import format_offer
+from ..pricing import format_offer, offers
 from .briefing import PUBLIC_ACTIONS, compose, literal
-from .views import TERMS
+from .rates import prepare_rates
 
 
 class Bibliography:
@@ -53,6 +53,7 @@ def findings(key, profiles, version=1, action=None, *, spec=SCOPE, baseline=None
             "name": product.name,
             "observed": when,
             "offers": [],
+            "price_lines": [],
             "sources": {},
             "features": [],
             "event_date": "",
@@ -64,7 +65,12 @@ def findings(key, profiles, version=1, action=None, *, spec=SCOPE, baseline=None
             item = p["evidence"].get(field)
             items = p.get("support", {}).get(field, [item] if item else [])
             if col == "price":
-                items = p.get("prices") or items
+                items = [
+                    entry
+                    if "offers" in entry
+                    else {**entry, "offers": list(offers(entry["quote"]))}
+                    for entry in (p.get("prices") or items)
+                ]
             if col == "news":
                 items = [
                     i for i in items if valid_event(i.get("published"), when, spec.days)
@@ -79,31 +85,15 @@ def findings(key, profiles, version=1, action=None, *, spec=SCOPE, baseline=None
                 {k: entry.get(k) for k in ("url", "title", "published")}
                 for entry in items
             ]
-            refs = []
+            citations = [bib.cite(entry, when) for entry in items]
+            refs = list(dict.fromkeys(citations))
             summaries = []
-            for entry in items:
-                cite = bib.cite(entry, when)
-                if cite not in refs:
-                    refs.append(cite)
+            for entry, cite in zip(items, citations, strict=True):
                 excerpt = literal(entry["quote"])
                 if col == "price":
                     for offer in entry.get("offers", []):
                         label = format_offer(offer)
-                        if label not in summaries:
-                            summaries.append(label)
                         details.append(f"{label} {cite}")
-                        if (
-                            rating
-                            and rating["score"] == 3
-                            and not p.get("pricing_issues")
-                            and not offer.get("gaps")
-                            and not offer.get("reference")
-                            and all(offer.get(k) for k in TERMS[1:-1])
-                            and when != "unknown"
-                        ):
-                            row["offers"].append(
-                                dict(offer, region="US", observed=when)
-                            )
                 elif col == "feature":
                     row["features"] = sorted(
                         set(row["features"])
@@ -126,16 +116,24 @@ def findings(key, profiles, version=1, action=None, *, spec=SCOPE, baseline=None
                 )
             if col == "feature":
                 summaries = row["features"]
-            if col == "price" and items and not row["offers"]:
-                issues = " ".join(p["issues"]).lower()
-                status = (
-                    "Conflicting"
-                    if "conflicting" in issues
-                    else "Contact sales"
-                    if "contact sales" in issues
-                    else "Unverified"
+            if col == "price":
+                row["offers"], row["price_lines"] = prepare_rates(
+                    items, citations, when
                 )
-                summaries.insert(0, status)
+                count = len(row["offers"])
+                if count:
+                    summaries = [
+                        f"{count} corroborated {'rate' if count == 1 else 'rates'}"
+                    ]
+                elif items:
+                    statuses = {line[2] for line in row["price_lines"]}
+                    if "Conflicting" in statuses:
+                        summaries.append("Conflicting")
+                    elif "Quote required" in statuses:
+                        summaries.append("Contact sales")
+                    else:
+                        summaries.append("Unverified")
+                    summaries.append("See pricing table")
             references = " ".join(refs)
             row[("event" if col == "news" else col) + "_refs"] = references
             row[col] = ((" · ".join(summaries) or "Unknown") + " " + references).strip()

@@ -5,6 +5,7 @@ from hashlib import sha256
 
 from pydantic import BaseModel, ConfigDict
 
+from .rates import price_table
 from .sample import DEFAULT_DOMAINS
 from .views import TERMS, View, select_views
 
@@ -189,6 +190,9 @@ def compose(key, spec, version, action, rows, details, bib, baseline, *, public)
         [
             "\n".join(table),
             f"{target} · No comparable target observations in this run.",
+            "## Pricing by plan",
+            "US offers · Annual totals are divided by 12 and rounded to cents. Annual commitments stay separate from monthly subscriptions. Only corroborated paid rates qualify for charts.",
+            price_table(rows),
             *details,
             "## Suggested next step",
             literal(action),

@@ -346,7 +346,9 @@ def test_offline_exports(browser, tmp_path, monkeypatch):
             expect(page.locator(".js-plotly-plot .main-svg:first-child")).to_have_count(
                 3
             )
-            expect(page.locator("table tbody tr")).to_have_count(3)
+            expect(page.locator("table")).to_have_count(2)
+            for table in page.locator("table").all():
+                expect(table.locator("tbody tr")).to_have_count(3)
             expect(page.locator("#source-1")).to_be_visible()
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
             page.screenshot(path=RESULTS / f"offline-{width}.png", full_page=True)

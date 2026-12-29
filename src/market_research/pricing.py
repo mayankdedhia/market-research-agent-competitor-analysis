@@ -1,12 +1,12 @@
-"""Reconcile grounded first-party excerpts without converting prices or units."""
+"""Reconcile grounded first-party excerpts by plan and commitment."""
 
 import re
 from collections import defaultdict
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from urllib.parse import urlsplit
 
 SEPARATE_TERMS = "Different plans, units or billing terms are shown separately."
-PLAN = r"\b(core|standard|premium|enterprise|basic|pro|business(?: plus)?|unlimited|starter|ultimate)\b"
+PLAN = r"\b(free(?: forever)?|team|plus|advanced|essentials|growth|enterprise plus|core|standard|premium|enterprise|basic|pro|business(?: plus)?|unlimited|starter|ultimate)\b"
 UNIT = r"\b(user|member|seat|person)s?\b"
 BASIS = r"(?:per\s+|/\s*|a\s+)(month|year|mo|yr)\b"
 CYCLE = r"\b(annual(?:ly)?|yearly|billed monthly|monthly billing)\b"
@@ -35,15 +35,20 @@ BENEFIT = re.compile(
 def tier_labels(text):
     for match in re.finditer(PLAN, text):
         tail = text[match.end() :]
-        if BENEFIT.match(tail):
-            continue
-        # "Unlimited" is usually a quantity. Require a plan label or a nearby rate.
-        if match[1] == "unlimited" and not (
+        if match[1] in {
+            "unlimited",
+            "team",
+            "plus",
+            "advanced",
+            "free",
+            "free forever",
+        } and not (
             re.match(r"\s*(?:plan\b|tier\b|[:|–-]?\s*(?:usd\b|(?:us)?\$))", tail)
             or re.search(r"(?:plan|tier)[: ]+$", text[: match.start()])
         ):
             continue
-        yield match
+        if not BENEFIT.match(tail):
+            yield match
 
 
 def offers(excerpt):
@@ -92,6 +97,8 @@ def offers(excerpt):
                 else None,
             }
             gaps = [name for name, value in offer.items() if not value]
+            if period in ("year", "yr") and billing and "monthly" in billing:
+                gaps.append("inconsistent billing")
             if re.search(
                 r"\b(?:regular price|list price|was|normally|save \d+%)", segment
             ):
@@ -143,8 +150,47 @@ def format_offer(offer):
     return label
 
 
-def reconcile(items):
+def monthly_amount(offer):
+    """Divide once and round only for presentation. Never change the commitment."""
+    amount = Decimal(offer["amount"])
+    if offer["period"] == "year":
+        return str((amount / 12).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+    return offer["amount"]
+
+
+def rate_key(offer):
+    return tuple(offer[k] for k in ("plan", "currency", "unit", "billing"))
+
+
+def assess_rates(items):
+    """Compare exact annual totals, so rounding cannot mask a disagreement."""
     groups = defaultdict(list)
+    for item in items:
+        url = urlsplit(item["url"])
+        page = ((url.hostname or "").removeprefix("www."), url.path.rstrip("/"))
+        for rate in item.get("offers", []):
+            if (
+                rate.get("gaps")
+                or rate.get("reference")
+                or not all(rate_key(rate))
+                or rate["period"] not in {"month", "year"}
+            ):
+                continue
+            total = Decimal(rate["amount"]) * (12 if rate["period"] == "month" else 1)
+            groups[rate_key(rate)].append((total, page))
+    return {
+        key: (
+            "Conflicting"
+            if len({a for a, _ in entries}) > 1
+            else "Single source"
+            if len({page for _, page in entries}) < 2
+            else "Corroborated"
+        )
+        for key, entries in groups.items()
+    }
+
+
+def reconcile(items):
     issues = []
     for item in items:
         excerpt = item["quote"]
@@ -162,23 +208,15 @@ def reconcile(items):
                     + ", ".join(price["gaps"])
                     + "."
                 )
-                continue
-            if len(rates) == 1:
+            elif len(rates) == 1:
                 item["terms"] = price
-            key = tuple(price[k] for k in ("plan", "unit", "period", "billing"))
-            groups[key].append((price["amount"], item["url"]))
+    groups = assess_rates(items)
     if len(groups) > 1:
         issues.append(SEPARATE_TERMS)
-    for (plan, unit, period, billing), entries in groups.items():
-        amounts = {Decimal(amount) for amount, _ in entries}
-        urls = {
-            (url.hostname.removeprefix("www."), url.path.rstrip("/"))
-            for _, address in entries
-            if (url := urlsplit(address)).hostname
-        }
-        label = f"{plan.title()} · USD per {unit} per {period} · {billing} billing"
-        if len(amounts) > 1:
+    for (plan, currency, unit, billing), status in groups.items():
+        label = f"{plan.title()} · {currency} per {unit} · {billing} billing"
+        if status == "Conflicting":
             issues.append(f"Conflicting prices for {label}. Check the cited offers.")
-        elif len(urls) < 2:
+        elif status == "Single source":
             issues.append(f"Only one source for {label}.")
     return list(dict.fromkeys(issues))

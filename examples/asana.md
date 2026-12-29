@@ -8,7 +8,7 @@ Watch Jira · 2026-12-25 · Introducing Atlassian's Jira adapter for Vercel Chat
 
 No corroborated price comparison is available. Request written quotes before ranking costs.
 
-Price bars skipped. Fewer than two verified offers share a date, region, tier, currency, unit and billing terms.
+Price bars skipped. Fewer than two corroborated offers share a comparable tier, date, region, currency, unit and billing commitment.
 
 ## Comparison
 
@@ -18,11 +18,23 @@ Price bars skipped. Fewer than two verified offers share a date, region, tier, c
 
 | Product | Pricing | Core features | Positioning | News · 90 days | Why selected |
 | --- | --- | --- | --- | --- | --- |
-| Jira | Unverified [Source 1](https://www.atlassian.com/software/jira/pricing) | Unknown | But now software teams can enjoy functionality for agile planning, tracking, releasing, and reporting [Source 2](https://www.atlassian.com/blog/development/introducing-jira-software) | 2026-12-25 · Introducing Atlassian's Jira adapter for Vercel Chat SDK [Source 3](https://www.atlassian.com/blog/jira/chat-sdk-adapter) | Targets software delivery teams. [Source 4](https://www.atlassian.com/software/jira/features/scrum-boards) |
-| ClickUp | Unverified · Business · currency unclear 17 per user per month · annual billing · Verify currency · Business · currency unclear 25 per user per month · monthly billing · Verify currency [Source 5](https://clickup.com/blog/team-collaboration-software) | gantt · templates · whiteboards [Source 6](https://clickup.com/blog/software-development-project-management-tools) | Unknown | Unknown | Designed for software teams. [Source 7](https://clickup.com/teams/software) |
-| Trello | Unverified · Standard · USD 5 per user per month · annual billing · Standard · USD 6 per user per month · monthly billing [Source 8](https://trello.com/en-US/pricing) | automations [Source 9](https://www.trello.com/en-US/guide/enterprise/advanced-features) | 6 ways to use Trello for software development at your enterprise [Source 10](https://blog.trello.com/enterprise/trello-for-software-development) | Unknown | Small teams are an explicit audience across disciplines. [Source 11](https://trello.com/pricing) |
+| Jira | Unverified · See pricing table [Source 1](https://www.atlassian.com/software/jira/pricing) | Unknown | But now software teams can enjoy functionality for agile planning, tracking, releasing, and reporting [Source 2](https://www.atlassian.com/blog/development/introducing-jira-software) | 2026-12-25 · Introducing Atlassian's Jira adapter for Vercel Chat SDK [Source 3](https://www.atlassian.com/blog/jira/chat-sdk-adapter) | Targets software delivery teams. [Source 4](https://www.atlassian.com/software/jira/features/scrum-boards) |
+| ClickUp | Unverified · See pricing table [Source 5](https://clickup.com/blog/team-collaboration-software) | gantt · templates · whiteboards [Source 6](https://clickup.com/blog/software-development-project-management-tools) | Unknown | Unknown | Designed for software teams. [Source 7](https://clickup.com/teams/software) |
+| Trello | Unverified · See pricing table [Source 8](https://trello.com/en-US/pricing) | automations [Source 9](https://www.trello.com/en-US/guide/enterprise/advanced-features) | 6 ways to use Trello for software development at your enterprise [Source 10](https://blog.trello.com/enterprise/trello-for-software-development) | Unknown | Small teams are an explicit audience across disciplines. [Source 11](https://trello.com/pricing) |
 
 Asana · No comparable target observations in this run.
+
+## Pricing by plan
+
+US offers · Annual totals are divided by 12 and rounded to cents. Annual commitments stay separate from monthly subscriptions. Only corroborated paid rates qualify for charts.
+
+| Product | Quoted terms | Monthly equivalent | Evidence | Checked / sources |
+| --- | --- | --- | --- | --- |
+| Jira | Free plan mentioned | — | Check limits | 2026-12-29 [Source 1](https://www.atlassian.com/software/jira/pricing) |
+| ClickUp | Business · currency unclear 17 per user per month · annual billing · Verify currency | — | Needs review | 2026-12-29 [Source 5](https://clickup.com/blog/team-collaboration-software) |
+| ClickUp | Business · currency unclear 25 per user per month · monthly billing · Verify currency | — | Needs review | 2026-12-29 [Source 5](https://clickup.com/blog/team-collaboration-software) |
+| Trello | Standard · USD 5 per user per month · annual billing | USD 5 per user | Single source | 2026-12-29 [Source 8](https://trello.com/en-US/pricing) |
+| Trello | Standard · USD 6 per user per month · monthly billing | USD 6 per user | Single source | 2026-12-29 [Source 8](https://trello.com/en-US/pricing) |
 
 ## Jira
 
@@ -78,9 +90,9 @@ Checked 2026-12-29 UTC
 
 Different plans, units or billing terms are shown separately.
 
-Only one source for Standard · USD per user per month · annual billing.
+Only one source for Standard · USD per user · annual billing.
 
-Only one source for Standard · USD per user per month · monthly billing.
+Only one source for Standard · USD per user · monthly billing.
 
 **Pricing** · 1/3 · Different plans, units or billing terms are shown separately.
 
