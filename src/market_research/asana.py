@@ -3,14 +3,20 @@
 from .discovery import Case, Fit, rank
 from .intake import PlanDraft
 
-# Provider attribution from the second 30 Dec 2026 search. No raw responses.
+# First complete three-provider comparison on 30 Dec 2026. No raw responses.
 SNAPSHOT = {
-    "ClickUp": ("Context", "Exa"),
+    "Morningmate": ("Tavily",),
+    "ClickUp": ("Tavily", "Context", "Exa"),
+    "Notion": ("Tavily", "Context"),
+    "Monday.com": ("Tavily", "Context"),
+    "SoWork": ("Tavily",),
+    "Basecamp": ("Tavily",),
     "Jira": ("Context", "Exa"),
-    "Monday.com": ("Context", "Exa"),
     "Trello": ("Context", "Exa"),
     "Wrike": ("Context",),
-    "SmartSuite": ("Context",),
+    "ONES.com": ("Exa",),
+    "Linear": ("Exa",),
+    "Shortcut": ("Exa",),
 }
 G2 = "https://www.g2.com/articles/project-management-for-software-teams"
 REFERENCES = {

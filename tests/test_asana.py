@@ -32,3 +32,11 @@ def test_no_backfill_or_unreviewed_product():
     assert [c.fit.name for c in result.ranked] == ["Jira"]
     assert result.review and not result.selected
     assert not rank_asana({}).ranked
+
+
+def test_saved_provider_comparison():
+    assert len(SNAPSHOT) == 12
+    for provider, expected in [("Tavily", 2), ("Context", 4), ("Exa", 3)]:
+        subset = {n: s for n, s in SNAPSHOT.items() if provider in s}
+        assert len(subset) == 6
+        assert len(rank_asana(subset).ranked) == expected

@@ -1,5 +1,14 @@
 # Session handoff
 
+**Repository workflow** — Push each commit to its upstream branch and verify synchronization.
+
+## 2026-12-30 · Phase 2 · Three-provider comparison
+
+- Pushed 4a7717e. Codex connected Tavily after local key setup. The Asana screen now compares providers using separate GPT-4.1 Mini extractions with the same query, up to five excerpts and six names each. The first Context extraction failed validation. Validate candidates individually and preserve valid siblings. No raw provider responses or credentials committed.
+- Second run returned 10 pages each. Tavily took 274 ms, Context.dev 1779 ms and Exa 469 ms for search. Each supplied six supported names. Twelve distinct names yielded four qualifying matches from the six dated assessments. Tavily matched two, Context four and Exa three. Only ClickUp appeared across all three extractions. Scores and the boundary tie remain unchanged. These counts reflect assessment coverage. Independent relevance labels are still needed.
+- Two live runs cost USD 0.0038868 on OpenRouter, bringing cumulative reported usage to USD 0.0052736 and reservations to USD 0.12. Search credits are separate. Review the newly surfaced products before expanding the fixed scope.
+- Reviewed updated desktop and mobile Asana baselines. Ruff passed. `uv run --locked --group visual --group notebooks pytest -q tests/test*.py tests/visual/browser_checks.py` passed 63 tests with zero failures or skips.
+
 ## 2026-12-30 · Phase 2 · Public shortlist review
 
 - Codex continued after 45ac766 with [Asana discovery](../README.md#asana-discovery) in Streamlit. The saved result uses provider attributions from run two below. Optional refresh reuses the live client and budget. No new paid calls during this change. Only the fixed public scope is enabled. No private notes, raw provider records or exports enter the saved example.

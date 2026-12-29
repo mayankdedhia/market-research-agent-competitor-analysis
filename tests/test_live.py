@@ -134,3 +134,68 @@ def test_retry_metering(tmp_path, monkeypatch):
         assert db.execute(
             "select reserved,cost from attempts order by rowid"
         ).fetchall() == [(10000, None), (10000, "0.00025")]
+
+
+def test_three_providers_keep_separate_evidence(tmp_path):
+    env = {
+        "OPENROUTER_MODEL": MODEL,
+        "OPENROUTER_API_KEY": "mock",
+        "TAVILY_API_KEY": "t-secret",
+        "CONTEXT_API_KEY": "c-secret",
+        "EXA_API_KEY": "e-secret",
+    }
+    queries = []
+
+    def handler(req):
+        body = json.loads(req.content)
+        if req.url == ROUTER:
+            output = (
+                {"market": "tasks"}
+                if not queries
+                else {
+                    "candidates": [
+                        {"name": name, "sources": [1]} for name in ("Trello", "Jira")
+                    ]
+                }
+            )
+            return httpx.Response(
+                200, json={"choices": [{"message": {"content": json.dumps(output)}}]}
+            )
+        queries.append(body["query"])
+        if req.url == ADAPTERS["Tavily"].endpoint:
+            assert req.headers["authorization"] == "Bearer t-secret"
+            assert body == {"query": queries[0], "max_results": 10}
+            row = {"content": "Trello"}
+        elif req.url == ADAPTERS["Context"].endpoint:
+            row = {"description": "Jira"}
+        else:
+            row = {"text": "Jira and Trello"}
+        return httpx.Response(
+            200, json={"results": [{"url": "https://same.example", **row}]}
+        )
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        leads, mentions, providers = search_asana(
+            client, env, Budget(tmp_path / "ledger", "0.04")
+        )
+    assert len(queries) == 3 and len(set(queries)) == 1
+    assert providers == ("Tavily", "Context", "Exa")
+    assert mentions == {"Trello": ("Tavily", "Exa"), "Jira": ("Context", "Exa")}
+    assert leads == [("Trello", [1, 3]), ("Jira", [2, 3])]
+
+
+def test_malformed_item_preserves_valid_leads():
+    from market_research.live import grounded_leads
+
+    pages = ADAPTERS["Tavily"].parse(
+        {"results": [{"url": "https://test.example", "content": "Jira"}]}
+    )
+    invalid = {"name": "Fake!", "sources": [1]}
+    assert list(
+        grounded_leads(
+            json.dumps({"candidates": [invalid, {"name": "Jira", "sources": [1]}]}),
+            pages,
+        )
+    ) == [("Jira", [1])]
+    with pytest.raises(ValueError):
+        list(grounded_leads(json.dumps({"candidates": [invalid]}), pages))

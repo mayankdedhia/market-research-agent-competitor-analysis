@@ -5,7 +5,7 @@ import time
 import streamlit as st
 
 from .asana import INDEX, REFERENCES, SNAPSHOT, rank_asana
-from .live import refresh_asana
+from .live import KEYS, refresh_asana
 
 
 def show_asana():
@@ -19,10 +19,10 @@ def show_asana():
         st.info("The live search expired. Showing the dated example.")
     with st.expander("Run a new search"):
         st.write(
-            "OpenRouter receives Asana, the Executive audience and public excerpts. Context.dev and Exa receive the fixed scope above. No private notes are sent."
+            "OpenRouter receives Asana, the Executive audience and public excerpts. Tavily, Context.dev and Exa receive the fixed scope above. No private notes are sent."
         )
         st.caption(
-            "Up to four model attempts reserve $0.04 from the shared $1 testing cap. Search credits are separate. Results stay in this session for up to 24 hours. A new search clears your selection."
+            "Up to eight model attempts reserve USD 0.08 from the shared $1 testing cap. Search credits are separate. Results stay in this session for up to 24 hours. A new search clears your selection."
         )
         with st.form("public_asana", clear_on_submit=True):
             consent = st.checkbox("I authorize this search and its charges.")
@@ -48,15 +48,30 @@ def show_asana():
                 state.asana_result = (time.time(), mentions, providers)
                 state.pop("asana_confirmed", None)
                 st.rerun()
-    stamp, mentions, providers = state.get(
-        "asana_result", (0, SNAPSHOT, ("Context", "Exa"))
-    )
+    stamp, mentions, providers = state.get("asana_result", (0, SNAPSHOT, tuple(KEYS)))
     label = (
         time.strftime("Live search · %d %b %Y %H:%M UTC", time.gmtime(stamp))
         if stamp
         else "Saved search · 30 Dec 2026"
     )
-    st.caption(f"{label} · {' and '.join(providers)} · Partial coverage without Tavily")
+    missing = [name for name in KEYS if name not in providers]
+    coverage = (
+        "Partial coverage without " + ", ".join(missing)
+        if missing
+        else "All three providers"
+    )
+    st.caption(f"{label} · {', '.join(providers)} · {coverage}")
+    with st.expander("Compare providers"):
+        for provider in providers:
+            found = [name for name, sources in mentions.items() if provider in sources]
+            qualified = rank_asana({name: (provider,) for name in found}).ranked
+            st.markdown(
+                f"**{provider}** · {len(found)} mentions · {len(qualified)} qualifying matches"
+            )
+            st.text(", ".join(found) or "No supported names")
+        st.caption(
+            "Each provider was checked separately. A mention alone does not establish a product match."
+        )
     if stamp and st.button("Return to saved search"):
         state.pop("asana_result")
         state.pop("asana_confirmed", None)

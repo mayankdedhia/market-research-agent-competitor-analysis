@@ -19,15 +19,15 @@ Use **Edit statement** to change values within the sentence template or **Edit f
 
 ### Asana discovery
 
-Open **Asana discovery** in the sidebar. On mobile, open the sidebar first and tap outside it to return to the page. The saved 30 Dec 2026 search opens without a provider call. Review product pages, score breakdowns and the two lower-scoring leads. Choose three products and confirm. Editing a selection invalidates confirmation. The shortlist stays in this session and has no report export.
+Open **Asana discovery** in the sidebar. On mobile, open the sidebar first and tap outside it to return to the page. The saved 30 Dec 2026 search opens without a provider call. Open **Compare providers** to inspect the names and qualifying matches for Tavily, Context.dev and Exa. Review product pages, score breakdowns and unresolved leads. Choose three products and confirm. Editing a selection invalidates confirmation. The shortlist stays in this session and has no report export.
 
 **Run a new search** uses the fixed Asana scope after charge confirmation. A refresh replaces the mentions, leaving the six dated product assessments unchanged. Unrecognized names stay under Other leads until reviewed. A failed request keeps the prior result. The app checks for expiration on reopening the screen or interacting with it after 24 hours.
 
 ### Optional live discovery test
 
-Run `uv run --locked python -m market_research.live --live` from the project checkout only when authorized to use OpenRouter and search credits. The notebooks and Canvasport sample stay offline. For a fresh setup, copy [.env.example](.env.example) to a private .env file and fill in OpenRouter plus Context.dev or Exa. Tavily and LangSmith are unused.
+Run `uv run --locked python -m market_research.live --live` from the project checkout only when authorized to use OpenRouter and search credits. The notebooks and Canvasport sample stay offline. For a fresh setup, copy [.env.example](.env.example) to a private .env file and fill in OpenRouter and the available search keys for Tavily, Context.dev and Exa. Missing providers reduce coverage. LangSmith is unused.
 
-The command sends Asana and the Executive audience to GPT-4.1 Mini, then searches for Asana alternatives for small US software teams. It sends up to five public titles and excerpts per provider to the model. The console lists numbered links and candidate names with matching mentions. Verify official domains and buyer fit before ranking. No leads enter the synthetic report.
+The command sends Asana and the Executive audience to GPT-4.1 Mini, then searches for Asana alternatives for small US software teams. It sends up to five public titles and excerpts per provider to the model in separate requests. Each request extracts up to six candidate names. Calls including retries reserve at most USD 0.08 per run. The console lists numbered links and candidate names with matching mentions. Verify official domains and buyer fit before ranking. No leads enter the synthetic report.
 
 Each OpenRouter attempt reserves $0.01 against a maximum cumulative $1 in the ignored local ledger at `storage/openrouter-tests.sqlite`. Keep the ledger between runs. The command records reported costs separately and retains reservations after failures. Search credits are separate. Transient errors can trigger one retry per request.
 
