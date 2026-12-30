@@ -2,6 +2,10 @@
 
 **Repository workflow** — Push each commit to its upstream branch and verify synchronization.
 
+## 2026-12-30 · Phase 5 · Live validation
+
+[Review the two live cases](live_validation.md). The approved Eylys export matched all four current offers and 26 feature excerpts. Positioning remains unresolved. Zoom discovery returned eight alternatives. The new draft missed all four prices and attributed a Microsoft 365 constraint to Teams. No approval or external trace upload. Seven model calls cost USD 0.0063704 plus unmeasured search credits. Start with a regression test for cross-plan attribution before another paid run.
+
 ## 2026-12-30 · Phase 5 started · Offline baseline
 
 Codex started evaluation on the working tree based on dbfe373, including pending report and intake changes. [Notebook 08](../notebooks/08_agent_evaluations.ipynb) and the [offline runner](evaluation_strategy.md#offline-baseline) use custom-replay-v1. No model, runtime prompt, live provider or trace upload was used. Provider cost was USD 0.
