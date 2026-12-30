@@ -19,7 +19,7 @@ def test_reserve_across_connections(tmp_path):
     with ThreadPoolExecutor(4) as pool:
         assert sum(pool.map(attempt, range(8))) == 2
     with pytest.raises(ValueError):
-        Budget(tmp_path / "ledger", "1.01")
+        Budget(tmp_path / "ledger", "2.01")
 
 
 def test_timeout_consumes_reservation(tmp_path, monkeypatch):
@@ -199,3 +199,18 @@ def test_malformed_item_preserves_valid_leads():
     ) == [("Jira", [1])]
     with pytest.raises(ValueError):
         list(grounded_leads(json.dumps({"candidates": [invalid]}), pages))
+
+
+def test_raised_cap_keeps_prior_fixed_reservations(tmp_path):
+    path = tmp_path / "ledger"
+    original = Budget(path, "1.00")
+    for _ in range(100):
+        original.record(original.reserve(), "0.0001")
+    with pytest.raises(RuntimeError, match="exhausted"):
+        original.reserve()
+
+    raised = Budget(path, "2.00")
+    for _ in range(100):
+        raised.reserve()
+    with pytest.raises(RuntimeError, match="exhausted"):
+        raised.reserve()

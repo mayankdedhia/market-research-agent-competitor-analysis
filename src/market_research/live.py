@@ -30,7 +30,7 @@ class Budget:
     def __init__(self, path, limit):
         self.path = path
         limit = Decimal(limit)
-        if not limit.is_finite() or not 0 < limit <= 1:
+        if not limit.is_finite() or not 0 < limit <= 2:
             raise ValueError("Invalid OpenRouter cap")
         self.cap = int(limit * 1000000)
 

@@ -91,7 +91,7 @@ Run `uv run --locked python -m market_research.live --live` from the project che
 
 The command sends the Asana product name to GPT-4.1 Mini, then searches for Asana alternatives for small US software teams. It sends up to five public titles and excerpts per provider to the model in separate requests. Each request extracts up to six candidate names. Calls including retries reserve at most USD 0.08 per run. The console lists numbered links and candidate names with matching mentions. Verify official domains and buyer fit before ranking. No leads enter the synthetic report.
 
-Each OpenRouter attempt reserves $0.01 against a maximum cumulative $1 in the ignored local ledger at `storage/openrouter-tests.sqlite`. Keep the ledger between runs. The command records reported costs separately and retains reservations after failures. Search credits are separate. Transient errors can trigger one retry per request.
+Each OpenRouter attempt reserves $0.01 against the cumulative `OPENROUTER_TEST_BUDGET_USD` cap in the ignored local ledger at `storage/openrouter-tests.sqlite`. The example uses $1.00 and the maximum supported cap is $2.00. Raising the cap preserves existing reservations. Keep the ledger between runs. The command records reported costs separately and retains reservations after failures. Search credits are separate. Transient errors can trigger one retry per request.
 
 ### Request dashboard
 

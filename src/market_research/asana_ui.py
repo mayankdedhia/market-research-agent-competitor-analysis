@@ -26,7 +26,7 @@ def show_asana(service, dispatch):
             "OpenRouter receives the Asana product name and public excerpts. Tavily, Context.dev and Exa receive the fixed scope above. No private notes are sent."
         )
         st.caption(
-            "Up to eight model attempts reserve USD 0.08 from the shared $1 testing cap. Search credits are separate. Results stay in this session for up to 24 hours. A new search clears your selection."
+            "Up to eight model attempts reserve USD 0.08 from the shared testing cap. Search credits are separate. Results stay in this session for up to 24 hours. A new search clears your selection."
         )
         with st.form("public_asana", clear_on_submit=True):
             consent = st.checkbox("I authorize this search and its charges.")
@@ -135,7 +135,7 @@ def show_asana(service, dispatch):
     st.caption(
         "Confirming researches Asana and all three competitors. It reads the public 6sense Project Collaboration category for global market share and opens official pricing pages in an isolated session (Jira uses 10 users) and authorizes Tavily searches and targeted Exa or Context.dev follow-ups. These providers receive public product names and domains "
         "for up to 16 search attempts. OpenRouter receives public excerpts for up to eight model "
-        "attempts (USD 0.08 reserved against the shared $1 cap). Search credits are separate. "
+        "attempts (USD 0.08 reserved against the shared cap). Search credits are separate. "
         "Shortlists and drafts expire after 24 hours. Approved findings stay on this device."
     )
     with st.expander("Briefing options"):
