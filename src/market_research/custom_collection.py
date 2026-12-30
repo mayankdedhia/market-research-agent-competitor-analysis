@@ -48,16 +48,13 @@ class Vendor:
 
 
 def products(approved: ApprovedShortlist):
-    names = (approved.spec.target, *(m.name for m in approved.rivals))
-    if len(names) != 4 or len(set(names)) != 4 or approved.spec.is_sample:
-        raise ValueError("Approve three distinct competitors first.")
-    return names
+    return approved.product_names
 
 
 def vendors_for(approved, urls):
     names = products(approved)
-    if len(urls) != 4:
-        raise ValueError("Review all four vendor pages.")
+    if len(urls) != len(names):
+        raise ValueError("Review a vendor page for each selected product.")
     vendors = tuple(
         Vendor(n, vendor_url(u) if u else "") for n, u in zip(names, urls, strict=True)
     )
@@ -254,6 +251,8 @@ def product_page(vendor, html):
 def price_sources(approved, urls, amazon_urls):
     names = products(approved)
     official = list(urls)
+    if len(official) != len(names):
+        raise ValueError("Review a vendor page for each selected product.")
     marketplace = {}
     for i, name in enumerate(names):
         link = (amazon_urls or {}).get(name, "")

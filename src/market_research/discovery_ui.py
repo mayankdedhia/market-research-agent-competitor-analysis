@@ -119,7 +119,7 @@ def show_discovery(plan, pending):
     st.subheader("Review alternatives")
     if queries:
         st.caption(
-            "Verified names appear first in your order. You can replace any selection with a market result before approving three."
+            "Verified names appear first in your order. You can replace any selection with a market result before approval."
         )
     st.caption(
         "Market scores are estimates · Product fit 4, buyer fit 3, regional evidence 2, additional source 1. Verify availability and citations before approving."
@@ -130,9 +130,9 @@ def show_discovery(plan, pending):
         )
     names = [m.name for m in review.ranked]
     selected = []
-    if len(names) < 3:
+    if not names:
         st.warning(
-            f"{len(names)} of 3 required competitors qualified. Approval needs three distinct matches. "
+            "No competitors qualified. "
             "In Edit fields, check Market, Buyer and Exclusions or add names under Rival candidates to verify. "
             "Then use Confirm scope and discover. Another search uses credits."
         )
@@ -143,7 +143,7 @@ def show_discovery(plan, pending):
             and review.ranked[2].score == review.ranked[3].score
         )
         if tied:
-            st.info("Third and fourth place tie. Choose three alternatives.")
+            st.info("Third and fourth place tie. Choose one to three competitors.")
         selected = st.multiselect(
             "Competitors to approve",
             names,
@@ -156,11 +156,11 @@ def show_discovery(plan, pending):
             state.pop("approved_shortlist")
             clear_collection()
         st.caption(
-            f"{len(selected)} of 3 selected from {len(names)} qualifying matches. Review their sources below before approving."
+            f"Choose one to three competitors. Selected {len(selected)} of {len(names)}. Review their sources below before approving."
         )
     if st.button(
-        "Approve three competitors",
-        disabled=len(selected) != 3,
+        "Approve shortlist",
+        disabled=not selected,
         key="approve_" + token,
         type="primary",
     ):

@@ -290,8 +290,8 @@ class Research:
         with self._write():
             stamp = now()
             self.db.execute(
-                "INSERT INTO jobs(id,status,created,expires,queued,completed) VALUES (?,'queued',?,?,?,4)",
-                (key, stamp, stamp + 86400, stamp),
+                "INSERT INTO jobs(id,status,created,expires,queued,completed) VALUES (?,'queued',?,?,?,?)",
+                (key, stamp, stamp + 86400, stamp, len(rows)),
             )
             self.db.execute(
                 "INSERT INTO plans VALUES (?,?)", (key, spec.model_dump_json())

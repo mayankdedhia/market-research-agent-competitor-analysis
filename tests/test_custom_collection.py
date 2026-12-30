@@ -749,3 +749,29 @@ def test_model_feature_groups_must_match_cited_passages(monkeypatch):
     assert rows[-1]["quote"] == "Adjustable strap"
     assert any("unsupported grouping" in note for note in profile["diagnostics"])
     assert any("unknown page" in note for note in profile["diagnostics"])
+
+
+@pytest.mark.parametrize("count", [1, 2])
+def test_collect_only_selected_products(monkeypatch, count):
+    full = approved()
+    review = Review(full.spec, full.rivals, ())
+    shortlist = review.approve([r.name for r in full.rivals[:count]])
+    names = shortlist.product_names
+    urls = URLS[: len(names)]
+    calls = []
+    monkeypatch.setattr(custom, "settings", lambda: ({}, None))
+    monkeypatch.setattr(custom, "lookup", lambda *args: [])
+
+    def read(url):
+        calls.append(url)
+        return physical(names[urls.index(url)])
+
+    monkeypatch.setattr(custom, "read_html", read)
+    profiles = custom.collect_custom(shortlist, urls)
+    assert tuple(profiles) == names
+    assert sorted(calls) == sorted(urls)
+    assert all(p["status"]["Pricing"] == "Supported" for p in profiles.values())
+    with pytest.raises(ValueError):
+        custom.collect_custom(shortlist, urls[:-1])
+    with pytest.raises(ValueError):
+        custom.collect_custom(shortlist, URLS)

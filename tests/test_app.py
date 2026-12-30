@@ -1,5 +1,6 @@
 from time import monotonic, sleep
 
+import pytest
 from streamlit.testing.v1 import AppTest
 
 
@@ -151,7 +152,8 @@ def test_product_search(tmp_path, monkeypatch):
     assert not any(t.value == "Heated mask" for t in app.text)
 
 
-def test_custom_review_and_download(tmp_path, monkeypatch):
+@pytest.mark.parametrize("count", [1, 2, 3])
+def test_custom_review_and_download(tmp_path, monkeypatch, count):
     from dataclasses import replace
 
     from market_research.live_discovery import Review
@@ -172,7 +174,9 @@ def test_custom_review_and_download(tmp_path, monkeypatch):
     )
     monkeypatch.setattr(
         "market_research.collection_ui.collect_custom",
-        lambda selected, urls, retry: profiles,
+        lambda selected, urls, retry: {
+            name: profiles[name] for name in selected.product_names
+        },
     )
     app = AppTest.from_file("../app.py", default_timeout=15).run()
     app.text_input(key="request").set_value("Eylys Eye Massager in India").run()
@@ -180,16 +184,26 @@ def test_custom_review_and_download(tmp_path, monkeypatch):
         "Propose new plan",
         "Suggest product details",
         "Confirm scope and discover",
-        "Approve three competitors",
+    ):
+        click(app, step)
+    app.multiselect[0].set_value([r.name for r in approved.rivals[:count]]).run()
+    for step in (
+        "Approve shortlist",
         "Confirm pages and collect",
         "Create review draft",
     ):
         click(app, step)
     assert any("Eylys Eye Massager" in m.value for m in app.markdown)
     assert not app.get("download_button")
-    app.selectbox[0].select("Founder").run()
+    assert not any(e.label == "Change readers" for e in app.expander)
+    assert not any(
+        w.label in {"Primary reader", "Additional sections"}
+        for w in [*app.selectbox, *app.multiselect]
+    )
+    assert len(app.session_state.approved_shortlist.rivals) == count
+    app.text_area[0].set_value("Confirm local delivery.").run()
     click(app, "Apply revision")
-    assert "Interview buyers" in app.text_area[0].value
+    assert app.text_area[0].value == "Confirm local delivery."
     next(m for m in app.multiselect if m.label == "Include with Markdown").set_value(
         ["Tables ZIP"]
     ).run()

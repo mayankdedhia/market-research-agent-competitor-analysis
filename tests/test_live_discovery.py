@@ -159,11 +159,9 @@ def test_custom_approval(tmp_path, monkeypatch):
     app.selectbox(key="field_kind").set_value(PLAN.spec.kind).run()
     assert not calls
     click("Confirm scope and discover")
-    assert next(
-        b for b in app.button if b.label == "Approve three competitors"
-    ).disabled
+    assert next(b for b in app.button if b.label == "Approve shortlist").disabled
     app.multiselect[0].set_value(NAMES[1:]).run()
-    click("Approve three competitors")
+    click("Approve shortlist")
     assert [m.name for m in app.session_state.approved_shortlist.rivals] == NAMES[1:]
     collections = []
 
@@ -223,7 +221,7 @@ def test_custom_approval(tmp_path, monkeypatch):
     app.multiselect[0].set_value(NAMES[:3]).run()
     assert "custom_profiles" not in app.session_state
     assert "approved_shortlist" not in app.session_state
-    click("Approve three competitors")
+    click("Approve shortlist")
     app.text_input(key="field_buyer").set_value("other").run()
     assert "approved_shortlist" not in app.session_state
     assert "discovery_review" not in app.session_state
@@ -261,7 +259,7 @@ def test_model_budget_stops_before_second_completion(tmp_path, monkeypatch):
     assert not review.ranked
 
 
-def test_insufficient_matches_show_disabled_approval(monkeypatch):
+def test_approval_available_for_any_nonempty_shortlist(monkeypatch):
     for count in range(4):
         review = live.rank_matches(PLAN.spec, fixture([row(n) for n in NAMES[:count]]))
         monkeypatch.setattr(
@@ -283,11 +281,19 @@ def test_insufficient_matches_show_disabled_approval(monkeypatch):
             b for b in app.button if b.label == "Confirm scope and discover"
         ).click().run()
         assert not app.exception
-        approve = next(b for b in app.button if b.label == "Approve three competitors")
-        assert approve.disabled == (count < 3)
-        if count < 3:
-            assert any(f"{count} of 3 required" in w.value for w in app.warning)
+        approve = next(b for b in app.button if b.label == "Approve shortlist")
+        assert approve.disabled == (count == 0)
         assert "approved_shortlist" not in app.session_state
+        if not count:
+            assert any("No competitors qualified" in w.value for w in app.warning)
+            continue
+        approve.click().run()
+        assert not app.exception
+        assert len(app.session_state.approved_shortlist.rivals) == count
+        assert (
+            sum(t.label.startswith("Official URL") for t in app.text_input) == count + 1
+        )
+        assert any(f"${(count + 1) / 100:.2f}" in c.value for c in app.caption)
 
 
 def test_eylys_suggestion_unlocks_category_search(monkeypatch):
@@ -734,7 +740,7 @@ def test_named_products_supplement_market_search(monkeypatch, count):
     assert app.multiselect[0].value == names
     assert app.multiselect[0].options == [*names, "Iris", "Lotus"]
     app.multiselect[0].set_value([names[0], "Iris", "Lotus"]).run()
-    next(b for b in app.button if b.label == "Approve three competitors").click().run()
+    next(b for b in app.button if b.label == "Approve shortlist").click().run()
     assert not app.exception
     assert [m.name for m in app.session_state.approved_shortlist.rivals] == [
         names[0],
@@ -751,3 +757,10 @@ def test_category_only_names_are_not_competitors():
     assert [m.name for m in live.rank_matches(PLAN.spec, evidence).ranked] == [
         "Aster Eye Massager"
     ]
+
+
+def test_shortlist_rejects_empty_and_oversize_selection():
+    review = live.rank_matches(PLAN.spec, fixture([row(n) for n in NAMES]))
+    for choices in [[], NAMES, NAMES[:1] * 2]:
+        with pytest.raises(ValueError):
+            review.approve(choices)

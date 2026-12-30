@@ -24,9 +24,9 @@ ACTIONS = {
 
 def snapshot(approved, profiles):
     """Persist only the reviewed evidence, selection reasons and field statuses."""
-    names = (approved.spec.target, *(m.name for m in approved.rivals))
-    if len(names) != 4 or len(set(names)) != 4 or set(profiles) != set(names):
-        raise ValueError("Collect evidence for the approved target and three rivals.")
+    names = approved.product_names
+    if set(profiles) != set(names):
+        raise ValueError("Collect evidence for the target and all approved rivals.")
     result = {}
     for i, name in enumerate(names):
         p = profiles[name]

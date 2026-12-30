@@ -88,7 +88,7 @@ def show_collection(approved, token, saved=None, *, session_id=None):
     )
     if options not in state:
         st.caption(
-            "Optional lookup · Up to four searches using product names, target domain, market and geography via Tavily, Exa or Context.dev. Search credits apply."
+            f"Optional lookup · Up to {len(names)} searches using product names, target domain, market and geography via Tavily, Exa or Context.dev. Search credits apply."
         )
         if st.button("Find vendor pages", key="lookup_" + token):
             with st.spinner("Finding possible vendor pages…"):
@@ -191,7 +191,7 @@ def show_collection(approved, token, saved=None, *, session_id=None):
                             language=None,
                         )
                 st.code(query(approved.spec, vendor, "news", FIELDS), language=None)
-    limit = 8 if retry else 4
+    limit = len(vendors) * (2 if retry else 1)
     reads = (sum(bool(v.url) for v in vendors) + len(marketplace) + homepages) * (
         2 if retry else 1
     )

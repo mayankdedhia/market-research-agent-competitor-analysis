@@ -19,7 +19,7 @@ from market_research.discovery_ui import show_discovery
 from market_research.intake import Chart, Display, PlanDraft
 from market_research.live_discovery import ApprovedShortlist
 from market_research.product_search import search_products, search_query
-from market_research.reports import ACTIONS, RIVALS
+from market_research.reports import RIVALS
 from market_research.reports.briefing import split_sources
 from market_research.reports.exports import CITATION_CSS, manifest
 from market_research.worker import Workers
@@ -258,7 +258,7 @@ def scope(service):
         st.text(spec.statement)
     else:
         st.info(
-            "Approve three alternatives and collect evidence to prepare a brief, or run a single source search."
+            "Approve one to three competitors and collect evidence to prepare a brief, or run a single source search."
         )
     for origin in ("Provided", "Suggested", "Edited"):
         names = [
@@ -281,7 +281,7 @@ def scope(service):
         if not pending and "custom_profiles" in state and "approved_shortlist" in state:
             st.subheader("Prepare a brief")
             st.caption(
-                "Save the reviewed evidence and scope locally for 24 hours. No new provider calls. Choose readers and revise the recommendation in review. Approved files remain on this device."
+                "Save the reviewed evidence and scope locally for 24 hours. No new provider calls. Revise the recommendation in review. Approved files remain on this device."
             )
             display = st.radio(
                 "Report display",
@@ -470,27 +470,8 @@ def review(service, key):
     edit = st.text_area(
         "Suggested next step", draft.action, key=f"{key}_{draft.version}", max_chars=400
     )
-    with st.expander("Change readers"):
-        audience = st.selectbox(
-            "Primary reader",
-            list(ACTIONS),
-            index=list(ACTIONS).index(draft.audience),
-            key="reader-" + draft.digest,
-        )
-        others = st.multiselect(
-            "Additional sections",
-            [a for a in ACTIONS if a != audience],
-            default=[a for a in draft.stakeholders if a != audience],
-            key="others-" + draft.digest + audience,
-        )
-        st.caption(
-            "Changing the primary reader refreshes the suggested action unless you enter an edit."
-        )
-    changed = (
-        audience != draft.audience
-        or tuple(others) != draft.stakeholders
-        or edit.strip() != draft.action
-        or (domains is not None and domains != draft.domains)
+    changed = edit.strip() != draft.action or (
+        domains is not None and domains != draft.domains
     )
     if changed:
         st.caption("Apply your edits to preview the new version before approval.")
@@ -506,8 +487,6 @@ def review(service, key):
                 "revise",
                 edit,
                 domains=domains,
-                audience=audience,
-                stakeholders=others,
             )
             dispatch(key)
         if st.button(

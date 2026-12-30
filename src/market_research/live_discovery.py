@@ -198,8 +198,12 @@ class Review:
 
     def approve(self, names):
         index = {m.name: m for m in self.ranked}
-        if len(names) != 3 or len(set(names)) != 3 or not set(names) <= index.keys():
-            raise ValueError("Choose three distinct ranked alternatives.")
+        if (
+            not 1 <= len(names) <= 3
+            or len(set(names)) != len(names)
+            or not set(names) <= index.keys()
+        ):
+            raise ValueError("Choose one to three distinct ranked alternatives.")
         return ApprovedShortlist(self.spec, tuple(index[n] for n in names))
 
 
@@ -213,6 +217,17 @@ class SavedRival:
 class ApprovedShortlist:
     spec: RunSpec
     rivals: tuple[Match | SavedRival, ...]
+
+    @property
+    def product_names(self):
+        names = (self.spec.target, *(m.name for m in self.rivals))
+        if (
+            not 1 <= len(self.rivals) <= 3
+            or len(set(names)) != len(names)
+            or self.spec.is_sample
+        ):
+            raise ValueError("Approve one to three distinct competitors first.")
+        return names
 
     @classmethod
     def from_profiles(cls, spec, profiles):

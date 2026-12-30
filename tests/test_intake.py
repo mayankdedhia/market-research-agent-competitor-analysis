@@ -101,3 +101,14 @@ def test_custom_product_cannot_run_sample(tmp_path):
         with pytest.raises(ValueError, match="only supports Canvasport"):
             service.submit(plan, plan.confirmation)
         assert not service.jobs()
+
+
+@pytest.mark.parametrize(
+    "instruction",
+    ["Compare one competitor", "Find 2 rivals", "Include two competitors"],
+)
+def test_custom_shortlists_in_instructions(instruction):
+    plan = PlanDraft.propose("Eylys Eye Massager", instructions=instruction)
+    assert not plan.spec.questions
+    assert "up to three competitors" in plan.spec.statement
+    assert plan.statement_changes(plan.spec.statement) == {}

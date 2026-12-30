@@ -180,6 +180,7 @@ def test_brief(browser, server, device, width, height):
         page.get_by_role("button", name="Confirm and start").click()
         approve = page.get_by_role("button", name="Approve and save")
         expect(approve).to_be_enabled()
+        expect(page.get_by_text("Change readers", exact=True)).to_have_count(0)
         capture(page, device + "-review")
         page.get_by_text("Sources", exact=True).click()
         for i in range(1, 4):

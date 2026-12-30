@@ -55,7 +55,7 @@ class RunSpec(BaseModel):
     @property
     def statement(self):
         return (
-            f"Identify three competitors of {self.target} in {self.market}.\n"
+            f"Identify {'three' if self.is_sample else 'up to three'} competitors of {self.target} in {self.market}.\n"
             f"Study {self.buyer} across {self.geography}.\n"
             f"Compare {self.focus} and cover news from the last {self.days} days.\n"
             f"Prepare a cited brief to {self.objective}.\n"
@@ -100,13 +100,16 @@ class RunSpec(BaseModel):
             or self.target.casefold() in candidates
         ):
             issues.append("Keep the target, rival candidates and exclusions distinct.")
+        allowed = "3|three" if self.is_sample else "[1-3]|one|two|three"
         if re.search(
-            r"\b(?:find|compare|identify|include) (?!3\b|three\b)(?:\d+|one|two|four|five) (?:rivals|competitors)\b|\b(?:no|without) citations\b",
+            rf"\b(?:find|compare|identify|include) (?!(?:{allowed})\b)(?:\d+|one|two|four|five) (?:rivals?|competitors?)\b|\b(?:no|without) citations\b",
             self.instructions,
             re.IGNORECASE,
         ):
             issues.append(
-                "This release requires three competitors and citations. Revise the instructions."
+                "The sample requires three competitors and citations."
+                if self.is_sample
+                else "Choose one to three competitors and keep citations."
             )
         return tuple(issues)
 
@@ -210,7 +213,7 @@ class PlanDraft:
     def statement_changes(self, text):
         """Parse only the displayed template. Never guess at a free-form rewrite."""
         pattern = (
-            r"Identify three competitors of (?P<target>.*?) in (?P<market>.*?)\.\s+"
+            r"Identify (?:up to )?three competitors of (?P<target>.*?) in (?P<market>.*?)\.\s+"
             r"Study (?P<buyer>.*?) across (?P<geography>.*?)\.\s+"
             r"Compare (?P<focus>.*?) and cover news from the last (?P<days>\d+) days\.\s+"
             r"Prepare a cited brief to (?P<objective>.*?)\.\s+"
