@@ -357,3 +357,28 @@ def test_offline_exports(browser, tmp_path, monkeypatch):
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
             page.screenshot(path=RESULTS / f"offline-{width}.png", full_page=True)
         assert not external
+
+
+def test_research_prompt(browser, server):
+    page = browser.new_page()
+    try:
+        page.goto(server)
+        request = page.get_by_role("textbox", name="What would you like to research?")
+        sample = page.get_by_role("button", name="Try Canvasport sample")
+        propose = page.get_by_role("button", name="Propose new plan")
+        expect(request).to_have_value("")
+        expect(sample).to_be_visible()
+        request.fill("Eylys Eye Massager in India")
+        expect(sample).to_be_hidden()
+        expect(propose).to_be_visible()
+        request.clear()
+        expect(sample).to_be_visible()
+        expect(propose).to_be_hidden()
+        sample.click()
+        expect(request).to_have_value("Canvasport")
+        expect(sample).to_be_hidden()
+        page.get_by_role("button", name="New research").click()
+        expect(request).to_have_value("")
+        expect(sample).to_be_visible()
+    finally:
+        page.close()

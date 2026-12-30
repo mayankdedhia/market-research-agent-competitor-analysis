@@ -223,7 +223,9 @@ def scope(service):
         value=plan.query,
         key="request",
         disabled=unresolved,
-        placeholder="Enter a product and press Enter, e.g. Eylys Eye Massager in India",
+        autocomplete="off",
+        live=True,
+        placeholder="Enter a product or company",
     )
     if not query.strip() and not unresolved:
         st.caption(
@@ -232,9 +234,10 @@ def scope(service):
         st.button("Try Canvasport sample", on_click=load_sample)
         return
     if query != plan.query:
-        st.caption(
-            "A new request replaces the current plan. Use Edit fields to refine it."
-        )
+        if plan.query:
+            st.caption(
+                "A new request replaces the current plan. Use Edit fields to refine it."
+            )
         if st.button("Propose new plan"):
             state.pop("private_notes", None)
             state.plan = PlanDraft.propose(query)
@@ -655,7 +658,6 @@ def main(service):
         if st.button("New research", width="stretch"):
             for name in (
                 "plan",
-                "request",
                 "mode",
                 "private_notes",
                 "product_results",
@@ -667,6 +669,8 @@ def main(service):
                 "identity_question",
             ):
                 st.session_state.pop(name, None)
+            # Reset the mounted browser input as well as the server-side plan.
+            st.session_state.request = ""
             open_run(None)
         if st.button("Dashboard", width="stretch"):
             open_run("dashboard")

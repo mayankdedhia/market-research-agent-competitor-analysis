@@ -18,7 +18,7 @@ uv run --group notebooks streamlit run app.py --server.address 127.0.0.1
 
 ### Live product search
 
-Enter `Eylys Eye Massager in India`, press Enter and choose **Propose new plan**. For ranked discovery, configure the OpenRouter key, model, shared test budget and search keys in `.env` using `.env.example`. Environment variables take precedence.
+Enter `Eylys Eye Massager in India` and choose **Propose new plan**. For ranked discovery, configure the OpenRouter key, model, shared test budget and search keys in `.env` using `.env.example`. Environment variables take precedence.
 
 1. Use **Edit fields** to confirm brand, product type, market, buyer and geography. Or click **Suggest product details** to send the name and geography to OpenRouter once (up to $0.01). Check suggestions and resolve questions before proceeding.
 2. Review the public fields and query. **Confirm scope and discover** spends up to one search each on Tavily, Exa and Context.dev, plus up to three OpenRouter requests ($0.03 model ceiling). Search credits are separate. Private notes and brief instructions stay local.

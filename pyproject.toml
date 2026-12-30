@@ -15,7 +15,7 @@ dependencies = [
     "plotly>=7.3.0",
     "pydantic>=2,<3",
     "python-dotenv>=1,<2",
-    "streamlit>=1.50,<2",
+    "streamlit>=1.69,<2",
 ]
 
 [dependency-groups]
