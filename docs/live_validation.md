@@ -56,6 +56,19 @@ The first pass accepted a Google release index excerpt that described rollout ti
 
 Streamlit discovery took 22.06 seconds and collection 3.15 seconds. These exclude rendering, review, preview and export. Seven model calls reserved USD 0.07 and reported USD 0.0044728. Three discovery searches and eight collection searches used separate credits with unknown cost. No retry or LangSmith upload.
 
+## Zoom pricing replay
+
+On 2026-12-30 I refreshed the four prices using [these capture commands](../README.md#usd-views-and-bundled-subscriptions) and kept the checked rerun’s non-price evidence. The replay recovered four offers without paid searches, model calls or an external trace. It did not repeat discovery or measure end-to-end pilot latency.
+
+| Product | USD monthly basis | Terms and evidence |
+| --- | ---: | --- |
+| [Zoom Workplace Pro](https://www.zoom.com/en/products/collaboration-tools/zoom-workplace-pro/) | 14.16 per user | Selected US Dollar in the vendor’s currency control. Annual billing. |
+| [Google Meet in Workspace Business Starter](https://knowledge.workspace.google.com/admin/getting-started/editions/compare-business-editions) | 7 per user | [Suite billing table](https://knowledge.workspace.google.com/admin/billing/compare-flexible-and-annual-fixed-term-payment-plans) with a monthly payment under an annual commitment. This rate buys the suite. |
+| [Microsoft Teams Essentials](https://www.microsoft.com/en-us/microsoft-teams/compare-microsoft-teams-business-options) | 4 per user | Paid yearly. USD inferred from the US page. |
+| [Whereby Meetings Pro](https://whereby.com/information/meetings/pricing) | 10.99 per host | Monthly selected. One host, VAT excluded. The vendor declares USD below the plan cards. |
+
+The separate unapproved preview contains four rates and both Google citations. The chart stays suppressed because tier names, units and billing terms differ. Google Meet still lacks supported audience evidence. The case remains open for human review.
+
 ## Regression cases and follow-up
 
 1. Put two plans on one page. Attach a user limit only to the first plan and verify that the second never inherits it.

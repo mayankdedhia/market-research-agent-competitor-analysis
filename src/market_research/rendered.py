@@ -14,7 +14,7 @@ def location(folder, url):
     return Path(folder) / (sha256(url.encode()).hexdigest() + ".json")
 
 
-def snapshot(url, today):
+def capture_data(url, today):
     folder = os.getenv("RESEARCH_RENDERED_DIR")
     if not folder:
         return None
@@ -31,10 +31,15 @@ def snapshot(url, today):
             and data["url"] == url
             and isinstance(data["html"], str)
         ):
-            return data["html"]
+            return data
     except (OSError, ValueError, TypeError, KeyError):
         return None
     return None
+
+
+def snapshot(url, today):
+    data = capture_data(url, today)
+    return data["html"] if data else None
 
 
 # Preserve text and structure, omit page scripts, form values and links.
@@ -48,6 +53,8 @@ VISIBLE = """() => {
    for (const attr of ['colspan', 'rowspan']) {
      if (el.hasAttribute(attr)) out.setAttribute(attr, el.getAttribute(attr));
    }
+   if (el.matches('[aria-selected=true],[aria-pressed=true],[data-framer-name=active]') &&
+       /^(Monthly|Annual)$/i.test(el.innerText.trim())) out.setAttribute('aria-selected','true');
    for (const node of el.childNodes) {
      const child = copy(node);
      if (child) out.append(child);
@@ -56,11 +63,19 @@ VISIBLE = """() => {
  };
  const title = document.createElement('title');
  title.textContent = document.title;
- return title.outerHTML + copy(document.body).outerHTML;
+ const currency = document.createElement('span');
+ for (const el of document.querySelectorAll('[role=combobox][aria-label=Currency]')) {
+   if (el.getClientRects().length) {
+     currency.setAttribute('aria-label','Currency');
+     currency.textContent = el.innerText.trim();
+     break;
+   }
+ }
+ return title.outerHTML + currency.outerHTML + copy(document.body).outerHTML;
 }"""
 
 
-def capture(browser, url, folder):
+def capture(browser, url, folder, *, usd=False):
     url = vendor_url(url)
     page = browser.new_page(
         locale="en-US", service_workers="block", accept_downloads=False
@@ -68,6 +83,14 @@ def capture(browser, url, folder):
     try:
         page.goto(url, wait_until="domcontentloaded", timeout=25000)
         page.wait_for_timeout(5000)
+        if usd:
+            selector = page.get_by_role("combobox", name="Currency", exact=True)
+            if selector.inner_text().strip() != "US Dollar $":
+                selector.click()
+                page.get_by_role("option", name="US Dollar $", exact=True).click()
+                page.wait_for_timeout(3500)
+            if selector.inner_text().strip() != "US Dollar $":
+                raise ValueError("US dollar selection could not be verified.")
         html = page.evaluate(VISIBLE)
         if vendor_url(page.url) != url:
             raise ValueError("Confirm the final vendor URL before capturing.")
@@ -88,6 +111,11 @@ def main():
     parser = argparse.ArgumentParser(
         description="Render trusted public pricing URLs in fresh Chromium contexts."
     )
+    parser.add_argument(
+        "--usd",
+        action="store_true",
+        help="Select US Dollar in the page currency control before capture.",
+    )
     parser.add_argument("urls", nargs="+")
     args = parser.parse_args()
     folder = os.getenv("RESEARCH_RENDERED_DIR")
@@ -97,7 +125,7 @@ def main():
         browser = pw.chromium.launch()
         try:
             for url in args.urls:
-                capture(browser, url, Path(folder))
+                capture(browser, url, Path(folder), usd=args.usd)
         finally:
             browser.close()
 

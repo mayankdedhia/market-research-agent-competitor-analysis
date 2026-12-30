@@ -2,6 +2,12 @@
 
 **Repository workflow** — Push each commit to its upstream branch and verify synchronization.
 
+## 2026-12-30 · Phase 5 · US subscription pricing replay
+
+[All four rates](live_validation.md#zoom-pricing-replay) are present in a separate unapproved Zoom preview. Used the selected Zoom currency, Whereby’s monthly host terms, Google’s two-page suite evidence and the US Teams listing. This reused the earlier checked non-price evidence. No paid provider calls or uploads. Google Meet audience support and human acceptance remain open.
+
+`uv run --locked --group visual --group notebooks pytest -q tests/test*.py tests/visual/browser_checks.py` passed 254 tests in 75.68 seconds. Ruff passed. Inspected the standalone table at widths of 1440 and 390 pixels and verified both Google references and the absence of a misleading price chart.
+
 ## 2026-12-30 · Phase 5 · SaaS collection and Zoom rerun
 
 Added [local Chromium capture](../README.md#rendered-saas-pages), market filtering, plan-specific evidence, comparison tables and regression tests. [Zoom results](live_validation.md#zoom-rerun--2026-12-30) cover features for four products, audience for three and price for one. The unrelated Microsoft 365 limit is gone. After the live run, local checks rejected two mismatched locales and one release index snippet. Verified the revised preview without approving or publishing it. Seven model attempts cost USD 0.0044728 plus unmeasured search credits. No retries or trace uploads.

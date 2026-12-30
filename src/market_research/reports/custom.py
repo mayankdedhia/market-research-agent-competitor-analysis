@@ -275,6 +275,8 @@ def custom_brief(key, profiles, version=1, action=None, *, spec):
             for item in profile["support"].get(field, []):
                 ref = bib.cite(item, observed)
                 if field == "Pricing":
+                    if "inclusion" in item:
+                        ref += " " + bib.cite(item["inclusion"], observed)
                     for offer in item["offers"]:
                         text = format_offer(offer)
                         if (

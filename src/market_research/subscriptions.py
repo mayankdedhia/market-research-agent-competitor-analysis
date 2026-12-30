@@ -135,7 +135,22 @@ def subscriptions(soup, name, url, geography):
     currency = market_currency(geography)
     us_page = currency == "USD" and "en-us" in urlsplit(url).path.lower().split("/")
     seen = set()
-    for plan, quote in quotes(soup, name):
+    # Inspect currency declarations only after hidden alternatives have been removed.
+    candidates = list(quotes(soup, name))
+    text = normalize(soup.get_text(" ", strip=True))
+    control = soup.select_one('[aria-label="Currency"]')
+    selected = normalize(control.get_text(" ")) if control else ""
+    declaration = re.search(
+        r"\ball prices (?:are )?(?:in )?\$?USD\b", text, re.IGNORECASE
+    )
+    explicit_usd = selected == "US Dollar $" or bool(declaration)
+    foreign = bool(re.search(r"₹|€|£|\b(?:INR|GBP|CAD|AUD|EUR)\b", text)) or bool(
+        selected and selected != "US Dollar $"
+    )
+    monthly = {
+        normalize(t.get_text(" ")).lower() for t in soup.select("[aria-selected=true]")
+    } == {"monthly"}
+    for plan, quote in candidates:
         description = quote[len(plan) :]
         markers = list(PRICE.finditer(description))
         if len(markers) != 1 or re.search(
@@ -146,7 +161,9 @@ def subscriptions(soup, name, url, geography):
             continue
         marker = markers[0]
         code = marker[0].strip().upper()
-        inferred = code == "$"
+        if code == "$" and foreign:
+            continue
+        inferred = code == "$" and not explicit_usd
         if inferred and (
             not us_page or re.search(r"\b[A-Z]{1,3}\s*$", description[: marker.start()])
         ):
@@ -175,6 +192,17 @@ def subscriptions(soup, name, url, geography):
             terms,
             flags=re.IGNORECASE,
         )
+        # A one-host plan is a host rate only if the vendor explicitly labels
+        # the comparison prices per host and the selected view is monthly.
+        single_host = (
+            monthly
+            and explicit_usd
+            and code == "USD"
+            and re.search(r"\bmonthly price per host\b", text, re.IGNORECASE)
+            and re.match(r"^\d+(?:\.\d{1,2})? per month 1 host\b", terms, re.IGNORECASE)
+        )
+        if single_host:
+            terms = terms.split()[0] + " per host per month billed monthly"
         host = bool(re.search(r"\bhost\b", terms, re.IGNORECASE))
         if host and re.search(
             r"\b(?:user|member|seat|person)s?\b", terms, re.IGNORECASE
@@ -188,6 +216,15 @@ def subscriptions(soup, name, url, geography):
         rate = rates[0] | {"plan": plan, "variant": plan, "currency": code}
         if host:
             rate["unit"] = "host"
+        if single_host:
+            rate["note"] = "1 host" + (
+                " · excludes VAT"
+                if re.search(r"excl\. VAT", text, re.IGNORECASE)
+                else ""
+            )
+            quote += " · Monthly price per host"
+        if explicit_usd and marker[0].strip() == "$":
+            quote += " · " + (declaration[0] if declaration else selected)
         if inferred:
             rate["note"] = "USD inferred from US vendor page"
         key = tuple(rate.items())

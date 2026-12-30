@@ -19,7 +19,7 @@ from .live import KEYS, ROOT, post
 from .live_discovery import ApprovedShortlist, india_product, settings
 from .product_features import descriptions
 from .providers import ADAPTERS
-from .rendered import snapshot
+from .rendered import capture_data
 from .subscriptions import plan_evidence, review_sources
 from .vendor_prices import (
     amazon_listing,
@@ -315,6 +315,23 @@ def check_missing_amazon_price(profile, today):
     profile["issues"].append(issue)
 
 
+def subscription_page(vendor, today, geography):
+    """Read one confirmed page or a fresh operator capture, including bundle proof."""
+    data = capture_data(vendor.url, today)
+    html = data["html"] if data else read_html(vendor.url)
+    if data and "bundle" in data:
+        from .bundle import bundle_rates
+
+        rows = bundle_rates(
+            vendor.name, vendor.url, today, html, data["bundle"], geography
+        )
+        return rows, None, vendor.url, True
+    rows = price_records(
+        vendor.name, "SaaS subscription", vendor.url, today, html, geography=geography
+    )
+    return rows, plan_evidence(vendor, html), vendor.url, bool(data)
+
+
 def collect_custom(
     approved,
     urls,
@@ -350,9 +367,9 @@ def collect_custom(
     direct = {}
 
     def prices(v):
-        saas = spec.kind == "SaaS subscription"
-        rendered = snapshot(v.url, today) if saas else None
-        html = rendered or read_html(v.url)
+        if spec.kind == "SaaS subscription":
+            return subscription_page(v, today, spec.geography)
+        html = read_html(v.url)
         rows = price_records(
             v.name,
             spec.kind,
@@ -372,8 +389,7 @@ def collect_custom(
                 )
         if spec.geography.casefold() == "india":
             rows = [r for r in rows if r["offers"][0]["currency"] == "INR"]
-        page = plan_evidence(v, html) if saas else product_page(v, html)
-        return rows, page, v.url, bool(rendered)
+        return rows, product_page(v, html), v.url, False
 
     def amazon(v):
         url = marketplace[v.name]
@@ -434,7 +450,7 @@ def collect_custom(
                         rates, page, source, rendered = tasks[v, "pricing"].result()
                         if rendered:
                             profile["diagnostics"].append(
-                                "Used a local Chromium capture of the confirmed pricing URL."
+                                "Used a local capture of the confirmed pricing URL."
                             )
                         if spec.kind == "SaaS subscription" and not rates:
                             profile["diagnostics"].append(

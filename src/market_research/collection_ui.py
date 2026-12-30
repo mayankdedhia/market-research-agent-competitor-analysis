@@ -30,6 +30,9 @@ def show_citation(row):
     st.link_button(
         "Open source · " + (row.get("published") or row["provider"]), row["url"]
     )
+    if proof := row.get("inclusion"):
+        st.text(proof["quote"])
+        st.link_button("Verify product inclusion", proof["url"])
 
 
 def show_profiles(profiles):

@@ -182,3 +182,92 @@ def test_dynamic_capture_does_not_copy_hidden_content():
     assert "private" not in html and "80" not in html and "script" not in html
     assert 'colspan="2"' in html
     assert pricing(html)[0]["amount"] == "18"
+
+
+def test_explicit_currency_selector_required_on_global_page():
+    html = """<title>Orbit Calls Pro</title><span aria-label="Currency">US Dollar $</span>
+    <table><tr><th>Feature</th><th>Calls Pro</th></tr>
+    <tr><td>Price</td><td>$13.42/user/mo (annual)</td></tr></table>"""
+    url = "https://suite.example/pricing"
+    (rate,) = pricing(html, url=url)
+    assert rate["amount"] == "13.42" and "note" not in rate
+    assert not pricing(html.replace("US Dollar $", "Indian Rupee ₹"), url=url)
+    assert not pricing(html + "<p>INR 300</p>", url=url)
+    assert not pricing(html, "India", url)
+
+
+def test_monthly_host_needs_all_three_signals():
+    html = """<title>Orbit Calls</title><div aria-selected="true">Monthly</div>
+    <article><h3>Pro</h3>$11.50 per month 1 host<p>12 attendees per meeting</p></article>
+    <p>All prices are in USD, excl. VAT</p><h3>Monthly price per host</h3>"""
+    url = "https://suite.example/plans"
+    (rate,) = pricing(html, url=url)
+    assert (rate["unit"], rate["billing"], rate["amount"]) == (
+        "host",
+        "monthly",
+        "11.50",
+    )
+    for token in (
+        "Monthly price per host",
+        "All prices are in USD",
+        "aria-selected",
+        "1 host",
+    ):
+        assert not pricing(html.replace(token, ""), url=url)
+    assert not pricing(html.replace(">Monthly<", ">Annual<"), url=url)
+
+
+def test_bundle_requires_exact_product_edition_and_annual_payment(
+    tmp_path, monkeypatch
+):
+    import json
+    from datetime import UTC, datetime
+
+    from market_research.custom_collection import subscription_page
+    from market_research.rendered import location
+
+    monkeypatch.setenv("RESEARCH_RENDERED_DIR", str(tmp_path))
+    now = datetime.now(UTC)
+    html = """<title>Orbit Suite rates</title><table>
+    <tr><th></th><th>Flexible Plan</th><th>Annual Plan</th></tr>
+    <tr><td>Monthly payment</td><td>Starter: $14 USD per user</td>
+    <td>Starter: $10 USD per user Plus: $15 USD per user</td></tr></table>"""
+    inclusion = """<title>Orbit Suite editions</title>
+    <h2>Orbit Calls</h2><table><tr><th></th><th>Starter</th><th>Plus</th></tr>
+    <tr><td>Screen sharing</td><td>✔</td><td>Yes</td></tr></table>"""
+    bundle = {
+        "product": "Orbit Calls",
+        "suite": "Orbit Suite",
+        "edition": "Starter",
+        "url": "https://suite.example/editions",
+        "html": inclusion,
+    }
+
+    def replay(proof, prices=html):
+        data = {
+            "html": prices,
+            "url": URL,
+            "captured": now.isoformat(),
+            "bundle": proof,
+        }
+        location(tmp_path, URL).write_text(json.dumps(data))
+        return subscription_page(Vendor("Orbit Calls", URL), now.date(), "US")[0]
+
+    (row,) = replay(bundle)
+    assert row["inclusion"]["url"] == bundle["url"]
+    (rate,) = row["offers"]
+    assert (rate["amount"], rate["billing"], rate["plan"]) == (
+        "10",
+        "monthly",
+        "Orbit Suite Starter",
+    )
+    assert "annual commitment" in rate["note"]
+    for proof in [
+        bundle | {"url": "https://other.example/editions"},
+        bundle | {"html": inclusion.replace("✔", "")},
+        bundle | {"html": inclusion.replace("Orbit Calls", "Orbit Chat")},
+        bundle | {"edition": "Other"},
+    ]:
+        assert not replay(proof)
+    assert not replay(bundle, html.replace("Annual Plan", "Monthly Plan"))
+    assert not replay(bundle, html.replace("$10 USD", "$10 CAD"))

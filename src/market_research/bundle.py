@@ -1,0 +1,160 @@
+"""Confirm a bundled service against an edition matrix and a billing table."""
+
+import argparse
+import json
+import os
+import re
+from datetime import UTC, datetime
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from bs4 import BeautifulSoup
+
+from .evidence import normalize
+from .rendered import location
+from .subscriptions import market_currency, matches
+from .vendor_prices import read_html, vendor_url
+
+
+def tables(soup):
+    for table in soup.select("table"):
+        if table.select_one("table,[rowspan],[colspan],del,s,strike"):
+            continue
+        rows = [
+            [normalize(cell.get_text(" ")) for cell in row.select("th,td")]
+            for row in table.select("tr")
+        ]
+        if len(rows) > 1 and all(len(r) == len(rows[0]) for r in rows):
+            yield table, rows
+
+
+def bundle_rates(name, url, today, html, bundle, geography):
+    if market_currency(geography) != "USD" or name != bundle["product"]:
+        return []
+    source = vendor_url(bundle["url"])
+    suite, edition = bundle["suite"], bundle["edition"]
+    if (
+        urlsplit(source).hostname != urlsplit(url).hostname
+        or source == url
+        or not suite
+        or not edition
+    ):
+        return []
+    pricing = BeautifulSoup(html, "html.parser")
+    inclusion = BeautifulSoup(bundle["html"], "html.parser")
+    for soup in (pricing, inclusion):
+        for node in soup.select("script,style,template,[hidden],[aria-hidden=true]"):
+            node.decompose()
+        if not soup.title or not matches(suite, soup.title.get_text(" ")):
+            return []
+    # A product name in navigation does not establish inclusion in an edition.
+    proof = None
+    for table, rows in tables(inclusion):
+        heading = table.find_previous(["h2", "h3", "h4"])
+        if (
+            not heading
+            or normalize(heading.get_text(" ")) != name
+            or rows[0].count(edition) != 1
+        ):
+            continue
+        idx = rows[0].index(edition)
+        for row in rows[1:]:
+            if idx > 0 and row[0] and row[idx] in ("✔", "✓", "Included", "Yes"):
+                proof = {
+                    "title": normalize(inclusion.title.get_text(" ")),
+                    "url": source,
+                    "quote": f"{name} · {edition} · {row[0]} · {row[idx]}",
+                }
+                break
+    if not proof:
+        return []
+    results = []
+    for _, rows in tables(pricing):
+        for i, heading in enumerate(rows[0][1:], 1):
+            if heading not in ("Annual/Fixed-Term Plan", "Annual Plan"):
+                continue
+            for row in rows[1:]:
+                if row[0] != "Monthly payment":
+                    continue
+                match = re.findall(
+                    r"(?:^|(?<= per user) )"
+                    + re.escape(edition)
+                    + r": \$(\d+(?:\.\d{1,2})?) USD per user\b",
+                    row[i],
+                )
+                if len(match) != 1 or re.search(
+                    r"discount|trial|introductory|first \d|\boff\b",
+                    row[i],
+                    re.IGNORECASE,
+                ):
+                    continue
+                plan = f"{suite} {edition}"
+                results.append(
+                    {
+                        "provider": "Official pricing page",
+                        "url": url,
+                        "observed": str(today),
+                        "published": None,
+                        "title": normalize(pricing.title.get_text(" ")),
+                        "quote": f"{heading} · {row[0]} · {edition}: ${match[0]} USD per user",
+                        "inclusion": proof,
+                        "offers": [
+                            {
+                                "amount": match[0],
+                                "plan": plan,
+                                "variant": plan,
+                                "unit": "user",
+                                "currency": "USD",
+                                "period": "month",
+                                "billing": "monthly",
+                                "note": f"Suite price including {name} · annual commitment",
+                            }
+                        ],
+                    }
+                )
+    return results if len(results) == 1 else []
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Check a USD bundle price against two official pages on the same host."
+    )
+    for key in ("product", "suite", "edition", "pricing", "inclusion"):
+        parser.add_argument("--" + key, required=True)
+    args = parser.parse_args()
+    folder = os.getenv("RESEARCH_RENDERED_DIR")
+    if not folder:
+        parser.error("Set RESEARCH_RENDERED_DIR to a private local directory first.")
+    url = vendor_url(args.pricing)
+    source = vendor_url(args.inclusion)
+    if urlsplit(source).hostname != urlsplit(url).hostname:
+        parser.error("Both pages must have the same hostname.")
+
+    def evidence(page):
+        soup = BeautifulSoup(read_html(page), "html.parser")
+        return "".join(str(t) for t in soup.select("title,h2,h3,h4,table"))
+
+    html = evidence(url)
+    bundle = {
+        "product": args.product,
+        "suite": args.suite,
+        "edition": args.edition,
+        "url": source,
+        "html": evidence(source),
+    }
+    now = datetime.now(UTC)
+    rows = bundle_rates(args.product, url, now.date(), html, bundle, "United States")
+    if not rows:
+        parser.error("No unique annual USD price with confirmed product inclusion.")
+    payload = json.dumps(
+        {"url": url, "captured": now.isoformat(), "html": html, "bundle": bundle}
+    )
+    if len(payload) > 4_000_000:
+        parser.error("Evidence exceeds the capture limit.")
+    Path(folder).mkdir(parents=True, exist_ok=True, mode=0o700)
+    location(folder, url).write_text(payload)
+    print(rows[0]["quote"], rows[0]["inclusion"]["quote"], sep="\n")
+
+
+if __name__ == "__main__":
+    main()

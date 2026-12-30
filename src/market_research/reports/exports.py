@@ -62,7 +62,7 @@ body{font:17px/1.55 system-ui;color:#183b39;margin:auto;padding:4%;max-width:105
 h1,h2{font-family:Georgia,serif;line-height:1.2}h1{border-top:6px solid #14776b;padding-top:1em}
 summary{cursor:pointer;font-weight:bold;color:#09665d}a{color:#09665d}table{display:block;overflow:auto;border-collapse:collapse}
 td,th{text-align:left;vertical-align:top;min-width:7rem;padding:.6rem;border-bottom:1px solid #bed3cc}
-th,tr:nth-child(even){background:#edf5f2}
+th{overflow-wrap:normal}th,tr:nth-child(even){background:#edf5f2}
 @media(max-width:720px){
 thead{display:block;position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
 table,tbody,tr,td{display:block}tr{margin-bottom:1rem;border:1px solid #bed3cc}

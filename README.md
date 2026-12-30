@@ -57,6 +57,24 @@ Chromium opens each page in a fresh context, executes site scripts and waits fiv
 
 Verify the storefront region. Browser language does not fix location. The collector filters known market currencies and labels a bare dollar sign inferred from an explicit US English path for a US request. It skips ambiguous promotions, missing billing terms and unsupported layouts. A host license stays separate from a user seat. Product overview pages can support features even when a suite price cannot be attributed to the product. Review the plan names beside each claim before approving.
 
+#### USD views and bundled subscriptions
+
+To reproduce the [Zoom pricing check](docs/live_validation.md#zoom-pricing-replay), keep the same private capture directory configured. These commands read public pages and do not invoke the search or model providers.
+
+```sh
+export RESEARCH_RENDERED_DIR="$PWD/storage/rendered"
+uv run --locked --group visual --group notebooks python -m market_research.rendered --usd 'https://www.zoom.com/en/products/collaboration-tools/zoom-workplace-pro/'
+uv run --locked --group visual --group notebooks python -m market_research.rendered 'https://whereby.com/information/meetings/pricing' 'https://www.microsoft.com/en-us/microsoft-teams/compare-microsoft-teams-business-options'
+uv run --locked --group visual --group notebooks python -m market_research.bundle \
+  --product 'Google Meet' --suite 'Google Workspace' --edition 'Business Starter' \
+  --pricing 'https://knowledge.workspace.google.com/admin/billing/compare-flexible-and-annual-fixed-term-payment-plans' \
+  --inclusion 'https://knowledge.workspace.google.com/admin/getting-started/editions/compare-business-editions'
+```
+
+Use `--usd` only for a page with an accessible Currency selector and a US Dollar option. Confirm the selected currency in the rendered page. The collector checks for conflicting currencies. A single-host monthly offer requires explicit vendor currency, an active monthly selection and per-host pricing evidence.
+
+For a bundle, enter the exact `--pricing` URL as the official page. The helper checks the product heading and edition column on a second page from the same hostname, then reads the edition’s monthly payment under an annual plan. It supports USD tables with these explicit labels. The brief cites both pages and retains the commitment. The capture expires under the same 30-minute rule. Verify that the suite and edition fit the decision before approving.
+
 ### Offline sample
 
 Choose **Try Canvasport sample** to run the fictional example. To exercise the parser, try `Canvasport in India, exclude Teams, last 30 days` and select **Propose new plan**. The offline parser understands a company name, optional region, and comma-separated exclusions and news periods. Check the preview for other wording. Try `Mercury competitors` to see the clarification step.
