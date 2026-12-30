@@ -1,5 +1,7 @@
 # Evaluation strategy
 
+[Phase 5 results · 30 December 2026](phase5_results.md) — 258 tests passed. Both live cases remain open and the timed pilot has not started.
+
 Measure the complete workflow using the [release pilot](release.md#end-to-end-acceptance). A user must approve, download and open a shareable three-rival report in under 15 minutes. The target is at least eight passes across ten trials. Agent metrics diagnose failures. The human pilot remains open.
 
 ## Offline baseline

@@ -1,5 +1,7 @@
 # Market Research Agent — Competitor Analysis
 
+[Phase 5 results · 30 December 2026](docs/phase5_results.md) — 258 tests passed. Both live cases remain open and the timed pilot has not started.
+
 **[Phase 5 · Offline evaluation](docs/evaluation_strategy.md#offline-baseline)** — Run [Notebook 08](notebooks/08_agent_evaluations.ipynb) to score two synthetic comparisons and see how a billing error affects the result. Live acceptance and the timed pilot remain open.
 
 **[Phase 4.3 · Custom research](docs/release.md#phase-43-generalized-live-agentic-research)** — Confirm a physical product or SaaS subscription, approve one to three rivals and review cited evidence. Revise the recommendation and approve the [files to download](#review-and-export). [Notebook 09](notebooks/09_end_to_end_research.ipynb) replays both categories with synthetic data. Live acceptance is pending.

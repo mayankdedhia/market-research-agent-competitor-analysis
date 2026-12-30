@@ -2,6 +2,10 @@
 
 **Repository workflow** — Push each commit to its upstream branch and verify synchronization.
 
+## 2026-12-30 · Phase 5 · Results publication
+
+[Scorecard and raw timings](phase5_results.md) for 6a369ac. The combined run passed 258/258 in 75.65 seconds with two SDK warnings and zero skips. All six synthetic checks passed across ten repetitions. The two live Zoom attempts used 14 model calls costing USD 0.0108432 and 22 searches with unmeasured cost. The US hosted dataset check still returned HTTP 403. No pilot participants or confirmed end-to-end passes. Keep Phase 5 open.
+
 ## 2026-12-30 · Phase 5 · Google Meet audience and LangSmith SDK
 
 [Google Meet audience verification](live_validation.md#google-meet-audience-replay) completed on the same-day pricing draft. All four products now have cited features, pricing and audience information. Reviewed the HTML at 1440 and 390 pixels. No approval or pilot score.
