@@ -36,12 +36,7 @@ def snapshot(approved, profiles):
             for k in ("name", "website", "observed", "status", "support", "conflicts")
         }
         if i:
-            e = approved.rivals[i - 1].evidence[0]
-            row["selection"] = {
-                "reason": e.assessment.reason,
-                "url": str(e.page.url),
-                "title": e.page.title[:160],
-            }
+            row["selection"] = approved.rivals[i - 1].selection
         result[name] = row
     return result
 

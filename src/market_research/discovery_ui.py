@@ -6,8 +6,11 @@ from .collection_ui import show_collection
 from .live_discovery import (
     clarification,
     discover_live,
+    india_offer,
+    india_product,
     public_scope,
     query_for,
+    rank_matches,
     suggest,
 )
 
@@ -80,12 +83,25 @@ def show_discovery(plan, pending):
             )
             return
     review = state.discovery_review
+    # Existing sessions can still hold a shortlist ranked under the old rules.
+    if india_product(spec):
+        evidence = [item for match in review.ranked for item in match.evidence]
+        if any(not india_offer(item) for item in evidence):
+            review = rank_matches(spec, evidence, review.warnings)
+            state.discovery_review = review
+            state.pop("choices_" + token, None)
+            state.pop("approved_shortlist", None)
+            clear_collection()
     for warning in review.warnings:
         st.warning(warning)
     st.subheader("Review alternatives")
     st.caption(
         "Model estimates · Product fit 4, buyer fit 3, regional evidence 2, additional source 1. Verify availability and the cited passages before approving."
     )
+    if india_product(spec):
+        st.caption(
+            "India shortlist requires a cited rupee price with Indian context or an explicit Indian sale or delivery statement. Check current stock before approval."
+        )
     names = [m.name for m in review.ranked]
     selected = []
     if len(names) < 3:
@@ -121,7 +137,7 @@ def show_discovery(plan, pending):
         state.approved_shortlist = review.approve(selected)
     if "approved_shortlist" in state:
         st.success("Shortlist approved for this session.")
-        show_collection(state.approved_shortlist, token)
+        show_collection(state.approved_shortlist, token, session_id=plan.session_id)
     if names:
         st.subheader("Selection evidence")
     for i, m in enumerate(review.ranked, 1):

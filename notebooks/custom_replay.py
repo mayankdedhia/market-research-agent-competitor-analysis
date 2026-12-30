@@ -30,7 +30,9 @@ def replay_custom(kind):
     names = ["Aster", "Beacon", "Cedar", "Delta"]
     pages = [
         Page(
-            HttpUrl(f"https://guide.example/{n}"), n, f"{n} for {scope.buyer} in India."
+            HttpUrl(f"https://guide.example/{n}"),
+            n,
+            f"{n} available in India for {scope.buyer}.",
         )
         for n in names
     ]

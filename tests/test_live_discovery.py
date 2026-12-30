@@ -24,7 +24,7 @@ def row(name, **changes):
     return {
         "name": name,
         "source": 1,
-        "quote": f"{name} in India",
+        "quote": f"{name} available in India",
         "reason": "Comparable use",
         "product": 4,
         "buyer": 3,
@@ -36,7 +36,7 @@ def fixture(rows, provider="Exa"):
     page = Page(
         HttpUrl(f"https://{provider}.example"),
         "",
-        ", ".join(f"{r['name']} in India" for r in rows),
+        ", ".join(f"{r['name']} available in India" for r in rows),
     )
     return list(live.assessments(json.dumps({"candidates": rows}), provider, [page]))
 
@@ -108,7 +108,10 @@ def test_partial_failure_and_disclosure(monkeypatch):
             raise ConnectionError
         return {
             "results": [
-                {"title": ", ".join(f"{n} in India" for n in NAMES), "url": url}
+                {
+                    "title": ", ".join(f"{n} available in India" for n in NAMES),
+                    "url": url,
+                }
             ]
         }
 
@@ -285,3 +288,229 @@ def test_insufficient_matches_show_disabled_approval(monkeypatch):
         if count < 3:
             assert any(f"{count} of 3 required" in w.value for w in app.warning)
         assert "approved_shortlist" not in app.session_state
+
+
+def test_eylys_suggestion_unlocks_category_search(monkeypatch):
+    plan = PlanDraft.propose("Eylys Eye Massager in India")
+    buyer = "Individuals seeking eye relaxation and relief"
+    monkeypatch.setattr(
+        live, "settings", lambda: ({"OPENROUTER_API_KEY": "test"}, None)
+    )
+
+    def suggest_details(client, key, budget, prompt, user, **kwargs):
+        assert "competitor search" in prompt
+        assert json.loads(user) == {
+            "target": "Eylys Eye Massager",
+            "geography": "India",
+        }
+        return json.dumps(
+            {
+                "brand": "Eylys",
+                "kind": "Physical product",
+                "market": "eye massagers",
+                "buyer": buyer,
+                "question": "",
+            }
+        )
+
+    monkeypatch.setattr(live, "complete", suggest_details)
+    updated, question = live.suggest(plan, plan.confirmation)
+    assert not question and not live.clarification(updated.spec)
+    assert (
+        live.query_for(updated.spec)
+        == "Eylys Eye Massager alternatives eye massagers in India buy price INR"
+    )
+    assert live.public_scope(updated.spec)["buyer"] == buyer
+
+
+def test_product_names_must_appear_verbatim_in_quote():
+    quote = "Aster Supreme — Best Overall"
+    page = Page(HttpUrl("https://shop.example"), "Eye massagers in India", quote)
+    rows = [
+        row("Aster Supreme Eye Massager", quote=quote),
+        row("Aster Supreme", quote=quote),
+    ]
+    evidence = live.assessments(json.dumps({"candidates": rows}), "Exa", [page])
+    assert [e.assessment.name for e in evidence] == ["Aster Supreme"]
+
+
+def test_manual_urls_survive_hidden_form_and_retry(monkeypatch):
+    def render():
+        import streamlit as st
+
+        from market_research.collection_ui import show_collection
+
+        if st.toggle("Update product URLs", value=True):
+            show_collection(
+                st.session_state.shortlist, "draft", saved=st.session_state.saved
+            )
+
+    shortlist = live.rank_matches(PLAN.spec, fixture([row(n) for n in NAMES])).approve(
+        NAMES[:3]
+    )
+    names = [PLAN.spec.target, *NAMES[:3]]
+    urls = [
+        f"https://{n}.example/products/eye"
+        for n in ["target", "aster", "beacon", "cedar"]
+    ]
+    calls = []
+
+    def collect(approved, submitted, *, retry):
+        calls.append((list(submitted), retry))
+        raise ConnectionError
+
+    monkeypatch.setattr("market_research.collection_ui.collect_custom", collect)
+    app = AppTest.from_function(render)
+    app.session_state.shortlist = shortlist
+    app.session_state.saved = {name: {"website": ""} for name in names}
+    app.run()
+    for widget, url in zip(app.text_input, urls, strict=True):
+        widget.set_value(url)
+    app.run()
+    app.toggle[0].set_value(False).run()
+    app.toggle[0].set_value(True).run()
+    assert [w.value for w in app.text_input] == urls
+    app.checkbox[0].check().run()
+    app.button[-1].click().run()
+    assert calls == [(urls, True)]
+    assert [w.value for w in app.text_input] == urls
+    app.text_input[2].set_value("").run()
+    app.toggle[0].set_value(False).run()
+    app.toggle[0].set_value(True).run()
+    assert app.text_input[2].value == ""
+
+
+def test_rediscovery_restores_urls_by_product_only_in_same_plan():
+    def render():
+        import streamlit as st
+
+        from market_research.collection_ui import show_collection
+
+        state = st.session_state
+        show_collection(state.shortlist, state.token, session_id=state.plan_id)
+
+    review = live.rank_matches(PLAN.spec, fixture([row(n) for n in NAMES]))
+    app = AppTest.from_function(render)
+    app.session_state.shortlist = review.approve(NAMES[:3])
+    app.session_state.plan_id = "first"
+    app.session_state.token = "attempt1"
+    app.run()
+    for widget, name in zip(app.text_input[1:], NAMES[:3], strict=True):
+        widget.set_value(f"https://{name}.example/buy")
+    app.run()
+    app.session_state.shortlist = review.approve(["Cedar", "Delta", "Aster"])
+    app.session_state.token = "attempt2"
+    app.run()
+    assert [w.value for w in app.text_input] == [
+        "",
+        "https://Cedar.example/buy",
+        "",
+        "https://Aster.example/buy",
+    ]
+    app.session_state.plan_id = "second"
+    app.session_state.token = "attempt3"
+    app.run()
+    assert [w.value for w in app.text_input] == [""] * 4
+
+
+def test_tavily_cites_original_passages_after_target_filter(monkeypatch):
+    plan = PLAN.edit(website="https://eylys.example/")
+    env = {"TAVILY_API_KEY": "test", "OPENROUTER_API_KEY": "test"}
+    monkeypatch.setattr(live, "settings", lambda: (env, None))
+    quote = "Aster | adjustable heat — ₹3,999"
+    results = [
+        {"url": f"https://shop.eylys.example/{i}", "title": "Eylys"} for i in range(6)
+    ] + [
+        {
+            "url": "https://reviews.example/list",
+            "title": "Best eye massagers",
+            "content": quote,
+        }
+    ]
+    monkeypatch.setattr(live, "post", lambda *args, **kwargs: {"results": results})
+    candidate = row("Aster", passage=2)
+    del candidate["quote"]
+    candidates = [candidate]
+
+    def complete(client, key, budget, prompt, user, **kwargs):
+        assert json.loads(user)["pages"] == [
+            [1, [[1, "Best eye massagers"], [2, quote]]]
+        ]
+        return json.dumps({"candidates": candidates})
+
+    monkeypatch.setattr(live, "complete", complete)
+    assert plan.spec.website not in live.query_for(plan.spec)
+    review = live.discover_live(plan, plan.confirmation)
+    assert review.ranked[0].evidence[0].assessment.quote == quote
+    assert not any("Tavily" in w for w in review.warnings)
+    candidates[:] = [
+        candidate | change
+        for change in (
+            {"passage": 1},
+            {"source": 2},
+            {"passage": 99},
+            {"name": "Ghost"},
+            {"quote": "forged"},
+        )
+    ]
+    rejected = live.discover_live(plan, plan.confirmation)
+    assert not rejected.ranked
+    assert "citation checks" in rejected.warnings[0]
+    candidates.clear()
+    assert (
+        "proposed no alternatives"
+        in live.discover_live(plan, plan.confirmation).warnings[0]
+    )
+
+
+@pytest.mark.parametrize(
+    "detail,region,expected",
+    [
+        ("with Bluetooth and soothing heat", 2, False),
+        ("sold by Homedics USA for USD 39", 2, False),
+        ("featured in India’s top 10", 2, False),
+        ("not available in India at ₹3,999", 2, False),
+        ("out of stock | INR 3,999", 2, False),
+        ("available in India", 1, False),
+        ("available in India", 2, True),
+        ("| ₹3,999 | Check price", 2, True),
+        ("| Rs. 3,999", 2, True),
+        ("$39. Other product available in India", 2, False),
+    ],
+)
+def test_india_shortlist_requires_local_product_evidence(detail, region, expected):
+    name = "HoMedics NuView Cordless Eye Massager"
+    quote = f"{name} {detail}"
+    page = Page(
+        HttpUrl("https://guide.example/list"), "Best eye massagers in India", quote
+    )
+    raw = json.dumps({"candidates": [row(name, quote=quote, region=region)]})
+    evidence = list(live.assessments(raw, "Tavily", [page]))
+    assert len(evidence) == 1
+    assert bool(live.rank_matches(PLAN.spec, evidence).ranked) is expected
+    assert live.rank_matches(PLAN.edit(geography="worldwide").spec, evidence).ranked
+
+
+def test_existing_india_session_rechecks_old_shortlist_without_provider_calls():
+    def render():
+        import streamlit as st
+
+        from market_research.discovery_ui import show_discovery
+
+        show_discovery(st.session_state.plan, False)
+
+    stale = live.Review(
+        PLAN.spec,
+        tuple(live.Match((e,)) for e in fixture([row(n, region=1) for n in NAMES])),
+        (),
+    )
+    app = AppTest.from_function(render)
+    app.session_state.plan = PLAN
+    app.session_state.discovery_token = PLAN.confirmation
+    app.session_state.discovery_review = stale
+    app.session_state.approved_shortlist = stale.approve(NAMES[:3])
+    app.run()
+    assert not app.exception
+    assert not app.session_state.discovery_review.ranked
+    assert "approved_shortlist" not in app.session_state
+    assert any("India availability" in warning.value for warning in app.warning)

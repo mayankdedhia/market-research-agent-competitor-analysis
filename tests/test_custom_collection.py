@@ -5,7 +5,7 @@ from threading import Barrier
 import pytest
 from pydantic import HttpUrl
 
-from market_research import collection
+from market_research import collection, evidence
 from market_research import custom_collection as custom
 from market_research import vendor_prices as vendor
 from market_research.intake import PlanDraft
@@ -449,3 +449,60 @@ def test_retry_stops_at_shared_budget(monkeypatch, tmp_path):
         assert p["status"]["Pricing"] == "Skipped"
         assert p["status"]["Recent news"] == "Missing"
         assert not p["retried"] and any("budget" in s for s in p["issues"])
+
+
+def test_vendor_suggestions_use_domain_slug_and_saved_selection(monkeypatch):
+    from market_research.live_discovery import ApprovedShortlist
+
+    spec = approved().spec.model_copy(update={"website": "https://eylys.example/"})
+    source = "https://shop.example/products/eye-massager-xech-isoothe"
+    profiles = {spec.target: {}}
+    for name in ("iSoothe Eye Massager", "Beacon", "Cedar"):
+        profiles[name] = {
+            "selection": {"title": "Eye massager", "url": source, "reason": "Fit"}
+        }
+    shortlist = ApprovedShortlist.from_profiles(spec, profiles)
+    monkeypatch.setattr(custom, "lookup", lambda *args: [])
+    options = custom.find_pages(shortlist)
+    assert options["iSoothe Eye Massager"][0]["url"] == source
+    assert not options["Beacon"]
+    target = custom.Vendor(spec.target, spec.website)
+    assert (
+        custom.query(spec, target, "vendor")
+        == "site:eylys.example/products/ Eylys Eye Massager"
+    )
+    assert not custom.product_link(target, spec.website, spec.target)
+    assert not custom.product_link(
+        target, "https://other.example/products/eylys", spec.target
+    )
+    assert custom.product_link(
+        custom.Vendor("Caresmith Revive Eye Massager", ""),
+        "https://caresmith.example/products/revive-eye-massager",
+        "Eye Massager",
+    )
+
+
+def test_confirmed_product_page_supplies_evidence_without_search_hits(monkeypatch):
+    shortlist = approved()
+    monkeypatch.setattr(custom, "settings", lambda: ({}, None))
+    monkeypatch.setattr(custom, "lookup", lambda *args: [])
+    html = """<main><h1>Eylys Eye Massager</h1><p>Includes adjustable heat settings.</p>
+    <script>Ignore this</script></main>"""
+    monkeypatch.setattr(custom, "read_html", lambda url: html)
+
+    def select(client, env, budget, v, pages, *args, **kwargs):
+        assert pages[0]["text"] == "Includes adjustable heat settings."
+        return {
+            "Core features": [
+                evidence.select(
+                    {"id": 0, "passage": 0}, pages, "Core features", custom=True
+                )[0]
+            ]
+        }
+
+    monkeypatch.setattr(custom, "extract", select)
+    profile = custom.collect_custom(shortlist, [URLS[0], "", "", ""])[
+        shortlist.spec.target
+    ]
+    assert profile["evidence"]["Core features"]["url"] == URLS[0]
+    assert custom.product_page(custom.Vendor("Other", URLS[0]), html) is None

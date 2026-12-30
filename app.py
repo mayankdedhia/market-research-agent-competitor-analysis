@@ -13,9 +13,11 @@ import streamlit as st
 from market_research import Research
 from market_research.asana_ui import show_asana, show_coverage
 from market_research.collection import BY_DOMAIN
+from market_research.collection_ui import show_collection
 from market_research.discovery_sample import replay
 from market_research.discovery_ui import show_discovery
 from market_research.intake import Chart, Display, PlanDraft
+from market_research.live_discovery import ApprovedShortlist
 from market_research.product_search import search_products, search_query
 from market_research.reports import ACTIONS, RIVALS
 from market_research.reports.briefing import split_sources
@@ -439,6 +441,15 @@ def review(service, key):
     draft = service.review(key)
     if (profiles := service.profiles(key)) and not service.scope(key).kind:
         show_coverage(profiles)
+    elif profiles and st.toggle("Update product URLs", key="refresh_" + key):
+        st.caption(
+            "Reuse this shortlist. Collection uses provider credits and creates a separate draft when saved. The original stays unchanged."
+        )
+        approved = ApprovedShortlist.from_profiles(service.scope(key), profiles)
+        updated = show_collection(approved, key, saved=profiles)
+        if updated and st.button("Create updated draft", type="primary"):
+            dispatch(service.enqueue_custom(approved, updated))
+        return
     briefing(draft)
     st.divider()
     domains = None if service.progress(key) else sample_selection(draft, key)

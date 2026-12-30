@@ -60,25 +60,33 @@ def show_profiles(profiles):
                         st.text(entry)
 
 
-def show_collection(approved, token):
+def show_collection(approved, token, saved=None, *, session_id=None):
     state = st.session_state
+    prefix = f"refresh_{token}_" if saved else ""
+    options, collected, confirmed = (
+        prefix + k for k in ("vendor_options", "custom_profiles", "collection_urls")
+    )
     names = products(approved)
+    # Streamlit removes widget values when the form is hidden. Keep edits by
+    # product across rediscovery, reordering and retry, including explicit blanks.
+    scope = (session_id or token, approved.spec.target, approved.spec.website)
+    edits = state.setdefault("vendor_url_edits", {}).setdefault(scope, {})
     st.subheader("Confirm vendor pages")
     st.caption(
         "Use official product pages for physical items and pricing pages for subscriptions. Check the seller, region and variant. Leave a page blank for news only."
     )
-    if "vendor_options" not in state:
+    if options not in state:
         st.caption(
-            "Optional lookup · Up to four searches using product names, market and geography via Tavily, Exa or Context.dev. Search credits apply."
+            "Optional lookup · Up to four searches using product names, target domain, market and geography via Tavily, Exa or Context.dev. Search credits apply."
         )
         if st.button("Find vendor pages", key="lookup_" + token):
             with st.spinner("Finding possible vendor pages…"):
-                state.vendor_options = find_pages(approved)
+                state[options] = find_pages(approved)
     urls = []
     for i, name in enumerate(names):
         st.text(name)
         key = f"vendor_{token}_{i}_{name}"
-        pages = state.get("vendor_options", {}).get(name, [])
+        pages = state.get(options, {}).get(name, [])
         if pages:
             with st.expander(f"Review links for product {i + 1}"):
                 for j, page in enumerate(pages):
@@ -88,19 +96,33 @@ def show_collection(approved, token):
                     left.link_button("Open page", page["url"])
                     if right.button("Use this page", key=f"pick_{key}_{j}"):
                         state[key] = page["url"]
-        elif "vendor_options" in state:
+        elif options in state:
             st.caption("No suggested page. Enter a vendor URL manually or leave blank.")
         if key not in state:
-            state[key] = approved.spec.website if i == 0 else ""
+            default = (
+                saved[name]["website"]
+                if saved
+                else (approved.spec.website if i == 0 else "")
+            )
+            state[key] = edits.get(name, default)
         urls.append(
             st.text_input(
                 f"Official URL {i + 1}",
                 key=key,
             ).strip()
         )
-    if state.get("collection_urls") != urls:
-        state.pop("custom_profiles", None)
-        state.collection_urls = urls
+        edits[name] = urls[-1]
+        if (
+            approved.spec.kind == "Physical product"
+            and urls[-1]
+            and urls[-1].rstrip("/").count("/") == 2
+        ):
+            st.caption(
+                "This looks like a homepage. Use the exact product page for pricing and features."
+            )
+    if state.get(confirmed) != urls:
+        state.pop(collected, None)
+        state[confirmed] = urls
     try:
         vendors = vendors_for(approved, urls)
     except ValueError:
@@ -108,9 +130,14 @@ def show_collection(approved, token):
             "Use distinct public HTTPS vendor domains, without credentials or fragments. Keep the target on its approved domain."
         )
         return
-    if "custom_profiles" in state:
-        show_profiles(state.custom_profiles)
-        return
+    if collected in state:
+        show_profiles(state[collected])
+        return state[collected]
+    if any(not url for url in urls):
+        st.info(
+            "News only until you add a product URL for "
+            + ", ".join(v.name for v in vendors if not v.url)
+        )
     retry = st.checkbox(
         "Allow one retry for missing or conflicting fields", key="retry_" + token
     )
@@ -129,14 +156,14 @@ def show_collection(approved, token):
                 st.code(query(approved.spec, vendor, "news", FIELDS), language=None)
     limit = 8 if retry else 4
     st.caption(
-        f"Up to {limit} direct vendor reads and {limit * 2} searches via Tavily, Exa or Context.dev. Search credits apply. OpenRouter receives product names and search passages for up to {limit} GPT-4.1 mini requests (${limit / 100:.2f} total model limit). The shared model budget also applies."
+        f"Up to {limit} direct vendor reads and {limit * 2} searches via Tavily, Exa or Context.dev. Search credits apply. OpenRouter receives product names, confirmed product page excerpts and search passages for up to {limit} GPT-4.1 mini requests (${limit / 100:.2f} total model limit). The shared model budget also applies."
     )
     if st.button(
         "Confirm pages and collect", type="primary", key=f"collect_{token}_{retry}"
     ):
         try:
             with st.spinner("Collecting pricing, features, positioning and news…"):
-                state.custom_profiles = collect_custom(approved, urls, retry=retry)
+                state[collected] = collect_custom(approved, urls, retry=retry)
         except (ValueError, RuntimeError, ArithmeticError, OSError):
             st.error(
                 "Collection unavailable. Check provider settings and the model budget."

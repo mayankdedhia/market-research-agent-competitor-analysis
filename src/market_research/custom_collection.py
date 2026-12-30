@@ -1,12 +1,15 @@
 """Bounded, parallel evidence collection for one approved custom comparison."""
 
 import os
+import re
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from threading import Event
+from urllib.parse import urlsplit
 
 import httpx
+from bs4 import BeautifulSoup
 from dotenv import dotenv_values
 
 from .collection import extract, provider_for, publication
@@ -72,6 +75,10 @@ def query(spec, vendor, kind, retry_fields=()):
         )
         return f"{base} {terms} last {spec.days} days"
     if kind == "vendor":
+        if spec.kind == "Physical product":
+            if vendor.url:
+                return f"site:{vendor.domain}/products/ {vendor.name}"
+            return f"{vendor.name} {spec.geography} official product inurl:products"
         return f"{base} official website product pricing"
     terms = "features benefits"
     if retry_fields:
@@ -117,9 +124,12 @@ def lookup(env, spec, vendor, kind, retry_fields=()):
             page = adapter.parse({"results": [row]})[0]
         except ConnectionError:
             continue
-        if page.url.scheme != "https" or not matches(
-            vendor.name, page.title + " " + page.excerpt
-        ):
+        if page.url.scheme != "https":
+            continue
+        if kind == "vendor" and spec.kind == "Physical product":
+            if not product_link(vendor, str(page.url), page.title):
+                continue
+        elif not matches(vendor.name, page.title + " " + page.excerpt):
             continue
         if kind == "product" and not (
             page.url.host == vendor.domain
@@ -148,19 +158,95 @@ def lookup(env, spec, vendor, kind, retry_fields=()):
     return results
 
 
+def product_link(vendor, url, title):
+    """Loose title and slug matching for suggestions only, never evidence."""
+    try:
+        parts = urlsplit(vendor_url(url.split("#")[0]))
+    except ValueError:
+        return False
+    host = identity(url)
+    if vendor.url and host != vendor.domain and not host.endswith("." + vendor.domain):
+        return False
+    if parts.path in ("", "/") or any(
+        host == d or host.endswith("." + d)
+        for d in (
+            "amazon.in",
+            "amazon.com",
+            "flipkart.com",
+            "shopsy.in",
+            "tradeindia.com",
+            "indiamart.com",
+            "youtube.com",
+            "facebook.com",
+            "instagram.com",
+        )
+    ):
+        return False
+    words = re.findall(r"\w+", vendor.name.casefold())
+    text = f"{host} {parts.path} {title}".casefold()
+    return bool(words) and all(matches(word, text) for word in words)
+
+
 def find_pages(approved):
     env = dotenv_values(ROOT / ".env", interpolate=False) | dict(os.environ)
 
+    selections = {m.name: m.selection for m in approved.rivals}
+
     def find(name):
+        spec = approved.spec
+        vendor = Vendor(name, spec.website if name == spec.target else "")
         try:
-            return lookup(env, approved.spec, Vendor(name, ""), "vendor")
+            rows = lookup(env, spec, vendor, "vendor")
         except (OSError, ValueError):
-            return []
+            rows = []
+        if spec.kind == "Physical product":
+            source = selections.get(name)
+            if source and product_link(vendor, source["url"], source["title"]):
+                rows.insert(0, source)
+            rows.sort(key=lambda r: "/products/" not in urlsplit(r["url"]).path)
+        return list({r["url"]: r for r in rows}.values())
 
     with ThreadPoolExecutor(max_workers=4) as pool:
         return dict(
             zip(products(approved), pool.map(find, products(approved)), strict=True)
         )
+
+
+def product_page(vendor, html):
+    soup = BeautifulSoup(html, "html.parser")
+    title = normalize(soup.title.get_text(" ")) if soup.title else ""
+    main = soup.find("main") or soup
+    for tag in main.select(
+        "script, style, nav, footer, noscript, template, aside, [hidden]"
+    ):
+        tag.decompose()
+    heading = main.find("h1")
+    if heading:
+        title = normalize(title + " " + heading.get_text(" "))
+    if not matches(vendor.name, title):
+        # Some stores put the model in a labelled specifications block.
+        details = normalize(main.get_text(" "))
+        brand, _, model = vendor.name.partition(" ")
+        if not model or not matches(f"Brand {brand} Item Name {model}", details):
+            return None
+        title = vendor.name
+    blocks = main.select("p, li, dd")
+    descriptions = (
+        normalize(b.get_text(" ")) for b in blocks if not b.find(["p", "li"])
+    )
+    text = " | ".join(
+        dict.fromkeys(t for t in descriptions if t and not t.startswith("Open media "))
+    )
+    if not text.strip(" |"):
+        return None
+    return {
+        "kind": "product",
+        "url": vendor.url,
+        "title": title[:160],
+        "text": text[:3200],
+        "published": None,
+        "provider": "Confirmed product page",
+    }
 
 
 def collect_custom(approved, urls, *, retry=False):
@@ -185,11 +271,15 @@ def collect_custom(approved, urls, *, retry=False):
         for v in vendors
     }
 
+    direct = {}
+
     def prices(v):
-        rows = price_records(v.name, spec.kind, v.url, today, read_html(v.url))
+        html = read_html(v.url)
+        rows = price_records(v.name, spec.kind, v.url, today, html)
         if spec.geography.casefold() == "india":
             rows = [r for r in rows if r["offers"][0]["currency"] == "INR"]
-        return rows
+        page = product_page(v, html) if spec.kind == "Physical product" else None
+        return rows, page
 
     def select(v, pages, fields):
         if budget_blocked.is_set():
@@ -234,7 +324,25 @@ def collect_custom(approved, urls, *, retry=False):
             pending = {}
             for v, fields in requested.items():
                 profile = profiles[v.name]
+                if (v, "pricing") in tasks:
+                    try:
+                        rates, page = tasks[v, "pricing"].result()
+                        reconcile_prices(profile, rates)
+                        if page:
+                            direct[v] = page
+                    except (
+                        httpx.HTTPError,
+                        OSError,
+                        ValueError,
+                        LookupError,
+                        RecursionError,
+                    ):
+                        profile["diagnostics"].append(
+                            "Vendor page unavailable or unreadable."
+                        )
                 pages = []
+                if v in direct and any(KINDS[f] == "product" for f in fields):
+                    pages.append(direct[v])
                 for kind in ("product", "news"):
                     if (v, kind) not in tasks:
                         continue
@@ -266,19 +374,6 @@ def collect_custom(approved, urls, *, retry=False):
 
             for v in requested:
                 profile = profiles[v.name]
-                if (v, "pricing") in tasks:
-                    try:
-                        reconcile_prices(profile, tasks[v, "pricing"].result())
-                    except (
-                        httpx.HTTPError,
-                        OSError,
-                        ValueError,
-                        LookupError,
-                        RecursionError,
-                    ):
-                        profile["diagnostics"].append(
-                            "Vendor page unavailable or unreadable."
-                        )
                 if v in pending:
                     pages, selectable, task = pending[v]
                     try:
