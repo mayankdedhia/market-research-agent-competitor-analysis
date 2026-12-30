@@ -79,8 +79,6 @@ def product_section(row):
         label = "Gantt" if key == "gantt" else feature.capitalize()
         bullets.append(f"- **{label}** — {description} {refs}")
     yield "\n".join(bullets) or "Missing evidence for individual features."
-    if row["event_date"]:
-        yield "**Recent news** · " + row["news"]
 
 
 def entry_rate(row):
@@ -100,36 +98,96 @@ def entry_rate(row):
     )
 
 
-def comparisons(target, rows):
+def differences(row, others):
+    if not all(other["features"] for other in others):
+        return []
+    known = {f.casefold() for other in others for f in other["features"]}
+    ordered = dict.fromkeys([*row.get("highlights", []), *row["features"]])
+    return [f for f in ordered if f.casefold() not in known]
+
+
+def feature_ref(row, feature):
+    return row.get("feature_citations", {}).get(feature, row["feature_refs"])
+
+
+def matrix(rows):
+    lines = [
+        "| Product | Pricing | Core features | Key differentiators | Limitations | Target audience | Why selected |",
+        "| --- | --- | --- | --- | --- | --- | --- |",
+    ]
+    for row in rows:
+        unique = differences(row, [other for other in rows if other is not row])
+        distinct = ", ".join(f"{f} {feature_ref(row, f)}" for f in unique[:2])
+        limit = row.get("limit", "")
+        if "free_limit" in row:
+            count, unit, ref = row["free_limit"]
+            limit = f"Free plan · {count} {unit} {ref}"
+        cells = [
+            row["name"],
+            row["price"],
+            row["feature"],
+            distinct
+            or ("None established" if all(r["features"] for r in rows) else "Unknown"),
+            limit or "Unverified",
+            row["buyers"],
+            row["why"],
+        ]
+        lines.append("| " + " | ".join(cells) + " |")
+    return (
+        "\n".join(lines)
+        + "\n\nKey differentiators are features mentioned only for that product in the reviewed sources. Other products may also support them."
+    )
+
+
+def developments(rows, days):
+    updates = [
+        f"- **{row['name']}** · {row['news']}" for row in rows if row.get("event_date")
+    ]
+    if updates:
+        yield f"## Recent developments · {days} days"
+        yield "\n".join(updates)
+
+
+def entry_price(target, row):
+    base, rate = entry_rate(target), entry_rate(row)
+    name, main = row["name"], target["name"]
+    if rate and base and Decimal(rate["amount"]) != Decimal(base["amount"]):
+        cheaper = Decimal(rate["amount"]) < Decimal(base["amount"])
+        return cheaper, (
+            f"{name} {rate['plan'].title()} lists USD {rate['amount']} versus USD {base['amount']} for {main} {base['plan'].title()} per user per month with annual billing. "
+            + (
+                f"{name} · {rate['observed']}. {main} · {base['observed']}. "
+                if rate["observed"] != base["observed"]
+                else ""
+            )
+            + (
+                f"The {name} rate assumes a {rate['unit_basis']}. "
+                if "per_user" in rate
+                else ""
+            )
+            + (
+                "USD inferred from the US page. "
+                if any("inferred" in o.get("note", "") for o in (rate, base))
+                else ""
+            )
+            + f"{rate['cite']} {base['cite']}"
+        )
+
+
+def comparisons(target, rows, buyer, *, compare_price=entry_price):
     yield "## Head-to-head comparisons"
-    base = entry_rate(target)
     for row in rows:
         name, main = row["name"], target["name"]
         yield f"### {main} vs {name}"
         pros, cons = [], []
-        rate = entry_rate(row)
-        if rate and base and Decimal(rate["amount"]) != Decimal(base["amount"]):
-            cheaper = Decimal(rate["amount"]) < Decimal(base["amount"])
-            side = pros if cheaper else cons
-            side.append(
-                f"{name} {rate['plan'].title()} lists USD {rate['amount']} versus USD {base['amount']} for {main} {base['plan'].title()} per user per month with annual billing. "
-                + (
-                    f"{name} · {rate['observed']}. {main} · {base['observed']}. "
-                    if rate["observed"] != base["observed"]
-                    else ""
-                )
-                + (
-                    f"The {name} rate assumes a {rate['unit_basis']}. "
-                    if "per_user" in rate
-                    else ""
-                )
-                + (
-                    "USD inferred from the US page. "
-                    if any("inferred" in o.get("note", "") for o in (rate, base))
-                    else ""
-                )
-                + f"{rate['cite']} {base['cite']}"
-            )
+        cheaper_name = None
+        if result := compare_price(target, row):
+            cheaper, detail = result
+            cheaper_name = name if cheaper else main
+            (pros if cheaper else cons).append(detail)
+        for product in (target, row):
+            if product.get("limit"):
+                yield f"**Constraint for {product['name']}** · {product['limit']}"
         if "free_limit" in row and "free_limit" in target:
             seats, unit, ref = row["free_limit"]
             base_seats, base_unit, base_ref = target["free_limit"]
@@ -138,22 +196,17 @@ def comparisons(target, rows):
                 side.append(
                     f"On the free plan, {name} allows {seats} {unit} compared with {base_seats} {base_unit} on {main}. {ref} {base_ref}"
                 )
+        trials = []
         for source, other, side in ((row, target, pros), (target, row, cons)):
-            if len(side) >= 2:
-                continue
-            known = {f.casefold() for f in other["features"]}
-            distinct = [
-                f
-                for f in source.get("highlights", source["features"])
-                if f.casefold() not in known
-            ]
-            if not distinct or not known:
+            distinct = differences(source, [other])
+            if not distinct:
                 continue
             feature = distinct[0]
-            benefit = WORKFLOWS.get(feature.casefold(), "").split(". ")[0]
-            refs = source.get("feature_citations", {}).get(
-                feature, source["feature_refs"]
+            trials.append(
+                f"test {source['name']} for {feature} {feature_ref(source, feature)}"
             )
+            benefit = WORKFLOWS.get(feature.casefold(), "").split(". ")[0]
+            refs = feature_ref(source, feature)
             side.append(
                 f"**{feature.capitalize()}** could favor {source['name']}. "
                 + (benefit + ". " if benefit else "")
@@ -167,3 +220,16 @@ def comparisons(target, rows):
                 + ("advantage" if label == "Pros" else "disadvantage")
                 + " established by the available evidence."
             )
+        if cheaper_name:
+            verdict = f"Consider {cheaper_name} if the lower quoted price is decisive. Verify the compared offers cover your requirements."
+            if trials:
+                verdict += " For feature fit, " + " and ".join(trials) + "."
+        elif trials:
+            verdict = (
+                "For a trial, "
+                + " and ".join(trials)
+                + ". Confirm equivalent support before switching."
+            )
+        else:
+            verdict = "No clear winner. Verify matching prices and test the same required capability with both products."
+        yield f"**Verdict for {buyer}** · {verdict}"

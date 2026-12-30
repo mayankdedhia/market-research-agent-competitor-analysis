@@ -34,7 +34,9 @@ class RunSpec(BaseModel):
     geography: str
     audience: Audience = "Executive"
     objective: str
-    focus: str = "pricing, core features, positioning, target audience and market share"
+    focus: str = (
+        "pricing, core features, key differentiators, limitations and target audience"
+    )
     days: int = 90
     brand: str = ""
     kind: Literal["", "Physical product", "SaaS subscription"] = ""

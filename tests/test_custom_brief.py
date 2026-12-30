@@ -171,3 +171,28 @@ def test_feature_headers_keep_model_names_and_full_hover_labels():
         "Caresmith Revive",
     )
     assert fig.data[0].x == names
+
+
+@pytest.mark.parametrize("kind", ["Physical product", "SaaS subscription"])
+def test_head_to_head_is_pair_specific_and_news_optional(kind):
+    from market_research.reports.custom import custom_brief, snapshot
+    from market_research.reports.exports import html_report
+
+    approved, profiles = replay_custom(kind)
+    for profile in profiles.values():
+        profile["support"].pop("Recent news", None)
+        profile["status"]["Recent news"] = "Missing"
+    profiles["Beacon"]["support"]["Pricing"][0]["offers"][0]["currency"] = "USD"
+    draft = custom_brief("demo", snapshot(approved, profiles), spec=approved.spec)
+    body = draft.markdown.split("## Evidence")[0]
+    assert "| Key differentiators | Limitations | Target audience |" in body
+    assert "## Recent developments" not in body
+    assert "Recent news" not in body
+    assert body.count("**Verdict for ") == 3
+    sections = body.split(f"### {approved.spec.target} vs ")
+    assert len(sections) == 4
+    assert "No clear winner" in sections[1] and "versus" not in sections[1]
+    assert "Support in" in sections[2] and "is unconfirmed" in sections[2]
+    assert "versus" in sections[2] and "lower quoted price" in sections[2]
+    assert "Beacon" not in sections[2]
+    assert html_report(draft).count(b"Verdict for ") == 3

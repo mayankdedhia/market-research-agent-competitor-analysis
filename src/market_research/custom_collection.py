@@ -34,6 +34,7 @@ from .verification import (
     check_selections,
     reconcile_prices,
     summarize,
+    supplement_limits,
 )
 
 FIELDS = REVIEW_FIELDS[1:]
@@ -87,7 +88,7 @@ def query(spec, vendor, kind, retry_fields=()):
                 return f"site:{vendor.domain}/products/ {vendor.name}"
             return f"{vendor.name} {spec.geography} official product inurl:products"
         return f"{base} official website product pricing"
-    terms = "features benefits"
+    terms = "features specifications limits compatibility intended users"
     if retry_fields:
         terms = " ".join(
             t
@@ -362,7 +363,7 @@ def collect_custom(
                 )
         if spec.geography.casefold() == "india":
             rows = [r for r in rows if r["offers"][0]["currency"] == "INR"]
-        page = product_page(v, html) if spec.kind == "Physical product" else None
+        page = product_page(v, html)
         return rows, page, v.url
 
     def amazon(v):
@@ -424,7 +425,9 @@ def collect_custom(
                         rates, page, source = tasks[v, "pricing"].result()
                         profile["website"] = source
                         reconcile_prices(profile, rates)
-                        if page:
+                        if page and spec.kind == "SaaS subscription":
+                            supplement_limits(profile, v, [page], tuple(profiles))
+                        elif page:
                             direct[v] = page
                             profile["diagnostics"].append(
                                 f"Official product page · {len(page['text'])} characters selected."

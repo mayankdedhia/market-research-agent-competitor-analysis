@@ -6,6 +6,12 @@
 
 **Streamlit · Offline request queue** — Review a [synthetic three-rival brief](examples/canvasport.md) for Canvasport. Build a plan from a short request or a form. The primary audience sets the recommendation. You can change the shortlist during review. Background workers process up to three requests at once. Use the sidebar for the separate Asana discovery experiment.
 
+## Reading a comparison
+
+The matrix covers pricing, core features, key differentiators, limitations and target audience. Each approved rival gets a head-to-head section with cited pros, cons and a verdict for the selected buyer. A differentiator means only one product’s reviewed sources mentioned that feature. Check support with the other vendors before relying on exclusivity.
+
+Custom briefs use documented restrictions on vendor pages and flag unavailable listings. Conflicting claims stay out of conclusions. When there are multiple possible price matches, the verdict leaves cost undecided. Dated developments appear separately when available. Existing approved exports retain their original content.
+
 ## Run locally
 
 With Python 3.12 and uv, run these commands from the repository root. The offline sample needs no keys.
@@ -116,7 +122,7 @@ uv run --group notebooks ruff check app.py src tests
 
 ## Approved one-line primer
 
-My agent helps consultants, executives, analysts, founders and social media agencies turn a company and market into a cited three-competitor brief in a web app, replacing an estimated three hours of searching, comparing tabs and writing. It discovers rivals, checks pricing, features, positioning and news, and drafts a role-specific brief using five tools, asks for help when the shortlist is uncertain and requires approval before saving or exporting, and succeeds when users approve and export a shareable brief in under 15 minutes in at least 8 of 10 trials.
+My agent helps consultants, executives, analysts, founders and social media agencies turn a company and market into a cited three-competitor brief in a web app, replacing an estimated three hours of searching, comparing tabs and writing. It discovers rivals, compares prices, capabilities, limits and buyer fit, and drafts a role-specific brief using five tools, asks for help when the shortlist is uncertain and requires approval before saving or exporting, and succeeds when users approve and export a shareable brief in under 15 minutes in at least 8 of 10 trials.
 
 Three hours is a baseline hypothesis. Record the user's usual time before each pilot and report the observed median separately.
 

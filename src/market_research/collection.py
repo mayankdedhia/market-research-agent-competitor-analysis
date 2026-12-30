@@ -36,7 +36,7 @@ Return JSON with exactly the requested_fields keys. Select up to three direct
 passages per field using {"id":0,"passage":0} with zero-based page and passage IDs.
 Select only English evidence for the named product. Use [] for unknowns.
 Core features must describe concrete capabilities or specifications.
-Positioning must identify an intended buyer, use case or customer benefit.
+Positioning must explicitly name the intended customer, profession or buyer group. Skip generic benefits.
 Recent news requires an actual dated launch, change or announcement."""
 
 BY_DOMAIN = {p.domain: p for p in (TARGET, *PRODUCTS)}

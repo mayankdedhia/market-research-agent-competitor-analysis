@@ -2,9 +2,9 @@
 
 **US · Small software teams** · Executive · Version 1 · As of 2026-12-30
 
-## Which development merits attention?
+## Which alternatives merit a closer look?
 
-Watch Jira · 2026-12-25 · Introducing Atlassian's Jira adapter for Vercel Chat SDK [[3]](https://www.atlassian.com/blog/jira/chat-sdk-adapter "Source 3")
+Compare these offers against the required features and team size. Asana · Starter · USD 10.99 per user per month, billed annually · USD inferred from US view [[12]](https://asana.com/pricing "Source 12") Jira · Standard · USD 7.92 per user per month, billed annually · based on a team of 10 · User tier 1–10 [[1]](https://www.atlassian.com/software/jira/pricing?country=US "Source 1") ClickUp · Core · USD 9 per user per month, billed annually · USD inferred from US view [[5]](https://clickup.com/pricing "Source 5") Trello · Standard · USD 5 per user per month, billed annually [[8]](https://trello.com/en-US/pricing "Source 8")
 
 ## Comparison
 
@@ -20,12 +20,14 @@ Watch Jira · 2026-12-25 · Introducing Atlassian's Jira adapter for Vercel Chat
 - Trello · 1.83%
 - Other tools · 91.09%
 
-| Product | Pricing | Core features | Positioning | News · 90 days | Why selected | Target audience |
+| Product | Pricing | Core features | Key differentiators | Limitations | Target audience | Why selected |
 | --- | --- | --- | --- | --- | --- | --- |
-| Asana | Starter · USD 10.99 per user per month, billed annually · USD inferred from US view [[12]](https://asana.com/pricing "Source 12") | boards · gantt · automations · time tracking · calendar view [[12]](https://asana.com/pricing "Source 12") | For small teams and professionals that need to track their projects progress and hit deadlines. [[12]](https://asana.com/pricing "Source 12") | No verified news in the last 90 days. | Main product | small teams · professionals [[12]](https://asana.com/pricing "Source 12") |
-| Jira | Standard · USD 7.92 per user per month, billed annually · based on a team of 10 · User tier 1–10 [[1]](https://www.atlassian.com/software/jira/pricing?country=US "Source 1") | backlogs · boards · dependencies · automations · calendar view [[1]](https://www.atlassian.com/software/jira/pricing?country=US "Source 1") | Software teams can use Scrum boards to plan a sprint and track issues through delivery. [[4]](https://www.atlassian.com/software/jira/features/scrum-boards "Source 4") | 2026-12-25 · Introducing Atlassian's Jira adapter for Vercel Chat SDK [[3]](https://www.atlassian.com/blog/jira/chat-sdk-adapter "Source 3") | Targets software delivery teams. [[4]](https://www.atlassian.com/software/jira/features/scrum-boards "Source 4") | software teams [[2]](https://www.atlassian.com/blog/development/introducing-jira-software "Source 2") |
-| ClickUp | Core · USD 9 per user per month, billed annually · USD inferred from US view [[5]](https://clickup.com/pricing "Source 5") | gantt · time tracking · templates · whiteboards · sprints [[6]](https://clickup.com/blog/software-development-project-management-tools "Source 6") [[5]](https://clickup.com/pricing "Source 5") | Development teams can plan sprint work and track bugs in the same workspace. [[7]](https://clickup.com/teams/software "Source 7") | No verified news in the last 90 days. | Designed for software teams. [[7]](https://clickup.com/teams/software "Source 7") | software teams [[7]](https://clickup.com/teams/software "Source 7") |
-| Trello | Standard · USD 5 per user per month, billed annually [[8]](https://trello.com/en-US/pricing "Source 8") | automations · checklists · boards · calendar view · cards [[9]](https://www.trello.com/en-US/guide/enterprise/advanced-features "Source 9") [[8]](https://trello.com/en-US/pricing "Source 8") | Small teams can move cards across a board to track work from backlog to completion. [[11]](https://trello.com/pricing "Source 11") | No verified news in the last 90 days. | Small teams are an explicit audience across disciplines. [[11]](https://trello.com/pricing "Source 11") | small teams [[11]](https://trello.com/pricing "Source 11") |
+| Asana | Starter · USD 10.99 per user per month, billed annually · USD inferred from US view [[12]](https://asana.com/pricing "Source 12") | boards · gantt · automations · time tracking · calendar view [[12]](https://asana.com/pricing "Source 12") | None established | Free plan · 2 users [[12]](https://asana.com/pricing "Source 12") | small teams · professionals [[12]](https://asana.com/pricing "Source 12") | Main product |
+| Jira | Standard · USD 7.92 per user per month, billed annually · based on a team of 10 · User tier 1–10 [[1]](https://www.atlassian.com/software/jira/pricing?country=US "Source 1") | backlogs · boards · dependencies · automations · calendar view [[1]](https://www.atlassian.com/software/jira/pricing?country=US "Source 1") | backlogs [[1]](https://www.atlassian.com/software/jira/pricing?country=US "Source 1"), notifications [[1]](https://www.atlassian.com/software/jira/pricing?country=US "Source 1") | Free plan · 10 users [[1]](https://www.atlassian.com/software/jira/pricing?country=US "Source 1") | software teams [[2]](https://www.atlassian.com/blog/development/introducing-jira-software "Source 2") | Targets software delivery teams. [[4]](https://www.atlassian.com/software/jira/features/scrum-boards "Source 4") |
+| ClickUp | Core · USD 9 per user per month, billed annually · USD inferred from US view [[5]](https://clickup.com/pricing "Source 5") | gantt · time tracking · templates · whiteboards · sprints [[6]](https://clickup.com/blog/software-development-project-management-tools "Source 6") [[5]](https://clickup.com/pricing "Source 5") | whiteboards [[6]](https://clickup.com/blog/software-development-project-management-tools "Source 6") [[5]](https://clickup.com/pricing "Source 5"), sprints [[6]](https://clickup.com/blog/software-development-project-management-tools "Source 6") [[5]](https://clickup.com/pricing "Source 5") | Unverified | software teams [[7]](https://clickup.com/teams/software "Source 7") | Designed for software teams. [[7]](https://clickup.com/teams/software "Source 7") |
+| Trello | Standard · USD 5 per user per month, billed annually [[8]](https://trello.com/en-US/pricing "Source 8") | automations · checklists · boards · calendar view · cards [[9]](https://www.trello.com/en-US/guide/enterprise/advanced-features "Source 9") [[8]](https://trello.com/en-US/pricing "Source 8") | checklists [[9]](https://www.trello.com/en-US/guide/enterprise/advanced-features "Source 9") [[8]](https://trello.com/en-US/pricing "Source 8"), cards [[9]](https://www.trello.com/en-US/guide/enterprise/advanced-features "Source 9") [[8]](https://trello.com/en-US/pricing "Source 8") | Free plan · 10 collaborators per Workspace [[8]](https://trello.com/en-US/pricing "Source 8") | small teams [[11]](https://trello.com/pricing "Source 11") | Small teams are an explicit audience across disciplines. [[11]](https://trello.com/pricing "Source 11") |
+
+Key differentiators are features mentioned only for that product in the reviewed sources. Other products may also support them.
 
 ## Head-to-head comparisons
 
@@ -40,6 +42,8 @@ Watch Jira · 2026-12-25 · Introducing Atlassian's Jira adapter for Vercel Chat
 
 - **Gantt** could favor Asana. Plot tasks as bars across a project schedule. Support in Jira is unconfirmed. [[12]](https://asana.com/pricing "Source 12") [[1]](https://www.atlassian.com/software/jira/pricing?country=US "Source 1")
 
+**Verdict for small software teams** · Consider Jira if the lower quoted price is decisive. Compare Jira backlog planning with Asana’s Gantt view on a real sprint. [[1]](https://www.atlassian.com/software/jira/pricing?country=US "Source 1") [[12]](https://asana.com/pricing "Source 12")
+
 ### Asana vs ClickUp
 
 **Pros for ClickUp**
@@ -51,6 +55,8 @@ Watch Jira · 2026-12-25 · Introducing Atlassian's Jira adapter for Vercel Chat
 
 - No clear disadvantage established by the available evidence.
 
+**Verdict for small software teams** · Consider ClickUp if the lower quoted price is decisive. Test ClickUp’s whiteboards if the team plans work visually. [[6]](https://clickup.com/blog/software-development-project-management-tools "Source 6") [[5]](https://clickup.com/pricing "Source 5") [[12]](https://asana.com/pricing "Source 12")
+
 ### Asana vs Trello
 
 **Pros for Trello**
@@ -61,6 +67,12 @@ Watch Jira · 2026-12-25 · Introducing Atlassian's Jira adapter for Vercel Chat
 **Cons for Trello**
 
 - **Gantt** could favor Asana. Plot tasks as bars across a project schedule. Support in Trello is unconfirmed. [[12]](https://asana.com/pricing "Source 12") [[9]](https://www.trello.com/en-US/guide/enterprise/advanced-features "Source 9") [[8]](https://trello.com/en-US/pricing "Source 8")
+
+**Verdict for small software teams** · Consider Trello if the lower quoted price is decisive. Check whether the free Workspace covers everyone who needs access. Test Asana if a Gantt view is essential. [[9]](https://www.trello.com/en-US/guide/enterprise/advanced-features "Source 9") [[8]](https://trello.com/en-US/pricing "Source 8") [[12]](https://asana.com/pricing "Source 12")
+
+## Recent developments · 90 days
+
+- **Jira** · 2026-12-25 · Introducing Atlassian's Jira adapter for Vercel Chat SDK [[3]](https://www.atlassian.com/blog/jira/chat-sdk-adapter "Source 3")
 
 ## Jira
 
@@ -75,8 +87,6 @@ Software teams can use Scrum boards to plan a sprint and track issues through de
 - **Dependencies** — Connect tasks that must happen in sequence. Check which downstream work is at risk when a prerequisite slips. [[1]](https://www.atlassian.com/software/jira/pricing?country=US "Source 1")
 - **Automations** — Use rules for recurring handoffs. For example, test whether moving a task into review can alert the next person. [[1]](https://www.atlassian.com/software/jira/pricing?country=US "Source 1")
 - **Calendar view** — See work by due date. Check for overlapping deadlines before committing to a release date. [[1]](https://www.atlassian.com/software/jira/pricing?country=US "Source 1")
-
-**Recent news** · 2026-12-25 · Introducing Atlassian's Jira adapter for Vercel Chat SDK [[3]](https://www.atlassian.com/blog/jira/chat-sdk-adapter "Source 3")
 
 ## ClickUp
 
@@ -108,7 +118,7 @@ Small teams can move cards across a board to track work from backlog to completi
 
 ## Suggested next step
 
-Check adoption of the latest reported capability before changing the product roadmap.
+Verify the required features and total team cost before choosing a plan.
 
 ## Open questions
 

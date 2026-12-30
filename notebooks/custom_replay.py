@@ -87,10 +87,13 @@ def replay_custom(kind):
             if physical
             else ("custom reports" if i != 2 else "task tracking")
         )
+        restriction = (
+            "Charger sold separately." if physical else "Free plan limited to 5 users."
+        )
         sources = [
             {
                 "kind": "product",
-                "text": f"{v.name} includes {feature}. Designed for {scope.buyer}.",
+                "text": f"{v.name} includes {feature}. Designed for {scope.buyer}. {v.name} · {restriction}",
                 "url": f"https://{v.domain}/features",
                 "provider": "Tavily",
                 "published": None,

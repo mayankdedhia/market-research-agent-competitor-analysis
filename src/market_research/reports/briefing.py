@@ -5,7 +5,7 @@ from hashlib import sha256
 
 from pydantic import BaseModel, ConfigDict
 
-from .profiles import comparisons, product_section
+from .profiles import comparisons, developments, matrix, product_section
 from .sample import DEFAULT_DOMAINS
 from .views import SHARE, TERMS, View, select_views, share_view
 
@@ -40,14 +40,14 @@ class Draft(BaseModel):
 
 
 QUESTIONS = {
-    "Executive": "Which development merits attention?",
+    "Executive": "Which alternatives merit a closer look?",
     "Analyst": "What changed since the selected review?",
     "Founder": "Where could a new product stand out?",
     "Consultant": "Which trade-off should the client test?",
     "Social media agency": "Which buyer message should the team test?",
 }
 PUBLIC_ACTIONS = {
-    "Executive": "Check adoption of the latest reported capability before changing the product roadmap.",
+    "Executive": "Verify the required features and total team cost before choosing a plan.",
     "Analyst": "Recheck identical tiers and billing periods on the next collection date.",
     "Consultant": "Ask the client to trial one sprint with each finalist and verify the total team cost.",
     "Founder": "Test whether a small team can complete its first sprint with less setup.",
@@ -193,7 +193,6 @@ def compose(
         else "Synthetic demonstration · US creative teams"
     )
     views, omitted = select_views(spec, rows, target=main)
-    latest = max(rows, key=lambda r: r["event_date"])
     comparison = changes(rows, baseline, spec.days)
     actions = PUBLIC_ACTIONS if public else ACTIONS
 
@@ -202,9 +201,8 @@ def compose(
             return comparison
         if reader == "Executive":
             return (
-                f"Watch {latest['name']} · {latest['news']}"
-                if latest["event_date"]
-                else "Verify recent developments before changing priorities."
+                "Compare these offers against the required features and team size. "
+                + " ".join(f"{r['name']} · {r['price']}" for r in [main, *rows])
             )
         if reader == "Social media agency":
             return (
@@ -251,31 +249,11 @@ def compose(
             "**Market share** · Unavailable. No single verified dataset covers all selected products in the same category."
         )
 
-    table = [
-        f"| Product | Pricing | Core features | Positioning | News · {spec.days} days | Why selected | Target audience |",
-        "| --- | --- | --- | --- | --- | --- | --- |",
-    ]
-    for r in [main, *rows]:
-        table.append(
-            "| "
-            + " | ".join(
-                r[k]
-                for k in (
-                    "name",
-                    "price",
-                    "feature",
-                    "fit" if "fit" in r else "position",
-                    "news",
-                    "why",
-                    "buyers",
-                )
-            )
-            + " |"
-        )
     lines.extend(
         [
-            "\n".join(table),
-            *comparisons(main, rows),
+            matrix([main, *rows]),
+            *comparisons(main, rows, literal(spec.buyer)),
+            *developments([main, *rows], spec.days),
             *details,
             *(line for row in rows for line in product_section(row)),
             "## Suggested next step",
@@ -298,6 +276,11 @@ def compose(
             "Which terms and capabilities apply to this buyer? Unknown means evidence is missing. Confirm offer conditions and publication dates before acting.",
             SOURCE_START,
             "## Evidence",
+            *(
+                f"{r['name']} · {r['news']}"
+                for r in [main, *rows]
+                if r["news"].startswith("No verified news")
+            ),
             *bib,
             SOURCE_END,
         ]

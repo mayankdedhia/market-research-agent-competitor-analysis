@@ -10,6 +10,15 @@ from .profiles import POSITIONING
 
 CANVASPORT_PRICE = 12
 
+# Fictional entry-plan constraints for the offline demonstration.
+LIMITS = {
+    "Canvasport": "Up to 10 guest reviewers",
+    "Kiteframe": "Up to 3 guest reviewers",
+    "Loopnest": "Version history retained for 30 days",
+    "Proofharbor": "Audit logs retained for 90 days",
+    "Inkpad": "Up to 5 active projects",
+}
+
 
 class Rival(NamedTuple):
     name: str
@@ -120,6 +129,7 @@ def render(
                         "amount": str(r.price),
                     }
                 ],
+                "limit": f"Entry · {LIMITS[r.name]} {cite}",
                 "features": r.features.split(", "),
                 "feature_refs": cite,
                 "feature": f"{r.features} {cite}",
@@ -136,7 +146,7 @@ def render(
             [
                 f"### Source {i}",
                 f"**{r.name}** · Fictional US product sheet and release log · Published and retrieved {when}",
-                f"USD {r.price} per user per month on an annual contract. {r.features} for {r.positioning.lower()}. {r.news}. {fits[d].product_reason} for {fits[d].buyer_reason.lower()}.",
+                f"USD {r.price} per user per month on an annual contract. Entry · {LIMITS[r.name]}. {r.features} for {r.positioning.lower()}. {r.news}. {fits[d].product_reason} for {fits[d].buyer_reason.lower()}.",
             ]
         )
     target_features = ("guest reviews", "comments", "version history", "approval roles")
@@ -145,7 +155,10 @@ def render(
         [
             f"### Source {n}",
             f"**Canvasport** · Fictional product sheet · USD {CANVASPORT_PRICE} per user per month billed annually · {when} · "
-            + ", ".join(target_features),
+            + ", ".join(target_features)
+            + ". Entry · "
+            + LIMITS["Canvasport"]
+            + ".",
         ]
     )
     ref = citation(n, f"#source-{n}")
@@ -177,6 +190,7 @@ def render(
             "scope": "Fictional US survey of creative studios · Share by primary review tool.",
         },
         "name": "Canvasport",
+        "limit": "Entry · " + LIMITS["Canvasport"] + " " + ref,
         "features": target_features,
         "feature_refs": ref,
         "feature": ", ".join(target_features) + " " + ref,

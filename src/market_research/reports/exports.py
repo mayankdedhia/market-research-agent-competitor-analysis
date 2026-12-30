@@ -69,9 +69,9 @@ table,tbody,tr,td{display:block}tr{margin-bottom:1rem;border:1px solid #bed3cc}
 td:first-child{font-weight:bold;background:#dceee8}
 td:before{display:block;font-size:.85em;font-weight:600}
 td:nth-child(2):before{content:"Pricing"}td:nth-child(3):before{content:"Core features"}
-td:nth-child(4):before{content:"Positioning"}td:nth-child(5):before{content:"Recent news"}
-td:nth-child(6):before{content:"Why selected"}
-td:nth-child(7):before{content:"Target audience"}
+td:nth-child(4):before{content:"Key differentiators"}td:nth-child(5):before{content:"Limitations"}
+td:nth-child(6):before{content:"Target audience"}
+td:nth-child(7):before{content:"Why selected"}
 table:not(:has(th:nth-child(6))) td:nth-child(2):before{content:"Quoted terms"}
 table:not(:has(th:nth-child(6))) td:nth-child(3):before{content:"Monthly equivalent"}
 table:not(:has(th:nth-child(6))) td:nth-child(4):before{content:"Evidence"}

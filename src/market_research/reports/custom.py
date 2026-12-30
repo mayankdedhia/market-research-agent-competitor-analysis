@@ -6,10 +6,12 @@ from decimal import Decimal
 from html import escape
 
 from ..discovery import identity
+from ..evidence import feature_names
 from ..pricing import format_offer
 from ..product_features import labels
-from ..verification import FIELDS
+from ..verification import FIELDS, audience_evidence
 from .briefing import SOURCE_END, SOURCE_START, Draft, literal
+from .profiles import comparisons, developments, matrix
 from .public import Bibliography
 from .views import EVENTS, FEATURES, MIN_TIMELINE_EVENTS, PRICE, View
 
@@ -85,6 +87,50 @@ def comparable_offers(rows):
         key: items
         for key, items in groups.items()
         if len({name for name, _ in items}) >= 2
+    }
+
+
+def pair_price(target, rival):
+    groups = comparable_offers([target, rival])
+    if len(groups) != 1:
+        return None
+    items = next(iter(groups.values()))
+    if len(items) != 2:
+        return None
+    (_, base), (_, other) = items
+    if Decimal(base["amount"]) == Decimal(other["amount"]):
+        return None
+
+    def quote(row, offer):
+        text = format_offer(offer)
+        if offer["variant"] != offer["plan"]:
+            text += " · " + offer["variant"]
+        return f"{row['name']} · {literal(text)} {offer['cite']}"
+
+    return Decimal(other["amount"]) < Decimal(base["amount"]), (
+        f"{quote(rival, other)} versus {quote(target, base)}."
+    )
+
+
+def comparison_row(row):
+    def cell(field):
+        content = " / ".join(row["claims"][field])
+        if content and row["status"][field] == "Conflict":
+            content += " · Other entries disputed"
+        return content or row["status"][field]
+
+    features = {literal(f): ref for f, ref in row["features"].items()}
+    return {
+        **row,
+        "name": literal(row["name"]),
+        "price": cell("Pricing"),
+        "feature": cell("Core features"),
+        "features": features,
+        "feature_citations": features,
+        "feature_refs": " ".join(dict.fromkeys(features.values())),
+        "buyers": row["buyers"] or "Unverified",
+        "event_date": bool(row["updates"]),
+        "news": " / ".join(row["claims"]["Recent news"]),
     }
 
 
@@ -178,17 +224,6 @@ def visuals(spec, rows):
 
 def implication(reader, rows):
     rivals = rows[1:]
-    if reader == "Executive":
-        latest = max(
-            (
-                (day, literal(r["name"]), text)
-                for r in rivals
-                for day, text in r["updates"]
-            ),
-            default=None,
-        )
-        if latest:
-            return f"Assess the impact of the latest cited rival update from {latest[1]} · {latest[2]}"
     if reader == "Analyst":
         count = sum(len(r["offers"]) for r in rows)
         gaps = sum(s != "Supported" for r in rows for s in r["status"].values())
@@ -235,7 +270,7 @@ def custom_brief(key, profiles, version=1, action=None, *, spec):
         for field in FIELDS:
             claims = row["claims"][field] = []
             status = profile["status"][field]
-            if status != "Supported":
+            if status != "Supported" and field not in ("Recent news", "Positioning"):
                 gaps.append(f"- {literal(name)} · {field} · {status}")
             for item in profile["support"].get(field, []):
                 ref = bib.cite(item, observed)
@@ -260,7 +295,9 @@ def custom_brief(key, profiles, version=1, action=None, *, spec):
                     row["updates"].append([day, claim])
                 if field == "Core features":
                     groups = (
-                        labels(item["quote"]) if spec.kind == "Physical product" else ()
+                        labels(item["quote"])
+                        if spec.kind == "Physical product"
+                        else sorted(feature_names(item["quote"]))
                     )
                     if groups:
                         for label in groups:
@@ -283,6 +320,25 @@ def custom_brief(key, profiles, version=1, action=None, *, spec):
                     rate = item["offers"][0]
                     text = f"{format_offer(rate)} · {rate['variant']}"
                 disputes.append(f"- {literal(name)} · {field} · {literal(text)} {ref}")
+        row["buyers"] = " / ".join(
+            claim
+            for item, claim in zip(
+                profile["support"].get("Positioning", []), row["claims"]["Positioning"]
+            )
+            if audience_evidence(item["quote"])
+        )
+        row["limit"] = " / ".join(
+            f"{literal(item['quote'])} {bib.cite(item, observed)}"
+            for item in profile["support"].get("Limitations", [])
+        )
+        if profile.get("unavailable_prices") and not row["offers"]:
+            row["limit"] = " / ".join(
+                filter(None, [row["limit"], *row["claims"]["Pricing"]])
+            )
+        if not row["buyers"]:
+            gaps.append(f"- {literal(name)} · Target audience · Unverified")
+        if not row["limit"]:
+            gaps.append(f"- {literal(name)} · Limitations · Unverified")
         row["why"] = "Research target"
         if selection := profile.get("selection"):
             ref = (
@@ -310,20 +366,16 @@ def custom_brief(key, profiles, version=1, action=None, *, spec):
         *(f"**{v.kind}** · {v.caption}" for v in views),
         *omitted,
     ]
-    table = [
-        f"| Product | Pricing | Core features | Positioning | News · {spec.days} days | Why selected |",
-        "| --- | --- | --- | --- | --- | --- |",
-    ]
-    for row in rows:
-        cells = [literal(row["name"])]
-        for field in FIELDS:
-            content = " / ".join(row["claims"][field])
-            status = row["status"][field]
-            if content and status == "Conflict":
-                content += " · Other entries disputed"
-            cells.append(content or status)
-        table.append("| " + " | ".join([*cells, row["why"]]) + " |")
-    lines.append("\n".join(table))
+    products = [comparison_row(r) for r in rows]
+    lines.extend(
+        [
+            matrix(products),
+            *comparisons(
+                products[0], products[1:], literal(spec.buyer), compare_price=pair_price
+            ),
+            *developments(products, spec.days),
+        ]
+    )
     for reader in dict.fromkeys(spec.stakeholders):
         lines.extend([f"## {reader}", implication(reader, rows), ACTIONS[reader]])
     if disputes:
@@ -343,6 +395,11 @@ def custom_brief(key, profiles, version=1, action=None, *, spec):
             "Missing means no qualifying evidence was found. Skipped means no vendor page was confirmed. Selection rationales are judgments based on discovery excerpts.",
             SOURCE_START,
             "## Evidence",
+            *(
+                f"{literal(r['name'])} · Recent news · Missing"
+                for r in rows
+                if r["status"]["Recent news"] == "Missing"
+            ),
             *bib.lines,
             SOURCE_END,
         ]

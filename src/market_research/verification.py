@@ -5,7 +5,7 @@ from collections import defaultdict
 from decimal import Decimal
 
 from .discovery import identity
-from .evidence import CAPABILITY, KINDS, passages, select
+from .evidence import CAPABILITY, SOURCE_KINDS, audience_segments, passages, select
 from .product_features import labels
 from .vendor_prices import matches
 
@@ -16,11 +16,6 @@ FEATURE = re.compile(
     r"built-in|adjustable|automatic|customizable|wireless|rechargeable|"
     r"encrypts?|syncs?|exports?|imports?|tracks?|automates?|integrates? with)\s+[\w-]+"
     r"|\b\d+(?:\.\d+)?\s*(?:hours?|minutes?|modes?|levels?|settings?|mah|gb|tb|hz|watts?|°[cf])\b",
-    re.IGNORECASE,
-)
-POSITION = re.compile(
-    r"\b(?:(?:designed|built|made|ideal|intended|tailored|created|perfect|suitable) for|"
-    r"helps?|designed to|lets?|empowers?|for (?:busy|small|growing|remote|professional))\s+[\w-]+",
     re.IGNORECASE,
 )
 VAGUE = re.compile(
@@ -37,10 +32,28 @@ POLARITY = re.compile(
 )
 
 
+LIMIT = re.compile(
+    r"\b(?:limited to \d+|maximum of \d+|up to \d+ (?:users|seats|members|projects|devices)|"
+    r"does not (?:support|include|offer)|not compatible with|sold separately|"
+    r"requires (?:an? )?(?:paid|separate|premium)|only available (?:on|with|to))\b",
+    re.IGNORECASE,
+)
+
+
+def audience_evidence(text):
+    if re.search(r"\b(?:not|never|unsuitable|excluding)\b", text, re.IGNORECASE):
+        return False
+    return audience_segments(text) or re.search(
+        r"\b(?:designed|built|made|ideal|intended|tailored|created|perfect|suitable) for (?!all\b|everyone\b|use\b|your\b)\w+",
+        text,
+        re.IGNORECASE,
+    )
+
+
 def grounded(field, row, pages, vendor, products=()):
     """Resolve the exact passage again before accepting a proposed citation."""
     for i, page in enumerate(pages):
-        if page["url"] != row.get("url") or page["kind"] != KINDS[field]:
+        if page["url"] != row.get("url") or page["kind"] != SOURCE_KINDS[field]:
             continue
         source, reason = select(
             {"id": i, "passage": row.get("passage")}, pages, field, custom=True
@@ -64,6 +77,19 @@ def grounded(field, row, pages, vendor, products=()):
             return False
         if not matches(vendor.name, page["title"] + " " + page["text"]):
             return False
+        if field == "Limitations":
+            return bool(
+                (
+                    matches(vendor.name, text)
+                    or (
+                        page["provider"] == "Confirmed product page"
+                        and page["url"] == vendor.url
+                    )
+                )
+                and LIMIT.search(text)
+                and not VAGUE.search(text)
+                and "?" not in text
+            )
         physical_labels = labels(text) if field == "Core features" else ()
         if VAGUE.search(text) or (len(text.split()) < 3 and not physical_labels):
             return False
@@ -86,7 +112,7 @@ def grounded(field, row, pages, vendor, products=()):
             return bool(
                 physical_labels or CAPABILITY.search(text) or FEATURE.search(text)
             )
-        return bool(POSITION.search(text))
+        return bool(audience_evidence(text))
     return False
 
 
@@ -148,7 +174,24 @@ def supplement_features(profile, vendor, pages, products):
         )
 
 
+def supplement_limits(profile, vendor, pages, products):
+    for i, page in enumerate(pages):
+        if page["kind"] != "product":
+            continue
+        for j, text in enumerate(page.get("shown") or passages(page["text"])):
+            if not LIMIT.search(text):
+                continue
+            item, reason = select(
+                {"id": i, "passage": j}, pages, "Limitations", custom=True
+            )
+            if not reason and grounded("Limitations", item, pages, vendor, products):
+                limits = profile["support"].setdefault("Limitations", [])
+                if len(limits) < 3 and item not in limits:
+                    limits.append(item)
+
+
 def check_selections(profile, vendor, pages, result, requested, products=()):
+    supplement_limits(profile, vendor, pages, products)
     negatives = profile["opposing"]
     if "Core features" in requested:
         negatives.update(opposing_passages(pages, vendor))
@@ -181,6 +224,12 @@ def check_selections(profile, vendor, pages, result, requested, products=()):
             for citation in (item, other):
                 if citation not in disputed:
                     disputed.append(citation)
+
+    if "Limitations" in profile["support"]:
+        disputed = profile["conflicts"].get("Core features", [])
+        profile["support"]["Limitations"] = [
+            item for item in profile["support"]["Limitations"] if item not in disputed
+        ]
 
 
 def reconcile_prices(profile, records):

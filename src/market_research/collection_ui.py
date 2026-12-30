@@ -44,10 +44,22 @@ def show_profiles(profiles):
                 st.caption("Retried once · " + ", ".join(profile["retried"]))
             for issue in profile["issues"]:
                 st.warning(issue)
-            for field in ("Pricing", *FIELDS):
+            for field in (
+                "Pricing",
+                "Core features",
+                "Limitations",
+                "Positioning",
+                "Recent news",
+            ):
                 rows = profile["support"].get(field, [])
-                status = profile["status"][field]
-                st.markdown(f"**{field}** · {status}")
+                status = profile["status"].get(
+                    field, "Supported" if rows else "Missing"
+                )
+                label = {
+                    "Positioning": "Target audience",
+                    "Recent news": "Recent developments (optional)",
+                }.get(field, field)
+                st.markdown(f"**{label}** · {status}")
                 if status == "Missing" and not (
                     field == "Pricing" and profile.get("unavailable_prices")
                 ):
@@ -224,7 +236,9 @@ def show_collection(approved, token, saved=None, *, session_id=None):
         "Confirm pages and collect", type="primary", key=f"collect_{token}_{retry}"
     ):
         try:
-            with st.spinner("Collecting pricing, features, positioning and news…"):
+            with st.spinner(
+                "Checking prices, features, limits, audiences and updates…"
+            ):
                 options = {}
                 if search_amazon:
                     options["search_amazon"] = True
@@ -278,7 +292,7 @@ def show_alternatives(approved, profiles, token):
             st.text(alt["selection"]["title"])
             show_citation(alt["support"]["Pricing"][0])
             st.caption(
-                "This creates a separate draft using the new listing’s price and any verified features. Positioning and news are skipped. Other products stay unchanged."
+                "This creates a separate draft using the new listing’s price and any verified features. Audience and news searches are skipped. Other products stay unchanged."
             )
             if st.button("Approve replacement and create draft", key="replace_" + key):
                 return replace_rival(approved, profiles, old, alt)

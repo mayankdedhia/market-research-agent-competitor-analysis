@@ -43,10 +43,10 @@ h1 {font-family:Georgia,serif!important;font-weight:normal!important;letter-spac
   .block-container td::before {display:block;font-size:.85rem;color:#35625f;font-weight:600}
   .block-container td:nth-child(2)::before {content:"Pricing"}
   .block-container td:nth-child(3)::before {content:"Core features"}
-  .block-container td:nth-child(4)::before {content:"Positioning"}
-  .block-container td:nth-child(5)::before {content:"Recent news"}
-  .block-container td:nth-child(6)::before {content:"Why selected"}
-  .block-container td:nth-child(7)::before {content:"Target audience"}
+  .block-container td:nth-child(4)::before {content:"Key differentiators"}
+  .block-container td:nth-child(5)::before {content:"Limitations"}
+  .block-container td:nth-child(6)::before {content:"Target audience"}
+  .block-container td:nth-child(7)::before {content:"Why selected"}
   .block-container table:not(:has(th:nth-child(6))) td:nth-child(2)::before {content:"Quoted terms"}
   .block-container table:not(:has(th:nth-child(6))) td:nth-child(3)::before {content:"Monthly equivalent"}
   .block-container table:not(:has(th:nth-child(6))) td:nth-child(4)::before {content:"Evidence"}

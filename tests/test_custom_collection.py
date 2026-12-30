@@ -407,6 +407,7 @@ def test_unsupported_and_opposing_passages():
     summarize(profile)
     assert profile["status"]["Core features"] == "Conflict"
     assert len(profile["conflicts"]["Core features"]) == 2
+    assert not profile["support"].get("Limitations")
     assert profile["support"]["Core features"] == [items[-1]]
     assert profile["status"]["Positioning"] == "Missing"
     assert len(profile["diagnostics"]) == 4
@@ -897,3 +898,36 @@ def test_approve_alternative_separately_with_verified_features(monkeypatch):
     assert alternatives.find_alternative(shortlist, profiles, old) is None
     html[url] = amazon_html(new, "B000000002")
     assert alternatives.find_alternative(shortlist, profiles, old) is None
+
+
+def test_limits_require_verified_product_evidence():
+    from market_research.verification import check_selections
+
+    v = custom.Vendor("Nimbus", URLS[0])
+    p = {"support": {}, "opposing": {}, "conflicts": {}, "diagnostics": []}
+    page = {
+        "url": URLS[0],
+        "title": v.name,
+        "kind": "product",
+        "provider": "Exa",
+        "published": None,
+        "text": "Nimbus Free is limited to 5 users. Nimbus may be limited to 8 users. Aster does not support imports. Nimbus supports unlimited projects.",
+    }
+    check_selections(
+        p,
+        v,
+        [
+            page,
+            {
+                **page,
+                "url": "https://unrelated.example",
+                "text": "Nimbus is limited to 3 users.",
+            },
+        ],
+        {},
+        ("Core features",),
+        ("Nimbus", "Aster"),
+    )
+    assert [item["quote"] for item in p["support"]["Limitations"]] == [
+        "Nimbus Free is limited to 5 users."
+    ]

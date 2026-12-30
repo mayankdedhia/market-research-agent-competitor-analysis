@@ -198,7 +198,7 @@ def findings(key, profiles, version=1, action=None, *, spec=SCOPE, baseline=None
                 ranked = ranked_features(items, citations)
                 row["features"] = sorted(ranked)
                 row["highlights"] = summaries = list(ranked)[:5]
-                row["feature_citations"] = {f: ranked[f] for f in summaries}
+                row["feature_citations"] = ranked
             if col == "position":
                 # Prefer a short vendor statement naming a concrete task over a generic slogan.
                 for entry, cite in zip(items, citations, strict=True):
@@ -296,7 +296,7 @@ def findings(key, profiles, version=1, action=None, *, spec=SCOPE, baseline=None
         version,
         action
         or (
-            "Verify dated developments and collect written quotes before setting priorities."
+            "Collect written quotes and confirm plan limits before setting priorities."
             if spec.audience == "Executive" and not any(r["event_date"] for r in rows)
             else PUBLIC_ACTIONS[spec.audience]
         ),
