@@ -72,6 +72,14 @@ def comparable_offers(rows):
                 rate["billing"],
                 rate["plan"].casefold() if rate["period"] else "",
             )
+            # Storefronts can list the same SKU under several sales channels.
+            if not rate["period"] and any(
+                name == row["name"]
+                and other["variant"] == rate["variant"]
+                and Decimal(other["amount"]) == Decimal(rate["amount"])
+                for name, other in groups[key]
+            ):
+                continue
             groups[key].append((row["name"], rate))
     return {
         key: items
@@ -227,13 +235,6 @@ def custom_brief(key, profiles, version=1, action=None, *, spec):
         for field in FIELDS:
             claims = row["claims"][field] = []
             status = profile["status"][field]
-            if field == "Pricing":
-                for item in profile.get("unavailable_prices", []):
-                    ref = bib.cite(item, observed)
-                    text = format_offer(item["offers"][0])
-                    claims.append(
-                        f"Official listing · sold out · {literal(text)} {ref}"
-                    )
             if status != "Supported":
                 gaps.append(f"- {literal(name)} · {field} · {status}")
             for item in profile["support"].get(field, []):
@@ -268,6 +269,13 @@ def custom_brief(key, profiles, version=1, action=None, *, spec):
                     elif label := feature_label(item["quote"], name):
                         row["features"][label] = ref
                 claims.append(claim)
+            if field == "Pricing":
+                for item in profile.get("unavailable_prices", []):
+                    ref = bib.cite(item, observed)
+                    text = format_offer(item["offers"][0])
+                    claims.append(
+                        f"Official listing · sold out · {literal(text)} {ref}"
+                    )
             for item in profile["conflicts"].get(field, []):
                 ref = bib.cite(item, observed)
                 text = item["quote"]

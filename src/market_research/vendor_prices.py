@@ -6,6 +6,7 @@ import re
 import socket
 from datetime import UTC, datetime
 from decimal import ROUND_HALF_UP, Decimal
+from urllib.parse import quote_plus
 
 import httpx
 from bs4 import BeautifulSoup
@@ -349,6 +350,30 @@ def amazon_url(value):
     return "https://www.amazon.in/dp/" + match[1].upper()
 
 
+def amazon_search_url(name):
+    return "https://www.amazon.in/s?k=" + quote_plus(name)
+
+
+def amazon_listing(name, html):
+    """Use search cards for identity only. Prices require a separate detail read."""
+    soup = BeautifulSoup(html, "html.parser")
+    asins = set()
+    for card in soup.select('[data-component-type="s-search-result"][data-asin]'):
+        asin = card["data-asin"]
+        title = " ".join(h.get_text(" ", strip=True) for h in card.select("h2"))
+        if re.fullmatch("[A-Z0-9]{10}", asin) and matches(name, title):
+            asins.add(asin)
+    if not asins:
+        raise ValueError(
+            "Amazon.in search found no matching model. Add a direct product link to check a specific listing."
+        )
+    if len(asins) > 1:
+        raise ValueError(
+            "Amazon.in returned multiple matching products. Add the exact variant link."
+        )
+    return amazon_url("https://www.amazon.in/dp/" + asins.pop())
+
+
 def amazon_price(name, url, today, html):
     """Read the selected ASIN's purchase price, never MRP or recommendations."""
     url = amazon_url(url)
@@ -362,7 +387,7 @@ def amazon_price(name, url, today, html):
     title = next(
         (
             normalize(t.get_text(" "))
-            for t in soup.select("#productTitle, title")
+            for t in (soup.select("#productTitle") or soup.select("title"))
             if matches(name, t.get_text(" "))
         ),
         "",

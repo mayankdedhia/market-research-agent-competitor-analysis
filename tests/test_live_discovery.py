@@ -167,7 +167,8 @@ def test_custom_approval(tmp_path, monkeypatch):
 
     retry_choices = []
 
-    def collect(approved, urls, *, retry):
+    def collect(approved, urls, *, retry, search_amazon):
+        assert search_amazon
         retry_choices.append(retry)
         collections.append((approved.spec.target, tuple(urls)))
         return {
@@ -363,7 +364,8 @@ def test_manual_urls_survive_hidden_form_and_retry(monkeypatch):
 
     link = "https://www.amazon.in/dp/B000000001"
 
-    def collect(approved, submitted, *, retry, amazon_urls):
+    def collect(approved, submitted, *, retry, amazon_urls, search_amazon):
+        assert search_amazon
         calls.append((list(submitted), retry, amazon_urls))
         raise ConnectionError
 

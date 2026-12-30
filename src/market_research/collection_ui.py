@@ -12,6 +12,7 @@ from .custom_collection import (
 )
 from .live_discovery import india_product
 from .pricing import format_offer
+from .vendor_prices import amazon_search_url
 
 
 def show_citation(row):
@@ -45,12 +46,6 @@ def show_profiles(profiles):
                 rows = profile["support"].get(field, [])
                 status = profile["status"][field]
                 st.markdown(f"**{field}** · {status}")
-                if field == "Pricing" and profile.get("unavailable_prices"):
-                    st.caption(
-                        "Sold out · Listed price only, excluded from comparisons"
-                    )
-                    for row in profile["unavailable_prices"]:
-                        show_citation(row)
                 if status == "Missing" and not (
                     field == "Pricing" and profile.get("unavailable_prices")
                 ):
@@ -59,6 +54,12 @@ def show_profiles(profiles):
                     if field == "Pricing":
                         st.caption(row["provider"])
                     show_citation(row)
+                if field == "Pricing" and profile.get("unavailable_prices"):
+                    st.caption(
+                        "Sold out · Listed price only, excluded from comparisons"
+                    )
+                    for row in profile["unavailable_prices"]:
+                        show_citation(row)
                 if disputed := profile["conflicts"].get(field):
                     st.warning(
                         "These entries disagree. They are excluded from supported evidence."
@@ -178,7 +179,21 @@ def show_collection(approved, token, saved=None, *, session_id=None):
     retry = st.checkbox(
         "Allow one retry for missing or conflicting fields", key="retry_" + token
     )
+    candidates = [
+        v.name
+        for v in vendors
+        if india_product(approved.spec) and v.url and v.name not in marketplace
+    ]
+    search_amazon = bool(candidates) and st.checkbox(
+        "Check Amazon.in when the official price is missing or sold out",
+        value=True,
+        key="amazon_fallback_" + token,
+        help="Search Amazon.in once per missing product, then check the matching product page. Direct Amazon.in links take priority.",
+    )
     with st.expander("Review public search queries"):
+        if search_amazon:
+            for name in candidates:
+                st.code(amazon_search_url(name), language=None)
         for vendor in vendors:
             if vendor.url:
                 st.code(query(approved.spec, vendor, "product"), language=None)
@@ -195,6 +210,11 @@ def show_collection(approved, token, saved=None, *, session_id=None):
     reads = (sum(bool(v.url) for v in vendors) + len(marketplace) + homepages) * (
         2 if retry else 1
     )
+    if search_amazon:
+        reads += 2 * len(candidates)
+        st.caption(
+            "The page limit includes up to one Amazon.in search and one product page per missing price, even with retry enabled."
+        )
     st.caption(
         f"Up to {reads} direct page reads and {limit * 2} searches via Tavily, Exa or Context.dev. Search credits apply. OpenRouter receives product names, confirmed product page excerpts and search passages for up to {limit} GPT-4.1 mini requests (${limit / 100:.2f} total model limit). The shared model budget also applies."
     )
@@ -204,6 +224,8 @@ def show_collection(approved, token, saved=None, *, session_id=None):
         try:
             with st.spinner("Collecting pricing, features, positioning and news…"):
                 options = {}
+                if search_amazon:
+                    options["search_amazon"] = True
                 if extras:
                     options["amazon_urls"] = extras
                 if homepages:

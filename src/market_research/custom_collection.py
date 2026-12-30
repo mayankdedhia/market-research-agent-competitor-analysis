@@ -16,11 +16,13 @@ from .collection import extract, provider_for, publication
 from .discovery import identity
 from .evidence import KINDS, normalize
 from .live import KEYS, ROOT, post
-from .live_discovery import ApprovedShortlist, settings
+from .live_discovery import ApprovedShortlist, india_product, settings
 from .product_features import descriptions
 from .providers import ADAPTERS
 from .vendor_prices import (
+    amazon_listing,
     amazon_price,
+    amazon_search_url,
     amazon_url,
     matches,
     price_records,
@@ -289,8 +291,36 @@ def single_product(url, html):
     return None
 
 
+def check_missing_amazon_price(profile, today):
+    """Check one unique listing after the official price checks have finished."""
+    name = profile["name"]
+    try:
+        search = read_html(amazon_search_url(name))
+        url = amazon_listing(name, search)
+        row = amazon_price(name, url, today, read_html(url))
+    except ValueError as exc:
+        issue = str(exc)
+        if not issue.startswith("Amazon.in"):
+            issue = "Amazon.in search or product page could not be verified."
+    except (httpx.HTTPError, OSError, LookupError, RecursionError):
+        issue = "Amazon.in search or product page unavailable."
+    else:
+        profile["amazon_url"] = url
+        reconcile_prices(profile, [row])
+        profile["diagnostics"].append(f"Amazon.in · verified active offer at {url}")
+        return
+    profile["diagnostics"].append(issue)
+    profile["issues"].append(issue)
+
+
 def collect_custom(
-    approved, urls, *, retry=False, amazon_urls=None, resolve_homepages=False
+    approved,
+    urls,
+    *,
+    retry=False,
+    amazon_urls=None,
+    resolve_homepages=False,
+    search_amazon=False,
 ):
     vendors, marketplace = price_sources(approved, urls, amazon_urls)
     spec = approved.spec
@@ -480,6 +510,24 @@ def collect_custom(
                     check_selections(
                         profile, v, pages, result, selectable, tuple(profiles)
                     )
+
+        if search_amazon and india_product(spec):
+            # Run once, after retries. Never override an explicit marketplace choice.
+            missing_prices = [
+                p
+                for p in profiles.values()
+                if p["website"]
+                and not p["amazon_url"]
+                and not p["prices"]
+                and not p["conflicts"].get("Pricing")
+            ]
+            list(
+                pool.map(
+                    check_missing_amazon_price,
+                    missing_prices,
+                    [today] * len(missing_prices),
+                )
+            )
 
     for profile in profiles.values():
         missing = summarize(profile)

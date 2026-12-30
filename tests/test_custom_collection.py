@@ -775,3 +775,80 @@ def test_collect_only_selected_products(monkeypatch, count):
         custom.collect_custom(shortlist, urls[:-1])
     with pytest.raises(ValueError):
         custom.collect_custom(shortlist, URLS)
+
+
+def amazon_card(name, asin="B000000001"):
+    brand, _, model = name.partition(" ")
+    return f"""<div data-component-type="s-search-result" data-asin="{asin}">
+        <h2>{brand}</h2><h2>{model}</h2><span>₹9,999</span></div>"""
+
+
+def test_amazon_search_requires_one_matching_model_and_verified_detail():
+    name = "AGARO Elite Eye Massager"
+    other = name.replace("Elite", "Supreme")
+    card = amazon_card(name)
+    wrong = amazon_card(other, "B000000002")
+    url = vendor.amazon_listing(name, wrong + card + card)
+    assert url == "https://www.amazon.in/dp/B000000001"
+    with pytest.raises(ValueError, match="no matching model"):
+        vendor.amazon_listing(name, wrong + f"<p>{name}</p>")
+    with pytest.raises(ValueError, match="multiple"):
+        vendor.amazon_listing(name, card + amazon_card(name, "B000000003"))
+    with pytest.raises(ValueError, match="requested model"):
+        vendor.amazon_price(
+            name, url, TODAY, f"<title>{name}</title>" + amazon_html(other)
+        )
+
+
+def test_amazon_fallback_once_after_retry_respects_manual_urls_and_available_prices(
+    monkeypatch,
+):
+    shortlist = approved()
+    target = shortlist.spec.target
+    manual = "https://www.amazon.in/dp/B000000002"
+    search = vendor.amazon_search_url("Aster")
+    result = "https://www.amazon.in/dp/B000000001"
+    html = {
+        URLS[0]: physical(target),
+        URLS[1]: physical("Aster", availability="https://schema.org/OutOfStock"),
+        URLS[2]: "<main></main>",
+        manual: amazon_html("Beacon", "B000000002"),
+        search: amazon_card("Aster"),
+        result: amazon_html("Aster"),
+    }
+    calls = []
+
+    def read(url):
+        calls.append(url)
+        return html[url]
+
+    monkeypatch.setattr(custom, "settings", lambda: ({}, None))
+    monkeypatch.setattr(custom, "lookup", lambda *args: [])
+    monkeypatch.setattr(custom, "read_html", read)
+    profiles = custom.collect_custom(
+        shortlist,
+        [*URLS[:3], ""],
+        amazon_urls={"Beacon": manual},
+        search_amazon=True,
+        retry=True,
+    )
+    assert calls.count(search) == calls.count(result) == 1
+    assert set(calls) == set(html)
+    assert profiles["Beacon"]["amazon_url"] == manual
+    assert profiles["Cedar"]["status"]["Pricing"] == "Skipped"
+    assert profiles[target]["amazon_url"] == ""
+    p = profiles["Aster"]
+    assert p["status"]["Pricing"] == "Supported"
+    assert p["amazon_url"] == result
+    assert p["support"]["Pricing"][0]["offers"][0]["amount"] == "3599.00"
+    assert p["unavailable_prices"][0]["offers"][0]["amount"] == "2999"
+
+    from market_research.reports.custom import custom_brief, snapshot
+
+    target_rows = profiles[target]["support"]["Pricing"]
+    target_rows.append(target_rows[0].copy())
+    draft = custom_brief("test", snapshot(shortlist, profiles), spec=shortlist.spec)
+    claims = draft.records[1]["claims"]["Pricing"]
+    assert "Amazon.in" in claims[0] and "sold out" in claims[1]
+    chart = next(view for view in draft.views if view.kind == "Price bars")
+    assert len(chart.labels) == 3
