@@ -1,4 +1,4 @@
-"""Static, user-confirmed vendor pages. Never follow a link from page content."""
+"""Static, user-confirmed vendor pages. Validate every URL before connecting."""
 
 import ipaddress
 import json
@@ -80,7 +80,26 @@ def nodes(value):
                 yield from nodes(value[key])
 
 
-def physical(soup, name, today):
+def product_identity(name, label, brand, soup):
+    if matches(name, label) or matches(name, f"{brand} {label}"):
+        return True
+    # Some stores use "Smart" as a descriptor between the brand and product.
+    if (
+        brand
+        and matches(name, re.sub(r"\bSmart\s+", "", label, flags=re.IGNORECASE))
+        and matches(brand, name)
+    ):
+        return True
+    # A generic schema label can be disambiguated by a labelled model and brand.
+    if brand and matches(label, name) and matches(brand, name):
+        return matches(
+            f"Brand {brand} Item Name {name[len(brand) :].strip()}",
+            normalize(soup.get_text(" ")),
+        ) and name.lower().startswith(brand.lower() + " ")
+    return False
+
+
+def physical(soup, name, today, *, include_unavailable=False):
     for script in soup.select('script[type="application/ld+json"]'):
         try:
             root = json.loads(script.get_text(), parse_float=Decimal)
@@ -93,8 +112,8 @@ def physical(soup, name, today):
             brand = item.get("brand", "")
             if isinstance(brand, dict):
                 brand = brand.get("name", "")
-            if not matches(name, label) and not (
-                isinstance(brand, str) and matches(name, f"{brand} {label}")
+            if not product_identity(
+                name, label, brand if isinstance(brand, str) else "", soup
             ):
                 continue
             for offer in nodes(item.get("offers")):
@@ -109,7 +128,12 @@ def physical(soup, name, today):
                 currency = str(offer.get("priceCurrency", "")).upper()
                 amount = str(offer.get("price", ""))
                 status = str(offer.get("availability", "")).split("/")[-1]
-                if status and status not in ("InStock", "LimitedAvailability"):
+                unavailable = status in ("OutOfStock", "SoldOut")
+                if (
+                    status
+                    and status not in ("InStock", "LimitedAvailability")
+                    and not (unavailable and include_unavailable)
+                ):
                     continue
                 if str(offer.get("priceValidUntil", today))[:10] < str(today) or str(
                     offer.get("validFrom", today)
@@ -159,6 +183,7 @@ def physical(soup, name, today):
                         "unit": "item",
                         "period": None,
                         "billing": "one-time",
+                        **({"unavailable": True} if unavailable else {}),
                     },
                 )
 
@@ -207,11 +232,90 @@ def subscriptions(soup, name):
                 break
 
 
-def price_records(name, kind, url, today, html):
+def amazon_url(value):
+    url = HttpUrl(vendor_url(value))
+    if url.host not in ("www.amazon.in", "amazon.in"):
+        raise ValueError("Expected Amazon.in")
+    match = re.search(r"/(?:dp|gp/product)/([a-zA-Z0-9]{10})(?:/|$)", url.path)
+    if not match:
+        raise ValueError("Use a direct Amazon.in product link.")
+    return "https://www.amazon.in/dp/" + match[1].upper()
+
+
+def amazon_price(name, url, today, html):
+    """Read the selected ASIN's purchase price, never MRP or recommendations."""
+    url = amazon_url(url)
+    asin = url.rsplit("/", 1)[1]
+    soup = BeautifulSoup(html, "html.parser")
+    selected = soup.select_one("#ASIN")
+    if selected and selected.get("value") != asin:
+        raise ValueError(
+            f"Amazon.in returned a different variant ({selected.get('value')}). Verify the selected product link."
+        )
+    title = next(
+        (
+            normalize(t.get_text(" "))
+            for t in soup.select("#productTitle, title")
+            if matches(name, t.get_text(" "))
+        ),
+        "",
+    )
+    if not title:
+        raise ValueError("Amazon.in did not return the requested model.")
+    availability = soup.select_one("#availability")
+    stock = normalize(availability.get_text(" ")) if availability else ""
+    cart = soup.select_one(
+        '#add-to-cart-button:not([disabled]):not([hidden]):not([aria-disabled="true"])'
+    )
+    if re.search(
+        r"unavailable|out of stock|not in stock|sold out", stock, re.IGNORECASE
+    ) or not (cart or re.search(r"\bin stock\b", stock, re.IGNORECASE)):
+        raise ValueError("Amazon.in did not show an active offer.")
+    for selector in ("#corePrice_feature_div", "#corePriceDisplay_desktop_feature_div"):
+        amounts = set()
+        for node in soup.select(selector + " .a-price:not(.a-text-price) .a-offscreen"):
+            value = normalize(node.get_text()).replace(",", "")
+            if re.fullmatch(r"₹\s*\d+(?:\.\d{1,2})?", value):
+                amounts.add(Decimal(value[1:].strip()))
+        if amounts:
+            break
+    if len(amounts) != 1 or min(amounts) <= 0:
+        raise ValueError("Amazon.in did not show one unambiguous INR purchase price.")
+    amount = str(amounts.pop())
+    return {
+        "url": url,
+        "observed": str(today),
+        "title": title,
+        "provider": "Amazon.in",
+        "published": None,
+        "quote": json.dumps(
+            {
+                "ASIN": asin,
+                "title": title,
+                "INR": amount,
+                "availability": stock or "Add to Cart",
+            },
+            ensure_ascii=False,
+        ),
+        "offers": [
+            {
+                "plan": name,
+                "variant": f"Amazon.in · {asin}",
+                "currency": "INR",
+                "amount": amount,
+                "unit": "item",
+                "billing": "one-time",
+                "period": None,
+            }
+        ],
+    }
+
+
+def price_records(name, kind, url, today, html, *, include_unavailable=False):
     soup = BeautifulSoup(html, "html.parser")
     title = soup.title.get_text(" ", strip=True) if soup.title else name
     rows = (
-        physical(soup, name, today)
+        physical(soup, name, today, include_unavailable=include_unavailable)
         if kind == "Physical product"
         else subscriptions(soup, name)
     )

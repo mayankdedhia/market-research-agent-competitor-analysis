@@ -506,3 +506,92 @@ def test_confirmed_product_page_supplies_evidence_without_search_hits(monkeypatc
     ]
     assert profile["evidence"]["Core features"]["url"] == URLS[0]
     assert custom.product_page(custom.Vendor("Other", URLS[0]), html) is None
+
+
+def amazon_html(name, asin="B000000001"):
+    return f"""<span id="productTitle">{name}</span><input id="ASIN" value="{asin}">
+        <input id="add-to-cart-button" value="Add to Cart">
+        <div id="corePrice_feature_div">
+          <span class="a-price a-text-price"><span class="a-offscreen">₹9,999</span></span>
+          <span class="a-price"><span class="a-offscreen">₹3,599.00</span></span>
+        </div>"""
+
+
+def test_amazon_checks_selected_variant_and_active_price():
+    name = "AGARO Elite Eye Massager"
+    url = "https://www.amazon.in/item/dp/B000000001?tag=ref"
+    html = amazon_html(name)
+    row = vendor.amazon_price(name, url, TODAY, html)
+    assert row["offers"][0]["amount"] == "3599.00"
+    assert row["url"] == "https://www.amazon.in/dp/B000000001"
+    for invalid in (
+        html.replace("Elite", "Supreme"),
+        html.replace("B000000001", "B000000002"),
+        html.replace('value="Add to Cart"', "disabled"),
+        html.replace("₹3,599.00", ""),
+        html + '<div id="availability">Currently unavailable</div>',
+    ):
+        with pytest.raises(ValueError):
+            vendor.amazon_price(name, url, TODAY, invalid)
+    with pytest.raises(ValueError):
+        vendor.amazon_url("https://amazon.in.example/dp/B000000001")
+
+
+def test_indian_price_sources_and_single_product_homepage(monkeypatch):
+    shortlist = approved()
+    target = shortlist.spec.target
+    product = "https://target.example/products/eye"
+    links = {
+        target: "https://www.amazon.in/dp/B000000001",
+        "Aster": "https://www.amazon.in/dp/B000000002",
+    }
+    html = {
+        "https://target.example/": '<a href="/products/eye">Buy</a><a href="https://other.example/products/other">Other</a>',
+        product: physical(target, price=3999),
+        URLS[1]: physical("Aster", availability="https://schema.org/OutOfStock"),
+        links[target]: amazon_html(target),
+        links["Aster"]: amazon_html("Aster", "B000000002"),
+    }
+    monkeypatch.setattr(custom, "read_html", html.__getitem__)
+    monkeypatch.setattr(custom, "lookup", lambda *a: [])
+    monkeypatch.setattr(custom, "settings", lambda: ({}, None))
+    profiles = custom.collect_custom(
+        shortlist,
+        ["https://target.example", URLS[1], "", ""],
+        amazon_urls=links,
+        resolve_homepages=True,
+    )
+    assert profiles[target]["website"] == product
+    assert [
+        r["offers"][0]["amount"] for r in profiles[target]["support"]["Pricing"]
+    ] == ["3999", "3599.00"]
+    assert profiles["Aster"]["unavailable_prices"][0]["offers"][0]["amount"] == "2999"
+    assert profiles["Aster"]["support"]["Pricing"][0]["provider"] == "Amazon.in"
+    assert profiles["Aster"]["status"]["Pricing"] == "Supported"
+    assert (
+        custom.single_product(
+            "https://target.example/",
+            html["https://target.example/"] + '<a href="/products/other">Other</a>',
+        )
+        is None
+    )
+
+
+def test_structured_model_names():
+    html = physical("Enmode Smart Eye Massager").replace(
+        '"sku": "black"', '"brand":"Enmode"'
+    )
+    assert vendor.price_records(
+        "Enmode Eye Massager", "Physical product", URLS[0], TODAY, html
+    )
+    assert not vendor.price_records(
+        "Enmode Elite Eye Massager", "Physical product", URLS[0], TODAY, html
+    )
+    html = physical("Eye Massager").replace('"sku": "black"', '"brand":"Caresmith"')
+    assert not vendor.price_records(
+        "Caresmith Revive Eye Massager", "Physical product", URLS[0], TODAY, html
+    )
+    html += "<ul><li>Brand: Caresmith</li><li>Item Name: REVIVE Eye Massager</li></ul>"
+    assert vendor.price_records(
+        "Caresmith Revive Eye Massager", "Physical product", URLS[0], TODAY, html
+    )

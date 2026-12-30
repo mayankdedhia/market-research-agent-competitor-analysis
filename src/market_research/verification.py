@@ -130,10 +130,23 @@ def reconcile_prices(profile, records):
     """Compare like terms. Keep different variants and commitments independent."""
     for row in records:
         if (
-            row["url"] != profile["website"]
-            or row["provider"] != "Official pricing page"
+            not row["url"]
+            or row["url"]
+            != {
+                "Official pricing page": profile["website"],
+                "Amazon.in": profile.get("amazon_url"),
+            }.get(row["provider"])
             or row["observed"] != profile.get("observed", row["observed"])
         ):
+            continue
+        if row["offers"][0].get("unavailable"):
+            listed = profile.setdefault("unavailable_prices", [])
+            if not any(
+                r["url"] == row["url"]
+                and r["offers"][0]["amount"] == row["offers"][0]["amount"]
+                for r in listed
+            ):
+                listed.append(row)
             continue
         if row not in profile["prices"]:
             profile["prices"].append(row)
@@ -145,7 +158,7 @@ def reconcile_prices(profile, records):
             for k in ("plan", "variant", "currency", "unit", "billing")
         )
         total = Decimal(rate["amount"]) * (12 if rate["period"] == "month" else 1)
-        groups[key].append((total, row))
+        groups[(row["provider"], *key)].append((total, row))
     clean = []
     conflicts = []
     for entries in groups.values():
@@ -162,7 +175,11 @@ def summarize(profile):
     profile["evidence"] = {f: rows[0] for f, rows in profile["support"].items() if rows}
     status = {}
     for field in FIELDS:
-        if not profile["website"] and field != "Recent news":
+        if (
+            not profile["website"]
+            and field != "Recent news"
+            and not (field == "Pricing" and profile.get("amazon_url"))
+        ):
             status[field] = "Skipped"
         elif profile["conflicts"].get(field):
             status[field] = "Conflict"

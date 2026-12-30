@@ -35,6 +35,9 @@ def snapshot(approved, profiles):
             k: p[k]
             for k in ("name", "website", "observed", "status", "support", "conflicts")
         }
+        for field in ("unavailable_prices", "amazon_url"):
+            if p.get(field):
+                row[field] = p[field]
         if i:
             row["selection"] = approved.rivals[i - 1].selection
         result[name] = row
@@ -223,6 +226,13 @@ def custom_brief(key, profiles, version=1, action=None, *, spec):
         for field in FIELDS:
             claims = row["claims"][field] = []
             status = profile["status"][field]
+            if field == "Pricing":
+                for item in profile.get("unavailable_prices", []):
+                    ref = bib.cite(item, observed)
+                    text = format_offer(item["offers"][0])
+                    claims.append(
+                        f"Official listing · sold out · {literal(text)} {ref}"
+                    )
             if status != "Supported":
                 gaps.append(f"- {literal(name)} · {field} · {status}")
             for item in profile["support"].get(field, []):
@@ -230,6 +240,11 @@ def custom_brief(key, profiles, version=1, action=None, *, spec):
                 if field == "Pricing":
                     for offer in item["offers"]:
                         text = format_offer(offer)
+                        if (
+                            profile.get("amazon_url")
+                            and item["provider"] != "Amazon.in"
+                        ):
+                            text = "Official · " + text
                         if offer["variant"] != offer["plan"]:
                             text += " · " + offer["variant"]
                         claims.append(f"{literal(text)} {ref}")

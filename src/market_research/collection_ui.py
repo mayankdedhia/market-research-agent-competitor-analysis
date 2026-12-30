@@ -6,10 +6,11 @@ from .custom_collection import (
     FIELDS,
     collect_custom,
     find_pages,
+    price_sources,
     products,
     query,
-    vendors_for,
 )
+from .live_discovery import india_product
 from .pricing import format_offer
 
 
@@ -44,9 +45,19 @@ def show_profiles(profiles):
                 rows = profile["support"].get(field, [])
                 status = profile["status"][field]
                 st.markdown(f"**{field}** · {status}")
-                if status == "Missing":
+                if field == "Pricing" and profile.get("unavailable_prices"):
+                    st.caption(
+                        "Sold out · Listed price only, excluded from comparisons"
+                    )
+                    for row in profile["unavailable_prices"]:
+                        show_citation(row)
+                if status == "Missing" and not (
+                    field == "Pricing" and profile.get("unavailable_prices")
+                ):
                     st.caption("No qualifying evidence found.")
                 for row in rows:
+                    if field == "Pricing":
+                        st.caption(row["provider"])
                     show_citation(row)
                 if disputed := profile["conflicts"].get(field):
                     st.warning(
@@ -120,23 +131,49 @@ def show_collection(approved, token, saved=None, *, session_id=None):
             st.caption(
                 "This looks like a homepage. Use the exact product page for pricing and features."
             )
-    if state.get(confirmed) != urls:
+    extras = {}
+    if india_product(approved.spec):
+        with st.expander("Amazon.in prices · Optional"):
+            st.caption(
+                "Paste product links to compare Amazon.in with official prices. Each link adds one page read per pass. The app checks the selected ASIN and product name."
+            )
+            for i, name in enumerate(names):
+                link_key = f"amazon_{token}_{i}_{name}"
+                if link_key not in state:
+                    default = saved[name].get("amazon_url", "") if saved else ""
+                    state[link_key] = edits.get(("amazon", name), default)
+                link = st.text_input(f"Amazon.in · {name}", key=link_key).strip()
+                edits[("amazon", name)] = link
+                if link:
+                    extras[name] = link
+    if state.get(confirmed) != (urls, extras):
         state.pop(collected, None)
-        state[confirmed] = urls
+        state[confirmed] = (urls, extras)
     try:
-        vendors = vendors_for(approved, urls)
+        vendors, marketplace = price_sources(approved, urls, extras)
     except ValueError:
         st.warning(
-            "Use distinct public HTTPS vendor domains, without credentials or fragments. Keep the target on its approved domain."
+            "Use distinct HTTPS vendor domains and direct Amazon.in product links. Keep the official target on its approved domain."
         )
         return
+    homepages = (
+        sum(v.url.rstrip("/").count("/") == 2 for v in vendors)
+        if approved.spec.kind == "Physical product"
+        else 0
+    )
+    if homepages:
+        st.caption(
+            "For a homepage without a price, collection will check one product page if the site links to exactly one same-site /products/ path."
+        )
     if collected in state:
         show_profiles(state[collected])
         return state[collected]
-    if any(not url for url in urls):
+    if any(not v.url and v.name not in marketplace for v in vendors):
         st.info(
             "News only until you add a product URL for "
-            + ", ".join(v.name for v in vendors if not v.url)
+            + ", ".join(
+                v.name for v in vendors if not v.url and v.name not in marketplace
+            )
         )
     retry = st.checkbox(
         "Allow one retry for missing or conflicting fields", key="retry_" + token
@@ -155,15 +192,25 @@ def show_collection(approved, token, saved=None, *, session_id=None):
                         )
                 st.code(query(approved.spec, vendor, "news", FIELDS), language=None)
     limit = 8 if retry else 4
+    reads = (sum(bool(v.url) for v in vendors) + len(marketplace) + homepages) * (
+        2 if retry else 1
+    )
     st.caption(
-        f"Up to {limit} direct vendor reads and {limit * 2} searches via Tavily, Exa or Context.dev. Search credits apply. OpenRouter receives product names, confirmed product page excerpts and search passages for up to {limit} GPT-4.1 mini requests (${limit / 100:.2f} total model limit). The shared model budget also applies."
+        f"Up to {reads} direct page reads and {limit * 2} searches via Tavily, Exa or Context.dev. Search credits apply. OpenRouter receives product names, confirmed product page excerpts and search passages for up to {limit} GPT-4.1 mini requests (${limit / 100:.2f} total model limit). The shared model budget also applies."
     )
     if st.button(
         "Confirm pages and collect", type="primary", key=f"collect_{token}_{retry}"
     ):
         try:
             with st.spinner("Collecting pricing, features, positioning and news…"):
-                state[collected] = collect_custom(approved, urls, retry=retry)
+                options = {}
+                if extras:
+                    options["amazon_urls"] = extras
+                if homepages:
+                    options["resolve_homepages"] = True
+                state[collected] = collect_custom(
+                    approved, urls, retry=retry, **options
+                )
         except (ValueError, RuntimeError, ArithmeticError, OSError):
             st.error(
                 "Collection unavailable. Check provider settings and the model budget."

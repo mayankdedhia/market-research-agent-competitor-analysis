@@ -18,7 +18,14 @@ from .evidence import KINDS, normalize
 from .live import KEYS, ROOT, post
 from .live_discovery import ApprovedShortlist, settings
 from .providers import ADAPTERS
-from .vendor_prices import matches, price_records, read_html, vendor_url
+from .vendor_prices import (
+    amazon_price,
+    amazon_url,
+    matches,
+    price_records,
+    read_html,
+    vendor_url,
+)
 from .verification import FIELDS as REVIEW_FIELDS
 from .verification import (
     check_selections,
@@ -249,8 +256,49 @@ def product_page(vendor, html):
     }
 
 
-def collect_custom(approved, urls, *, retry=False):
-    vendors = vendors_for(approved, urls)
+def price_sources(approved, urls, amazon_urls):
+    names = products(approved)
+    official = list(urls)
+    marketplace = {}
+    for i, name in enumerate(names):
+        link = (amazon_urls or {}).get(name, "")
+        if identity(official[i]) == "amazon.in":
+            if link:
+                raise ValueError("Use one Amazon.in product link per product.")
+            link, official[i] = official[i], ""
+        if link:
+            if (
+                approved.spec.kind != "Physical product"
+                or approved.spec.geography.casefold() != "india"
+            ):
+                raise ValueError(
+                    "Amazon.in pricing requires a physical product in India."
+                )
+            marketplace[name] = amazon_url(link)
+    if len(set(marketplace.values())) != len(marketplace):
+        raise ValueError("Choose distinct Amazon.in products.")
+    return vendors_for(approved, official), marketplace
+
+
+def single_product(url, html):
+    """Only a unique same-origin storefront product path, never a redirect."""
+    if urlsplit(url).path != "/":
+        return None
+    soup = BeautifulSoup(html, "html.parser")
+    paths = {
+        a["href"]
+        for a in soup.select("a[href]")
+        if re.fullmatch(r"/products/[a-zA-Z0-9_-]+", a["href"])
+    }
+    if len(paths) == 1:
+        return urlsplit(url)._replace(path=paths.pop(), query="").geturl()
+    return None
+
+
+def collect_custom(
+    approved, urls, *, retry=False, amazon_urls=None, resolve_homepages=False
+):
+    vendors, marketplace = price_sources(approved, urls, amazon_urls)
     spec = approved.spec
     today = datetime.now(UTC).date()
     env, budget = settings()
@@ -260,6 +308,8 @@ def collect_custom(approved, urls, *, retry=False):
             "observed": str(today),
             "name": v.name,
             "website": v.url,
+            "amazon_url": marketplace.get(v.name, ""),
+            "unavailable_prices": [],
             "support": {},
             "prices": [],
             "issues": [],
@@ -275,11 +325,29 @@ def collect_custom(approved, urls, *, retry=False):
 
     def prices(v):
         html = read_html(v.url)
-        rows = price_records(v.name, spec.kind, v.url, today, html)
+        rows = price_records(
+            v.name, spec.kind, v.url, today, html, include_unavailable=True
+        )
+        if resolve_homepages and spec.kind == "Physical product" and not rows:
+            product_url = single_product(v.url, html)
+            if product_url:
+                html = read_html(product_url)
+                v = Vendor(v.name, product_url)
+                rows = price_records(
+                    v.name, spec.kind, v.url, today, html, include_unavailable=True
+                )
         if spec.geography.casefold() == "india":
             rows = [r for r in rows if r["offers"][0]["currency"] == "INR"]
         page = product_page(v, html) if spec.kind == "Physical product" else None
-        return rows, page
+        return rows, page, v.url
+
+    def amazon(v):
+        url = marketplace[v.name]
+        html = read_html(url)
+        try:
+            return amazon_price(v.name, url, today, html), ""
+        except ValueError as exc:
+            return None, str(exc)
 
     def select(v, pages, fields):
         if budget_blocked.is_set():
@@ -315,7 +383,10 @@ def collect_custom(approved, urls, *, retry=False):
                     profile["diagnostics"].append("Retry · " + ", ".join(fields))
                 for kind in dict.fromkeys(KINDS[f] for f in fields):
                     if kind == "pricing":
-                        tasks[v, kind] = pool.submit(prices, v)
+                        if v.url:
+                            tasks[v, kind] = pool.submit(prices, v)
+                        if v.name in marketplace:
+                            tasks[v, "amazon"] = pool.submit(amazon, v)
                     else:
                         tasks[v, kind] = pool.submit(
                             lookup, env, spec, v, kind, fields if attempt else ()
@@ -326,7 +397,8 @@ def collect_custom(approved, urls, *, retry=False):
                 profile = profiles[v.name]
                 if (v, "pricing") in tasks:
                     try:
-                        rates, page = tasks[v, "pricing"].result()
+                        rates, page, source = tasks[v, "pricing"].result()
+                        profile["website"] = source
                         reconcile_prices(profile, rates)
                         if page:
                             direct[v] = page
@@ -339,6 +411,23 @@ def collect_custom(approved, urls, *, retry=False):
                     ):
                         profile["diagnostics"].append(
                             "Vendor page unavailable or unreadable."
+                        )
+                if (v, "amazon") in tasks:
+                    try:
+                        record, issue = tasks[v, "amazon"].result()
+                        if record:
+                            reconcile_prices(profile, [record])
+                        else:
+                            profile["diagnostics"].append(issue)
+                    except (
+                        httpx.HTTPError,
+                        OSError,
+                        ValueError,
+                        LookupError,
+                        RecursionError,
+                    ):
+                        profile["diagnostics"].append(
+                            "Amazon.in page unavailable or unreadable."
                         )
                 pages = []
                 if v in direct and any(KINDS[f] == "product" for f in fields):
@@ -396,11 +485,24 @@ def collect_custom(approved, urls, *, retry=False):
         profile.pop("opposing")
         if not profile["website"]:
             profile["issues"].append(
-                "No vendor page confirmed. Pricing and product evidence skipped."
+                "No official page confirmed. Official product evidence skipped."
             )
-        elif profile["status"]["Pricing"] == "Missing":
-            profile["issues"].append(
-                "No complete official price for the requested market."
+        if profile["status"]["Pricing"] == "Missing":
+            if profile["unavailable_prices"]:
+                profile["issues"].append(
+                    "The official listing is sold out. Its price is shown for reference only."
+                )
+            else:
+                profile["issues"].append(
+                    "No matching purchase price found. Check the exact product page and selected variant."
+                )
+        if profile["amazon_url"] and not any(
+            r["provider"] == "Amazon.in" for r in profile["prices"]
+        ):
+            profile["issues"].extend(
+                dict.fromkeys(
+                    d for d in profile["diagnostics"] if d.startswith("Amazon.in")
+                )
             )
         if budget_blocked.is_set() and any(f != "Pricing" for f in missing):
             profile["issues"].append(

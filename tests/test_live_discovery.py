@@ -355,8 +355,10 @@ def test_manual_urls_survive_hidden_form_and_retry(monkeypatch):
     ]
     calls = []
 
-    def collect(approved, submitted, *, retry):
-        calls.append((list(submitted), retry))
+    link = "https://www.amazon.in/dp/B000000001"
+
+    def collect(approved, submitted, *, retry, amazon_urls):
+        calls.append((list(submitted), retry, amazon_urls))
         raise ConnectionError
 
     monkeypatch.setattr("market_research.collection_ui.collect_custom", collect)
@@ -364,16 +366,18 @@ def test_manual_urls_survive_hidden_form_and_retry(monkeypatch):
     app.session_state.shortlist = shortlist
     app.session_state.saved = {name: {"website": ""} for name in names}
     app.run()
-    for widget, url in zip(app.text_input, urls, strict=True):
+    for widget, url in zip(app.text_input[:4], urls, strict=True):
         widget.set_value(url)
+    app.text_input[4].set_value(link)
     app.run()
     app.toggle[0].set_value(False).run()
     app.toggle[0].set_value(True).run()
-    assert [w.value for w in app.text_input] == urls
+    assert [w.value for w in app.text_input[:4]] == urls
     app.checkbox[0].check().run()
     app.button[-1].click().run()
-    assert calls == [(urls, True)]
-    assert [w.value for w in app.text_input] == urls
+    assert calls == [(urls, True, {names[0]: link})]
+    assert app.text_input[4].value == link
+    assert [w.value for w in app.text_input[:4]] == urls
     app.text_input[2].set_value("").run()
     app.toggle[0].set_value(False).run()
     app.toggle[0].set_value(True).run()
@@ -395,13 +399,13 @@ def test_rediscovery_restores_urls_by_product_only_in_same_plan():
     app.session_state.plan_id = "first"
     app.session_state.token = "attempt1"
     app.run()
-    for widget, name in zip(app.text_input[1:], NAMES[:3], strict=True):
+    for widget, name in zip(app.text_input[1:4], NAMES[:3], strict=True):
         widget.set_value(f"https://{name}.example/buy")
     app.run()
     app.session_state.shortlist = review.approve(["Cedar", "Delta", "Aster"])
     app.session_state.token = "attempt2"
     app.run()
-    assert [w.value for w in app.text_input] == [
+    assert [w.value for w in app.text_input[:4]] == [
         "",
         "https://Cedar.example/buy",
         "",
@@ -410,7 +414,7 @@ def test_rediscovery_restores_urls_by_product_only_in_same_plan():
     app.session_state.plan_id = "second"
     app.session_state.token = "attempt3"
     app.run()
-    assert [w.value for w in app.text_input] == [""] * 4
+    assert [w.value for w in app.text_input[:4]] == [""] * 4
 
 
 def test_tavily_cites_original_passages_after_target_filter(monkeypatch):
