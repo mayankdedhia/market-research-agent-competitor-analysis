@@ -4,7 +4,8 @@ import ipaddress
 import json
 import re
 import socket
-from decimal import Decimal
+from datetime import UTC, datetime
+from decimal import ROUND_HALF_UP, Decimal
 
 import httpx
 from bs4 import BeautifulSoup
@@ -99,7 +100,91 @@ def product_identity(name, label, brand, soup):
     return False
 
 
+def cartmax_discount(soup, today):
+    """Read a single automatic, one-unit INR rule without executing storefront JS."""
+    meta = config = None
+    decoder = json.JSONDecoder()
+    try:
+        for script in soup.select("script:not([src])"):
+            text = script.get_text()
+            if match := re.search(r"window\.cartMax_meta\s*=\s*\{\s*config:\s*", text):
+                config, _ = decoder.raw_decode(text, match.end())
+            if "ShopifyAnalytics" in text and (
+                match := re.search(r"\bvar meta\s*=\s*", text)
+            ):
+                meta, _ = decoder.raw_decode(text, match.end())
+        if not config or not meta:
+            return None
+        product = meta["product"]
+        product_id = product["id"]
+        if (
+            config["other"]["currency"] != "INR"
+            or config["other"]["country"] != "IN"
+            or meta["page"]["resourceId"] != product_id
+        ):
+            return None
+        (check,) = [
+            c
+            for c in config["config_check"]
+            if product_id in c["trigger"] and product_id not in c["exclusion"]
+        ]
+        campaign = config["configs"][str(check["config_id"])]
+        rules = campaign["rules"]
+        settings = rules["settings"]
+        if (
+            campaign.get("ab_test_configs")
+            or rules.get("market_list", {}).get("status")
+            or rules["product_trigger"]["specific_products"].get("variants_exclusion")
+            or any(x["status"] for x in rules.get("product_exclusion", {}).values())
+            or not settings["discount"]["id"].startswith(
+                "gid://shopify/DiscountAutomaticNode/"
+            )
+            or settings["enable_price_tail"] != 1
+            or settings["price_tail_mode"] != 4
+        ):
+            return None
+        start = settings["offer_active_start"]
+        end = settings["offer_active_end"]
+        if (start and datetime.fromtimestamp(start, UTC).date() > today) or (
+            end and datetime.fromtimestamp(end, UTC).date() < today
+        ):
+            return None
+        (rule,) = [
+            r
+            for r in settings["discount_rules"]
+            if r["quantity"] == 1 and r["is_default"] == 1
+        ]
+        pct = rule["percentage"]
+        if (
+            rule["apply_discount"] != 1
+            or rule["is_percentage"] != 1
+            or rule.get("quantity_get")
+            or type(pct) not in (int, float)
+            or not 0 < pct < 100
+        ):
+            return None
+        variants = {v["name"]: v["price"] for v in product["variants"]}
+        return variants, {
+            "product_id": product_id,
+            "config_id": check["config_id"],
+            "quantity": 1,
+            "percentage": pct,
+        }
+    except (
+        KeyError,
+        TypeError,
+        AttributeError,
+        ValueError,
+        OverflowError,
+        OSError,
+        RecursionError,
+    ):
+        # Optional or ambiguous campaigns cannot invalidate the underlying offer.
+        return None
+
+
 def physical(soup, name, today, *, include_unavailable=False):
+    campaign = cartmax_discount(soup, today)
     for script in soup.select('script[type="application/ld+json"]'):
         try:
             root = json.loads(script.get_text(), parse_float=Decimal)
@@ -154,8 +239,29 @@ def physical(soup, name, today, *, include_unavailable=False):
                     re.IGNORECASE,
                 ):
                     continue
+                discount = {}
+                note = {}
+                if campaign and not unavailable and currency == "INR":
+                    variants, rule = campaign
+                    base = Decimal(amount)
+                    if variants.get(label) == base * 100:
+                        pct = Decimal(str(rule["percentage"]))
+                        # This storefront configuration displays whole rupees.
+                        sale = (base * (100 - pct) / 100).quantize(
+                            Decimal(1), rounding=ROUND_HALF_UP
+                        )
+                        if 0 < sale < base:
+                            amount = str(sale)
+                            discount = {
+                                "automatic_discount": rule,
+                                "display_price": amount,
+                            }
+                            note = {
+                                "note": f"{pct}% off one item · regular price INR {base}"
+                            }
                 quote = json.dumps(
                     {
+                        **discount,
                         **{k: item[k] for k in ("name", "sku") if k in item},
                         "offers": {
                             k: offer[k]
@@ -183,6 +289,7 @@ def physical(soup, name, today, *, include_unavailable=False):
                         "unit": "item",
                         "period": None,
                         "billing": "one-time",
+                        **note,
                         **({"unavailable": True} if unavailable else {}),
                     },
                 )

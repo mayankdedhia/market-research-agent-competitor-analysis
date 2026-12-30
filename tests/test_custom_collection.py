@@ -595,3 +595,72 @@ def test_structured_model_names():
     assert vendor.price_records(
         "Caresmith Revive Eye Massager", "Physical product", URLS[0], TODAY, html
     )
+
+
+def test_automatic_shopify_single_item_discount():
+    name = "Eylys Eye Massager"
+    meta = {
+        "product": {"id": 42, "variants": [{"name": name, "price": 399900}]},
+        "page": {"resourceId": 42},
+    }
+    single = {
+        "quantity": 1,
+        "is_default": 1,
+        "percentage": 10,
+        "is_percentage": 1,
+        "apply_discount": 1,
+    }
+    settings = {
+        "discount": {"id": "gid://shopify/DiscountAutomaticNode/27"},
+        "enable_price_tail": 1,
+        "price_tail_mode": 4,
+        "offer_active_start": 0,
+        "offer_active_end": 0,
+        "discount_rules": [
+            single | {"quantity": 2, "percentage": 12.5, "is_default": 0},
+            single,
+        ],
+    }
+    rules = {
+        "product_trigger": {"specific_products": {"variants_exclusion": []}},
+        "settings": settings,
+    }
+    config = {
+        "other": {"country": "IN", "currency": "INR", "access_token": "not-for-export"},
+        "config_check": [{"config_id": 7, "trigger": [42], "exclusion": []}],
+        "configs": {"7": {"rules": rules}},
+    }
+
+    def price():
+        html = (
+            physical(name, price="3999.00")
+            + f"""
+        <script>window.ShopifyAnalytics = {{}}; var meta = {json.dumps(meta)};</script>
+        <script>window.cartMax_meta = {{config: {json.dumps(config)}, lang: "en"}};</script>"""
+        )
+        row = vendor.price_records(name, "Physical product", URLS[0], TODAY, html)[0]
+        assert "not-for-export" not in json.dumps(row)
+        return row
+
+    row = price()
+    assert row["offers"][0]["amount"] == "3599"
+    assert "10% off one item" in row["offers"][0]["note"]
+    assert json.loads(row["quote"])["offers"]["price"] == "3999.00"
+    for key, value in [
+        ("quantity", 2),
+        ("apply_discount", 0),
+        ("is_default", 0),
+        ("percentage", 100),
+    ]:
+        original = single[key]
+        single[key] = value
+        assert price()["offers"][0]["amount"] == "3999.00"
+        single[key] = original
+    settings["offer_active_end"] = 1
+    assert price()["offers"][0]["amount"] == "3999.00"
+    settings["offer_active_end"] = 0
+    meta["product"]["variants"][0]["price"] = 299900
+    assert price()["offers"][0]["amount"] == "3999.00"
+    meta["product"]["variants"][0]["price"] = 399900
+    config["config_check"][0]["trigger"] = [55]
+    assert price()["offers"][0]["amount"] == "3999.00"
