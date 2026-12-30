@@ -69,20 +69,22 @@ def show_discovery(plan, pending):
     queries = named_queries(spec)
     if queries:
         st.caption(
-            "Check each named product separately. Up to three searches using the first configured provider (Tavily, Exa or Context.dev). Search credits apply. No OpenRouter calls or fit scores."
+            f"Check {len(queries)} named products separately using the first configured provider (Tavily, Exa or Context.dev). Each name uses up to one search. A separate market search looks for additional competitors."
         )
         st.code("\n".join(queries.values()), language=None)
-        if state.get("named_query_token") != token:
-            state.named_query_token = token
+        if (
+            state.get("combined_query_token") != token
+            and "approved_shortlist" not in state
+        ):
+            state.combined_query_token = token
             state.pop("discovery_review", None)
             state.pop("approved_shortlist", None)
             state.pop("choices_" + token, None)
             clear_collection()
-    else:
-        st.caption(
-            "Tavily, Exa and Context.dev each receive this query once and may charge search credits. OpenRouter receives the public fields above and search excerpts for ranking. Up to three GPT-4.1 mini calls, $0.03 total model limit per search. No automatic retries."
-        )
-        st.code(query_for(spec), language=None)
+    st.caption(
+        "Tavily, Exa and Context.dev each receive the market query below once. Search credits apply. OpenRouter ranks the results using public scope and excerpts. Up to three GPT-4.1 mini calls ($0.03 total). No automatic retries."
+    )
+    st.code(query_for(spec), language=None)
     if "discovery_review" not in state:
         if not st.button(
             "Confirm scope and discover", type="primary", key="discover_" + token
@@ -90,7 +92,7 @@ def show_discovery(plan, pending):
             return
         try:
             with st.spinner(
-                "Checking named products…"
+                "Checking named products and finding alternatives…"
                 if queries
                 else "Finding and ranking alternatives…"
             ):
@@ -117,12 +119,11 @@ def show_discovery(plan, pending):
     st.subheader("Review alternatives")
     if queries:
         st.caption(
-            "Named products appear in your order. A price listing does not confirm current stock."
+            "Verified names appear first in your order. You can replace any selection with a market result before approving three."
         )
-    else:
-        st.caption(
-            "Model estimates · Product fit 4, buyer fit 3, regional evidence 2, additional source 1. Verify availability and the cited passages before approving."
-        )
+    st.caption(
+        "Market scores are estimates · Product fit 4, buyer fit 3, regional evidence 2, additional source 1. Verify availability and citations before approving."
+    )
     if india_product(spec):
         st.caption(
             "An Indian price, sale or delivery citation qualifies a product. On Amazon.in, “Add to Cart” or “In stock” also qualifies without a quantity. Check delivery for your PIN code."
@@ -136,7 +137,11 @@ def show_discovery(plan, pending):
             "Then use Confirm scope and discover. Another search uses credits."
         )
     else:
-        tied = len(names) > 3 and review.ranked[2].score == review.ranked[3].score
+        tied = (
+            len(names) > 3
+            and not review.ranked[2].requested_name
+            and review.ranked[2].score == review.ranked[3].score
+        )
         if tied:
             st.info("Third and fourth place tie. Choose three alternatives.")
         selected = st.multiselect(
@@ -167,7 +172,12 @@ def show_discovery(plan, pending):
         st.subheader("Selection evidence")
     for i, m in enumerate(review.ranked, 1):
         with st.container(border=True):
-            st.text(f"{i}. {m.name}" if queries else f"{i}. {m.name} · {m.score}/10")
+            label = (
+                "Your candidate"
+                if m.requested_name
+                else f"Market search · {m.score}/10"
+            )
+            st.text(f"{i}. {m.name} · {label}")
             for e in m.evidence:
                 st.text(e.assessment.reason)
                 st.text(f"“{e.assessment.quote}”")

@@ -556,7 +556,8 @@ def test_eylys_named_rivals_are_checked_separately_without_model(monkeypatch):
     review = live.discover_live(plan, plan.confirmation)
     assert calls == [f"{n} India buy price INR" for n in names]
     assert [m.name for m in review.approve(names).rivals] == names
-    assert all("Out of stock" in w for w in review.warnings)
+    assert sum("Out of stock" in w for w in review.warnings) == 3
+    assert "Broader discovery unavailable" in review.warnings[-1]
     assert (
         review.ranked[1].evidence[0].assessment.quote
         == "| 9/10 | Enmode | Heat | ₹3,999 |"
@@ -595,7 +596,8 @@ def test_named_rivals_do_not_borrow_price_or_match_other_models(monkeypatch):
     monkeypatch.setattr(live, "post", search)
     review = live.discover_live(plan, plan.confirmation)
     assert not review.ranked
-    assert len(review.warnings) == 3
+    assert len(review.warnings) == 4
+    assert "Broader discovery unavailable" in review.warnings[-1]
 
 
 @pytest.mark.parametrize(
@@ -659,3 +661,93 @@ def test_amazon_purchase_signal_without_quantity(excerpt, expected):
         live.assessments(json.dumps({"candidates": [candidate]}), "Tavily", [page])
     )
     assert bool(live.rank_matches(PLAN.spec, evidence).ranked) is expected
+
+
+@pytest.mark.parametrize("count", [1, 2, 3, 4])
+def test_named_products_supplement_market_search(monkeypatch, count):
+    names = [n + " Eye Massager" for n in NAMES[:count]]
+    plan = PLAN.edit(rivals=", ".join(names))
+    env = {"TAVILY_API_KEY": "test", "OPENROUTER_API_KEY": "test"}
+    monkeypatch.setattr(live, "environment", lambda: env)
+    monkeypatch.setattr(live, "settings", lambda: (env, None))
+    calls = []
+
+    def search(client, url, key, payload, retry_transport):
+        query = payload["query"]
+        calls.append(query)
+        if query == live.query_for(plan.spec):
+            assert not any(n in query for n in names)
+            return {
+                "results": [
+                    {
+                        "url": "https://guide.example/list",
+                        "title": "Best eye massagers in India",
+                        "content": "Aster available in India\nIris available in India\nLotus available in India\nHoMedics available in USA",
+                    }
+                ]
+            }
+        return {
+            "results": [
+                {
+                    "url": "https://vendor.example/offer",
+                    "title": query.split(" India")[0] + " available in India",
+                }
+            ]
+        }
+
+    def complete(client, key, budget, prompt, user, **kwargs):
+        assert "rivals" not in json.loads(user)["scope"]
+        return json.dumps(
+            {
+                "candidates": [
+                    row("Aster"),
+                    row("Iris"),
+                    row("Lotus"),
+                    row("HoMedics", quote="HoMedics available in USA"),
+                ]
+            }
+        )
+
+    monkeypatch.setattr(live, "post", search)
+    monkeypatch.setattr(live, "complete", complete)
+    review = live.discover_live(plan, plan.confirmation)
+    assert len(calls) == count + 1
+    assert [m.name for m in review.ranked] == [*names, "Iris", "Lotus"]
+    assert review.approve([names[0], "Iris", "Lotus"]).spec == plan.spec
+    if count != 3:
+        return
+
+    def render():
+        import streamlit as st
+
+        from market_research.discovery_ui import show_discovery
+
+        show_discovery(st.session_state.plan, False)
+
+    app = AppTest.from_function(render)
+    app.session_state.plan = plan
+    app.run()
+    assert len(calls) == 4
+    assert len(app.code) == 2
+    next(b for b in app.button if b.label == "Confirm scope and discover").click().run()
+    assert not app.exception
+    assert app.multiselect[0].value == names
+    assert app.multiselect[0].options == [*names, "Iris", "Lotus"]
+    app.multiselect[0].set_value([names[0], "Iris", "Lotus"]).run()
+    next(b for b in app.button if b.label == "Approve three competitors").click().run()
+    assert not app.exception
+    assert [m.name for m in app.session_state.approved_shortlist.rivals] == [
+        names[0],
+        "Iris",
+        "Lotus",
+    ]
+    assert len(calls) == 8
+
+
+def test_category_only_names_are_not_competitors():
+    evidence = fixture(
+        [row("Eye Massager"), row("Eye Massagers"), row("Aster Eye Massager")]
+    )
+    assert [m.name for m in live.rank_matches(PLAN.spec, evidence).ranked] == [
+        "Aster Eye Massager"
+    ]

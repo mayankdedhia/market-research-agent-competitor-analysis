@@ -130,9 +130,11 @@ def query_for(spec):
         parts.append(spec.market)
     else:
         parts.extend([spec.website, spec.kind, spec.market, "for", spec.buyer])
-    parts.extend(["in", spec.geography, spec.rivals])
+    parts.extend(["in", spec.geography])
     if india_product(spec):
         parts.append("buy price INR")
+    elif spec.rivals:
+        parts.append(spec.rivals)
     parts.extend(f'-"{x.strip()}"' for x in spec.exclusions.split(",") if x.strip())
     return " ".join(filter(None, parts))
 
@@ -326,6 +328,18 @@ def india_offer(item):
     return bool(local and re.search(r"\bRs\.?\s*[1-9]\d*", quote, re.IGNORECASE))
 
 
+def product_category(spec):
+    return re.sub(
+        r"^" + re.escape(spec.brand) + r"\s+", "", spec.target, flags=re.IGNORECASE
+    )
+
+
+def model_name(spec, name):
+    return re.sub(
+        r"\s+" + re.escape(product_category(spec)) + r"$", "", name, flags=re.IGNORECASE
+    )
+
+
 def blocked_names(spec):
     excluded = [spec.target, spec.brand, spec.website, *spec.exclusions.split(",")]
     if spec.website:
@@ -344,9 +358,15 @@ def blocked_names(spec):
 
 def rank_matches(spec, evidence, warnings=()):
     is_blocked = blocked_names(spec)
+    generic = set()
+    if india_product(spec):
+        category = normalized(product_category(spec))
+        generic = {category, category + "s", normalized(spec.market)}
     groups = []
     rejected = 0
     for item in evidence:
+        if normalized(item.assessment.name) in generic:
+            continue
         if india_product(spec) and not india_offer(item):
             rejected += 1
             continue
@@ -477,7 +497,7 @@ def search_pages(client, adapter, provider, key, query):
 
 def named_queries(spec):
     names = [n.strip() for n in spec.rivals.split(",") if n.strip()]
-    if not india_product(spec) or len(names) != 3:
+    if not india_product(spec):
         return {}
     return {name: f"{name} India buy price INR" for name in names}
 
@@ -487,10 +507,7 @@ def named_passage(spec, name, page):
     if amazon_india_stock(page, name):
         yield name, " ".join(page.title.split())[:220]
         return
-    category = re.sub(
-        r"^" + re.escape(spec.brand) + r"\s+", "", spec.target, flags=re.IGNORECASE
-    )
-    short = re.sub(r"\s+" + re.escape(category) + r"$", "", name, flags=re.IGNORECASE)
+    short, category = model_name(spec, name), product_category(spec)
     category_table = short != name and re.search(
         r"\b" + re.escape(category) + r"s?\b", page.title, re.IGNORECASE
     )
@@ -511,7 +528,7 @@ def named_passage(spec, name, page):
 
 
 def verify_named(spec, queries):
-    """Check a user-selected trio without inventing model fit scores."""
+    """Check user-selected products without inventing model fit scores."""
     env = environment()
     provider = next((p for p in ("Tavily", "Exa", "Context") if env.get(KEYS[p])), None)
     if not provider:
@@ -588,8 +605,39 @@ def discover_live(plan, token):
     spec = plan.confirm(token)
     if spec.is_sample or clarification(spec):
         raise ValueError(clarification(spec) or "Use the offline sample.")
-    if queries := named_queries(spec):
-        return verify_named(spec, queries)
+    queries = named_queries(spec)
+    if not queries:
+        return discover_market(spec)
+    named = verify_named(spec, queries)
+    try:
+        market = discover_market(spec.model_copy(update={"rivals": ""}))
+    except ValueError:
+        return replace(
+            named,
+            warnings=(
+                *named.warnings,
+                "Broader discovery unavailable. Check OpenRouter settings and budget.",
+            ),
+        )
+
+    def keys(match):
+        return {
+            normalized(model_name(spec, name))
+            for e in match.evidence
+            for name in (match.name, e.assessment.name, *e.assessment.aliases)
+        } - {""}
+
+    combined = list(named.ranked)
+    seen = set().union(*(keys(m) for m in combined))
+    for match in market.ranked:
+        identities = keys(match)
+        if not seen.intersection(identities):
+            combined.append(match)
+            seen.update(identities)
+    return Review(spec, tuple(combined), named.warnings + market.warnings)
+
+
+def discover_market(spec):
     env, budget = settings()
     evidence = []
     warnings = []
