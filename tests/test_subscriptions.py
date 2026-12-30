@@ -271,3 +271,39 @@ def test_bundle_requires_exact_product_edition_and_annual_payment(
         assert not replay(proof)
     assert not replay(bundle, html.replace("Annual Plan", "Monthly Plan"))
     assert not replay(bundle, html.replace("$10 USD", "$10 CAD"))
+
+
+def test_bundle_guide_requires_explicit_product_and_named_audience():
+    from market_research.bundle import guide_page
+
+    html = """<title>Guide for small businesses | Orbit Suite</title>
+    <article><h1>Guide for small businesses</h1>
+    <p>Use Orbit Calls for client meetings.</p></article>"""
+    vendor = Vendor("Orbit Calls", URL)
+
+    def guide(content, url="https://suite.example/guide"):
+        return guide_page(
+            vendor.name,
+            URL,
+            {
+                "product": vendor.name,
+                "suite": "Orbit Suite",
+                "guide": {"url": url, "html": content},
+            },
+        )
+
+    profile = {"support": {}, "diagnostics": [], "conflicts": {}, "opposing": {}}
+    check_selections(
+        profile, vendor, [guide(html)], {}, ("Core features", "Positioning")
+    )
+    assert set(profile["support"]) == {"Positioning"}
+    citation = profile["support"]["Positioning"][0]
+    assert citation["url"].endswith("/guide")
+    assert (
+        "small businesses" in citation["quote"] and "Orbit Calls" in citation["quote"]
+    )
+    assert not guide(html, "https://unrelated.example/guide")
+    assert not guide(html.replace("small businesses", "everyone"))
+    assert not guide(html.replace("Orbit Calls", "Orbit Chat"))
+    assert not guide(html.replace("<p>", "<p hidden>"))
+    assert not guide(html.replace("Use Orbit", "Cannot use Orbit"))

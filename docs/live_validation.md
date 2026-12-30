@@ -69,6 +69,12 @@ On 2026-12-30 I refreshed the four prices using [these capture commands](../READ
 
 The separate unapproved preview contains four rates and both Google citations. The chart stays suppressed because tier names, units and billing terms differ. Google Meet still lacks supported audience evidence. The case remains open for human review.
 
+## Google Meet audience replay
+
+The [Google Workspace guide for small businesses](https://knowledge.workspace.google.com/admin/getting-started/quick-start-guide-for-small-businesses) recommends Google Meet for team and client meetings. The guide heading identifies the buyer segment. The body names the product and use case. The verified audience is small businesses. No claim about all small teams or product exclusivity follows from this evidence.
+
+Rechecking the same-day draft preserved all four rates and both bundle citations. The new Markdown and HTML previews have supported pricing, features and audience for all four products. News remains supported for one. Checked the audience citation at 1440 and 390 pixels. No new search or model credits, report approval or human pilot result.
+
 ## Regression cases and follow-up
 
 1. Put two plans on one page. Attach a user limit only to the first plan and verify that the second never inherits it.

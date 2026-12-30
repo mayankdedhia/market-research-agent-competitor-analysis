@@ -320,12 +320,13 @@ def subscription_page(vendor, today, geography):
     data = capture_data(vendor.url, today)
     html = data["html"] if data else read_html(vendor.url)
     if data and "bundle" in data:
-        from .bundle import bundle_rates
+        from .bundle import bundle_rates, guide_page
 
         rows = bundle_rates(
             vendor.name, vendor.url, today, html, data["bundle"], geography
         )
-        return rows, None, vendor.url, True
+        page = guide_page(vendor.name, vendor.url, data["bundle"]) if rows else None
+        return rows, page, vendor.url, True
     rows = price_records(
         vendor.name, "SaaS subscription", vendor.url, today, html, geography=geography
     )

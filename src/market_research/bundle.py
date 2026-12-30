@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup
 
-from .evidence import normalize
+from .evidence import audience_segments, normalize
 from .rendered import location
 from .subscriptions import market_currency, matches
 from .vendor_prices import read_html, vendor_url
@@ -115,12 +115,69 @@ def bundle_rates(name, url, today, html, bundle, geography):
     return results if len(results) == 1 else []
 
 
+def guide_page(product, pricing_url, bundle):
+    """Keep the audience heading attached to an explicit product use in the guide."""
+    guide = bundle.get("guide")
+    if not guide or bundle["product"] != product:
+        return None
+    url = vendor_url(guide["url"])
+    if urlsplit(url).hostname != urlsplit(pricing_url).hostname:
+        return None
+    soup = BeautifulSoup(guide["html"], "html.parser")
+    for tag in soup.select(
+        "nav,footer,script,style,aside,template,[hidden],[aria-hidden=true],[data-nosnippet]"
+    ):
+        tag.decompose()
+    article = soup.find("article") or soup.find("main")
+    if (
+        not article
+        or not soup.title
+        or not matches(bundle["suite"], soup.title.get_text(" "))
+    ):
+        return None
+    title = normalize(soup.title.get_text(" "))
+    headings = article.find_all("h1")
+    if len(headings) != 1:
+        return None
+    heading = normalize(headings[0].get_text(" "))
+    if not audience_segments(heading) or heading not in title:
+        return None
+    for para in article.select("p"):
+        text = normalize(para.get_text(" "))
+        if (
+            matches(product, text)
+            and len((heading + " " + text).split()) <= 38
+            and re.search(
+                r"\b(?:use|using|set up|make the most of|work with)\b",
+                text,
+                re.IGNORECASE,
+            )
+            and not re.search(
+                r"\b(?:cannot|without|unavailable|except|exclude|unsupported|disable)\b|[?]",
+                text,
+                re.IGNORECASE,
+            )
+        ):
+            return {
+                "kind": "product",
+                "provider": "Confirmed audience guide",
+                "url": url,
+                "title": title,
+                "text": f"{heading} · {text}",
+                "published": None,
+            }
+    return None
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="Check a USD bundle price against two official pages on the same host."
     )
     for key in ("product", "suite", "edition", "pricing", "inclusion"):
         parser.add_argument("--" + key, required=True)
+    parser.add_argument(
+        "--guide", help="Optional official audience guide on the same host"
+    )
     args = parser.parse_args()
     folder = os.getenv("RESEARCH_RENDERED_DIR")
     if not folder:
@@ -142,6 +199,17 @@ def main():
         "url": source,
         "html": evidence(source),
     }
+    if args.guide:
+        guide = vendor_url(args.guide)
+        if urlsplit(guide).hostname != urlsplit(url).hostname:
+            parser.error("Use a guide on the pricing host.")
+        soup = BeautifulSoup(read_html(guide), "html.parser")
+        article = soup.find("article") or soup.find("main")
+        if not article or not soup.title:
+            parser.error("No guide article found.")
+        bundle["guide"] = {"url": guide, "html": str(soup.title) + str(article)}
+        if not guide_page(args.product, url, bundle):
+            parser.error("Could not confirm the product and audience in the guide.")
     now = datetime.now(UTC)
     rows = bundle_rates(args.product, url, now.date(), html, bundle, "United States")
     if not rows:

@@ -68,12 +68,13 @@ uv run --locked --group visual --group notebooks python -m market_research.rende
 uv run --locked --group visual --group notebooks python -m market_research.bundle \
   --product 'Google Meet' --suite 'Google Workspace' --edition 'Business Starter' \
   --pricing 'https://knowledge.workspace.google.com/admin/billing/compare-flexible-and-annual-fixed-term-payment-plans' \
-  --inclusion 'https://knowledge.workspace.google.com/admin/getting-started/editions/compare-business-editions'
+  --inclusion 'https://knowledge.workspace.google.com/admin/getting-started/editions/compare-business-editions' \
+  --guide 'https://knowledge.workspace.google.com/admin/getting-started/quick-start-guide-for-small-businesses'
 ```
 
 Use `--usd` only for a page with an accessible Currency selector and a US Dollar option. Confirm the selected currency in the rendered page. The collector checks for conflicting currencies. A single-host monthly offer requires explicit vendor currency, an active monthly selection and per-host pricing evidence.
 
-For a bundle, enter the exact `--pricing` URL as the official page. The helper checks the product heading and edition column on a second page from the same hostname, then reads the edition’s monthly payment under an annual plan. It supports USD tables with these explicit labels. The brief cites both pages and retains the commitment. The capture expires under the same 30-minute rule. Verify that the suite and edition fit the decision before approving.
+For a bundle, enter the exact `--pricing` URL as the official page. The helper checks the product heading and edition column on a second page from the same hostname, then reads the edition’s monthly payment under an annual plan. It supports USD tables with these explicit labels. The brief cites both pages and retains the commitment. The optional guide must name the buyer group in the heading and describe use of the selected product in the article. The capture expires under the same 30-minute rule. Verify that the suite and edition fit the decision before approving.
 
 ### Offline sample
 
@@ -128,7 +129,7 @@ A complete direct vendor quote scores 2/3 and can appear in a chart. Different b
 
 ### Optional live discovery test
 
-Run `uv run --locked python -m market_research.live --live` from the project checkout only when authorized to use OpenRouter and search credits. The notebooks and Canvasport sample stay offline. For a fresh setup, copy [.env.example](.env.example) to a private .env file and fill in OpenRouter and the available search keys for Tavily, Context.dev and Exa. Missing providers reduce coverage. LangSmith is unused.
+Run `uv run --locked python -m market_research.live --live` from the project checkout only when authorized to use OpenRouter and search credits. The notebooks and Canvasport sample stay offline. For a fresh setup, copy [.env.example](.env.example) to a private .env file and fill in OpenRouter and the available search keys for Tavily, Context.dev and Exa. Missing providers reduce coverage. Live research tracing stays disabled. The [synthetic LangSmith benchmark](docs/evaluation_strategy.md#langsmith-benchmark) runs locally by default.
 
 The command sends the Asana product name to GPT-4.1 Mini, then searches for Asana alternatives for small US software teams. It sends up to five public titles and excerpts per provider to the model in separate requests. Each request extracts up to six candidate names. Calls including retries reserve at most USD 0.08 per run. The console lists numbered links and candidate names with matching mentions. Verify official domains and buyer fit before ranking. No leads enter the synthetic report.
 

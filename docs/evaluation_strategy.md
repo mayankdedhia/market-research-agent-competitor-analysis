@@ -10,6 +10,21 @@ The custom-replay-v1 dataset reuses [Notebook 09 fixtures](../notebooks/custom_r
 
 Each case checks 19 source-linked facts for the target and three rivals, plus a required missing news field for Delta. Pricing checks compare normalized offer terms and observation date. Other facts require matching text and source URLs, plus publication dates for news. Unsupported extras fail even at full recall. The workflow checks the edited lineup, blocks downloads and saved reports before approval, then reopens a temporary store and compares approved Markdown bytes. Local elapsed time includes the replay and simulated approval. See [live validation](live_validation.md) for provider results. Independent model grading and human pilot timing remain open.
 
+## LangSmith benchmark
+
+Run `uv run --locked python -m notebooks.benchmark` from the checkout. The local LangSmith SDK evaluates six cases without API keys. Two run the original synthetic workflows. Four change one piece of evidence each. The evaluator requires both the expected match count and the expected failure categories. A passing negative control means the scorer caught the injected error.
+
+| Case | Expected matches | Expected failures |
+| --- | ---: | --- |
+| Physical and subscription workflows, each | 19/19 | None |
+| Changed billing or wrong source, each | 18/19 | Missing reference and unsupported claim |
+| Invented news in the intentional gap | 19/19 | Unexpected gap content |
+| Removed restriction | 18/19 | Missing reference |
+
+For an authorized hosted experiment, configure `LANGSMITH_API_KEY` in the private .env and set `LANGSMITH_ENDPOINT` and `LANGSMITH_WORKSPACE_ID` if required by the workspace. Keep general tracing disabled. Run `uv run --locked python -m notebooks.benchmark --upload`. This creates or checks the six synthetic examples in `week3-synthetic-v1` and records experiment metadata, case identifiers, counts, failure types, latency, cost and scores. Nested research tracing is disabled. Live briefs, source text and human approvals stay local.
+
+These cases test the scoring rules and fixture workflows. They cannot measure real provider quality or compare prompts and models. Collect independent held-out references before drawing those conclusions.
+
 ## Building the datasets
 
 1. Write offline cases before implementing each agent. Begin with fictional companies and fixed dates. Include duplicate brands, a tied shortlist, missing prices, conflicting plans, stale news, malicious page instructions, provider outages and repeated approval.

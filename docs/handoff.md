@@ -2,6 +2,14 @@
 
 **Repository workflow** — Push each commit to its upstream branch and verify synchronization.
 
+## 2026-12-30 · Phase 5 · Google Meet audience and LangSmith SDK
+
+[Google Meet audience verification](live_validation.md#google-meet-audience-replay) completed on the same-day pricing draft. All four products now have cited features, pricing and audience information. Reviewed the HTML at 1440 and 390 pixels. No approval or pilot score.
+
+The [LangSmith SDK benchmark](evaluation_strategy.md#langsmith-benchmark) passed six local cases. The physical workflow took 50.23 ms and the subscription workflow took 16.74 ms in one run. Both matched 19/19 facts. Wrong billing, wrong source, invented news and missing restrictions were detected. Zero paid calls. No model or prompt comparison. The confirmed US endpoint returned HTTP 403 for dataset and workspace access with the configured key. No hosted dataset or experiment was created.
+
+`uv run --locked --group visual --group notebooks pytest -q tests/test*.py tests/visual/browser_checks.py` passed 258 tests in 72.80 seconds with two SDK warnings about ast.Str and the beta upload switch. Ruff passed for app.py, src, tests and notebooks/benchmark.py. Next restore workspace access for the synthetic upload. Keep human review, the ten-user pilot and held-out grading separate.
+
 ## 2026-12-30 · Phase 5 · US subscription pricing replay
 
 [All four rates](live_validation.md#zoom-pricing-replay) are present in a separate unapproved Zoom preview. Used the selected Zoom currency, Whereby’s monthly host terms, Google’s two-page suite evidence and the US Teams listing. This reused the earlier checked non-price evidence. No paid provider calls or uploads. Google Meet audience support and human acceptance remain open.

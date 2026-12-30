@@ -207,10 +207,14 @@ def check_selections(profile, vendor, pages, result, requested, products=()):
         if page.get("provider") not in (
             "Confirmed plan card",
             "Confirmed product overview",
+            "Confirmed audience guide",
         ):
             continue
         for field in ("Core features", "Positioning"):
-            if field not in requested:
+            if field not in requested or (
+                page["provider"] == "Confirmed audience guide"
+                and field != "Positioning"
+            ):
                 continue
             for j, text in enumerate(passages(page["text"])):
                 if len(result.get(field, [])) >= 3:
@@ -230,7 +234,9 @@ def check_selections(profile, vendor, pages, result, requested, products=()):
                     CAPABILITY.search(detail) or FEATURE.search(detail)
                 ):
                     continue
-                if field == "Positioning" and not audience_evidence(detail):
+                if field == "Positioning" and not audience_evidence(
+                    text if page["provider"] == "Confirmed audience guide" else detail
+                ):
                     continue
                 item, reason = select(
                     {"id": i, "passage": j}, pages, field, custom=True
