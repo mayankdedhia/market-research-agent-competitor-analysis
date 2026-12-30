@@ -125,7 +125,7 @@ def show_discovery(plan, pending):
         )
     if india_product(spec):
         st.caption(
-            "An Indian price, sale, delivery or Amazon.in stock citation qualifies a product. Stock varies by seller and delivery PIN code."
+            "An Indian price, sale or delivery citation qualifies a product. On Amazon.in, “Add to Cart” or “In stock” also qualifies without a quantity. Check delivery for your PIN code."
         )
     names = [m.name for m in review.ranked]
     selected = []

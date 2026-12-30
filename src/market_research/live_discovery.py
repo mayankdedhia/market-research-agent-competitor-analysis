@@ -7,6 +7,7 @@ from dataclasses import dataclass, replace
 from typing import Literal
 
 import httpx
+from bs4 import BeautifulSoup
 from dotenv import dotenv_values
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
@@ -242,20 +243,52 @@ INDIA_SALE = re.compile(
 INR_PRICE = re.compile(r"(?:₹|\bINR\b)\s*[1-9]\d*", re.IGNORECASE)
 
 
+def amazon_india_product(page):
+    return identity(str(page.url)) == "amazon.in" and bool(
+        re.search(
+            r"/(?:dp|gp/product)/[A-Z0-9]{10}(?:/|$)", page.url.path, re.IGNORECASE
+        )
+    )
+
+
 def amazon_india_stock(page, name):
-    """Use a stock line only on a matching Amazon India product detail page."""
-    if identity(str(page.url)) != "amazon.in" or not re.search(
-        r"/(?:dp|gp/product)/[A-Z0-9]{10}(?:/|$)", page.url.path, re.IGNORECASE
-    ):
-        return ""
-    if not re.search(
+    """Recognize purchase signals in search excerpts without interacting with a cart."""
+    if not amazon_india_product(page) or not re.search(
         r"(?<!\w)" + re.escape(name) + r"(?!\w)", page.title, re.IGNORECASE
     ):
         return ""
     if UNAVAILABLE.search(page.title + " " + page.excerpt):
         return ""
+    if re.search(r"<(?:input|button)\b", page.excerpt, re.IGNORECASE):
+        soup = BeautifulSoup(page.excerpt, "html.parser")
+        button = soup.select_one("button#add-to-cart-button, input#add-to-cart-button")
+        if (
+            not button
+            or button.has_attr("disabled")
+            or button.get("aria-disabled") == "true"
+            or button.has_attr("hidden")
+        ):
+            return ""
+        label = button.get("value") or button.get_text(" ", strip=True)
+        return label if label.casefold() == "add to cart" else ""
+    # Search providers often flatten controls to labels. Ignore mentions in
+    # prose and stop before recommendations for other items.
+    if re.search(
+        r"\b(?:disabled|cannot add to cart|can.t add to cart)\b",
+        page.excerpt,
+        re.IGNORECASE,
+    ):
+        return ""
     for line in page.excerpt.splitlines():
         text = line.strip()
+        if re.search(
+            r"^(?:frequently bought together|related products|customers also|sponsored|similar items)",
+            text,
+            re.IGNORECASE,
+        ):
+            break
+        if re.fullmatch(r"(?:\[button\]\s*)?add to cart", text, re.IGNORECASE):
+            return text
         if re.fullmatch(
             r"(?:in stock|only [1-9]\d* left in stock(?: \(more on the way\))?)[.!]?",
             text,
@@ -274,6 +307,8 @@ def india_offer(item):
         or UNAVAILABLE.search(quote)
         or UNAVAILABLE.search(item.page.title)
     ):
+        return False
+    if amazon_india_product(item.page) and UNAVAILABLE.search(item.page.excerpt):
         return False
     if amazon_india_stock(item.page, a.name):
         return True
@@ -368,7 +403,8 @@ INDIA_PROMPT = """
 For India physical products, select only a passage containing BOTH the exact
 product name and an INR price or explicit sale/delivery in India. Score such
 evidence region 2. Skip unavailable, import-only and out-of-stock products.
-A matching Amazon.in product detail page with explicit In Stock text also qualifies.
+A matching Amazon.in product page showing Add to Cart or In Stock also qualifies.
+Cite the product title in this case and score region 2. No quantity is needed.
 A review, Indian domain or page heading alone does not demonstrate availability."""
 
 
@@ -525,7 +561,7 @@ def verify_named(spec, queries):
                         source=i,
                         quote=quote,
                         reason=(
-                            f"Amazon.in lists this product as “{stock}” in the search excerpt. Verify delivery for your PIN code."
+                            f"Amazon.in search excerpt shows “{stock}”. Verify delivery for your PIN code."
                             if stock
                             else f"Requested product listed as {literal[:60]} in {page.title[:80]}. Confirm stock and fit."
                         ),

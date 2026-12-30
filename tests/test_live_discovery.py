@@ -598,6 +598,7 @@ def test_named_rivals_do_not_borrow_price_or_match_other_models(monkeypatch):
     "url,stock,qualifies",
     [
         ("https://www.amazon.in/AGARO/dp/B0GTQFKYF5", "In stock.", True),
+        ("https://www.amazon.in/dp/B0GTQFKYF5", "Add to Cart", True),
         ("https://amazon.in/gp/product/B0GTQFKYF5", "Only 2 left in stock.", True),
         ("https://www.amazon.in/s?k=massager", "In stock.", False),
         ("https://www.amazon.com/dp/B0GTQFKYF5", "In stock.", False),
@@ -625,3 +626,32 @@ def test_india_stock_is_seller_specific(monkeypatch, url, stock, qualifies):
     if qualifies:
         assert review.ranked[0].selection["url"] == url
         assert stock in review.ranked[0].selection["reason"]
+
+
+@pytest.mark.parametrize(
+    "excerpt,expected",
+    [
+        ("Add to Cart", True),
+        ("[Button] Add to cart", True),
+        ('<input id="add-to-cart-button" value="Add to Cart">', True),
+        ('<button id="add-to-cart-button" disabled>Add to Cart</button>', False),
+        (
+            '<button id="add-to-cart-button" aria-disabled="true">Add to Cart</button>',
+            False,
+        ),
+        ("Currently unavailable\nAdd to Cart", False),
+        ("Add to Cart\nDisabled", False),
+        ("Click Add to Cart to see prices", False),
+        ("Frequently bought together\nAdd to Cart", False),
+    ],
+)
+def test_amazon_purchase_signal_without_quantity(excerpt, expected):
+    name = "AGARO Elite Eye Massager"
+    page = Page(HttpUrl("https://www.amazon.in/dp/B0GTQFKYF5"), name, excerpt)
+    assert bool(live.amazon_india_stock(page, name)) is expected
+    assert not live.amazon_india_stock(page, "AGARO Supreme Eye Massager")
+    candidate = row(name, quote=name)
+    evidence = list(
+        live.assessments(json.dumps({"candidates": [candidate]}), "Tavily", [page])
+    )
+    assert bool(live.rank_matches(PLAN.spec, evidence).ranked) is expected
