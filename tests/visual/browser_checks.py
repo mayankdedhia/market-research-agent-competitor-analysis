@@ -39,7 +39,7 @@ def server(tmp_path):
     entry = tmp_path / "offline.py"
     entry.write_text(
         "import runpy, market_research.collection as collection\n"
-        "collection.dotenv_values = lambda *args, **kwargs: {}\n"
+        "collection.dotenv_values = lambda *args, **kwargs: {'OPENROUTER_TEST_BUDGET_USD': '1.00'}\n"
         "runpy.run_path('app.py', run_name='__main__')\n"
     )
     app = subprocess.Popen(

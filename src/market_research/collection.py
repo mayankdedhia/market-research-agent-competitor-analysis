@@ -127,6 +127,18 @@ QUERIES = {
 PATHS = {"atlassian.com": "/software/jira", "monday.com": "/dev"}
 
 
+def collection_cap():
+    """Format the local model limit used by the Asana collectors."""
+    raw = dotenv_values(ROOT / ".env", interpolate=False).get(
+        "OPENROUTER_TEST_BUDGET_USD"
+    )
+    try:
+        amount = float(raw)
+    except (ValueError, TypeError):
+        return ""
+    return f"${amount:g} " if 0 < amount <= 2 else ""
+
+
 def provider_for(env, kind, attempt):
     fallback = ("Context", "Exa") if kind == "product" else ("Exa", "Context")
     if kind == "news":
