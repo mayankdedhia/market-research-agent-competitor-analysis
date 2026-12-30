@@ -242,6 +242,29 @@ INDIA_SALE = re.compile(
 INR_PRICE = re.compile(r"(?:₹|\bINR\b)\s*[1-9]\d*", re.IGNORECASE)
 
 
+def amazon_india_stock(page, name):
+    """Use a stock line only on a matching Amazon India product detail page."""
+    if identity(str(page.url)) != "amazon.in" or not re.search(
+        r"/(?:dp|gp/product)/[A-Z0-9]{10}(?:/|$)", page.url.path, re.IGNORECASE
+    ):
+        return ""
+    if not re.search(
+        r"(?<!\w)" + re.escape(name) + r"(?!\w)", page.title, re.IGNORECASE
+    ):
+        return ""
+    if UNAVAILABLE.search(page.title + " " + page.excerpt):
+        return ""
+    for line in page.excerpt.splitlines():
+        text = line.strip()
+        if re.fullmatch(
+            r"(?:in stock|only [1-9]\d* left in stock(?: \(more on the way\))?)[.!]?",
+            text,
+            re.IGNORECASE,
+        ):
+            return text
+    return ""
+
+
 def india_offer(item):
     """Require product-specific evidence, independent of the model's region score."""
     a = item.assessment
@@ -252,6 +275,8 @@ def india_offer(item):
         or UNAVAILABLE.search(item.page.title)
     ):
         return False
+    if amazon_india_stock(item.page, a.name):
+        return True
     # Avoid borrowing a different product's price from a neighbouring sentence.
     sentences = re.split(r"(?<=[!?])\s+|(?<!Rs)\.\s+|;\s+", quote, flags=re.IGNORECASE)
     quote = next(
@@ -343,6 +368,7 @@ INDIA_PROMPT = """
 For India physical products, select only a passage containing BOTH the exact
 product name and an INR price or explicit sale/delivery in India. Score such
 evidence region 2. Skip unavailable, import-only and out-of-stock products.
+A matching Amazon.in product detail page with explicit In Stock text also qualifies.
 A review, Indian domain or page heading alone does not demonstrate availability."""
 
 
@@ -360,14 +386,14 @@ def numbered_passages(page):
     return passages
 
 
-def candidate_pages(spec, pages):
+def candidate_pages(spec, pages, limit=6):
     domain = identity(spec.website)
     return [
         page
         for page in pages
         if not domain
         or not (page.url.host == domain or page.url.host.endswith("." + domain))
-    ][:6]
+    ][:limit]
 
 
 def assessments(raw, provider, pages):
@@ -422,6 +448,9 @@ def named_queries(spec):
 
 def named_passage(spec, name, page):
     """Match a full name or a whole model cell in a category-specific table."""
+    if amazon_india_stock(page, name):
+        yield name, " ".join(page.title.split())[:220]
+        return
     category = re.sub(
         r"^" + re.escape(spec.brand) + r"\s+", "", spec.target, flags=re.IGNORECASE
     )
@@ -469,14 +498,17 @@ def verify_named(spec, queries):
                 warnings.append(f"{name} · {provider} search failed.")
                 continue
             evidence = []
-            for i, page in enumerate(candidate_pages(spec, pages), 1):
+            for i, page in enumerate(candidate_pages(spec, pages, limit=10), 1):
                 issue = UNAVAILABLE.search(page.title + " " + page.excerpt)
                 if name.casefold() in page.title.casefold() and issue:
                     warnings.append(
-                        f"{name} · Listing on {page.url.host} says “{issue.group()}”. Check stock before approving."
+                        f"{name} · The listing on {page.url.host} reports “{issue.group()}”. Other sellers are assessed separately."
                     )
                     continue
+                stock = amazon_india_stock(page, name)
                 for literal, quote in named_passage(spec, name, page):
+                    if literal.casefold() not in quote.casefold():
+                        continue
                     if (
                         (
                             normalized(literal) != normalized(name)
@@ -492,7 +524,11 @@ def verify_named(spec, queries):
                         name=literal,
                         source=i,
                         quote=quote,
-                        reason=f"Requested product listed as {literal[:60]} in {page.title[:80]}. Confirm stock and fit.",
+                        reason=(
+                            f"Amazon.in lists this product as “{stock}” in the search excerpt. Verify delivery for your PIN code."
+                            if stock
+                            else f"Requested product listed as {literal[:60]} in {page.title[:80]}. Confirm stock and fit."
+                        ),
                         product=0,
                         buyer=0,
                         region=2,
@@ -502,6 +538,7 @@ def verify_named(spec, queries):
                         evidence.append(item)
                         break
             if evidence:
+                evidence.sort(key=lambda e: not amazon_india_stock(e.page, name))
                 seen.update(normalized(e.assessment.name) for e in evidence)
                 matches.append(Match(tuple(evidence), requested_name=name))
             else:

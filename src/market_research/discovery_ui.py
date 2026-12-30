@@ -125,7 +125,7 @@ def show_discovery(plan, pending):
         )
     if india_product(spec):
         st.caption(
-            "India shortlist requires a cited rupee price with Indian context or an explicit Indian sale or delivery statement. Check current stock before approval."
+            "An Indian price, sale, delivery or Amazon.in stock citation qualifies a product. Stock varies by seller and delivery PIN code."
         )
     names = [m.name for m in review.ranked]
     selected = []

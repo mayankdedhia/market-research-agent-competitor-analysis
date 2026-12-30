@@ -592,3 +592,36 @@ def test_named_rivals_do_not_borrow_price_or_match_other_models(monkeypatch):
     review = live.discover_live(plan, plan.confirmation)
     assert not review.ranked
     assert len(review.warnings) == 3
+
+
+@pytest.mark.parametrize(
+    "url,stock,qualifies",
+    [
+        ("https://www.amazon.in/AGARO/dp/B0GTQFKYF5", "In stock.", True),
+        ("https://amazon.in/gp/product/B0GTQFKYF5", "Only 2 left in stock.", True),
+        ("https://www.amazon.in/s?k=massager", "In stock.", False),
+        ("https://www.amazon.com/dp/B0GTQFKYF5", "In stock.", False),
+        ("https://amazon.in.example/dp/B0GTQFKYF5", "In stock.", False),
+        ("https://www.amazon.in/dp/B0GTQFKYF5", "Currently unavailable", False),
+        ("https://www.amazon.in/dp/B0GTQFKYF5", "", False),
+    ],
+)
+def test_india_stock_is_seller_specific(monkeypatch, url, stock, qualifies):
+    name = "AGARO Elite Eye Massager"
+    plan = PLAN.edit(rivals=f"{name}, Beacon, Cedar")
+    monkeypatch.setattr(live, "environment", lambda: {"TAVILY_API_KEY": "test"})
+    pages = [
+        {
+            "url": "https://store.example/product",
+            "title": name,
+            "content": "Out of stock",
+        },
+        {"url": url, "title": name + " with Heat", "content": stock},
+    ]
+    monkeypatch.setattr(live, "post", lambda *a, **kw: {"results": pages})
+    review = live.discover_live(plan, plan.confirmation)
+    assert [m.name for m in review.ranked] == ([name] if qualifies else [])
+    assert "store.example" in review.warnings[0]
+    if qualifies:
+        assert review.ranked[0].selection["url"] == url
+        assert stock in review.ranked[0].selection["reason"]
