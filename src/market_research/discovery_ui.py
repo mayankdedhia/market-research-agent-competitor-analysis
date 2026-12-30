@@ -8,6 +8,7 @@ from .live_discovery import (
     discover_live,
     india_offer,
     india_product,
+    named_queries,
     public_scope,
     query_for,
     rank_matches,
@@ -65,21 +66,40 @@ def show_discovery(plan, pending):
             st.text(state.identity_question)
         return
     st.subheader("Discover competitors")
-    st.caption(
-        "Tavily, Exa and Context.dev each receive this query once and may charge search credits. OpenRouter receives the public fields above and search excerpts for ranking. Up to three GPT-4.1 mini calls, $0.03 total model limit per search. No automatic retries."
-    )
-    st.code(query_for(spec), language=None)
+    queries = named_queries(spec)
+    if queries:
+        st.caption(
+            "Check each named product separately. Up to three searches using the first configured provider (Tavily, Exa or Context.dev). Search credits apply. No OpenRouter calls or fit scores."
+        )
+        st.code("\n".join(queries.values()), language=None)
+        if state.get("named_query_token") != token:
+            state.named_query_token = token
+            state.pop("discovery_review", None)
+            state.pop("approved_shortlist", None)
+            state.pop("choices_" + token, None)
+            clear_collection()
+    else:
+        st.caption(
+            "Tavily, Exa and Context.dev each receive this query once and may charge search credits. OpenRouter receives the public fields above and search excerpts for ranking. Up to three GPT-4.1 mini calls, $0.03 total model limit per search. No automatic retries."
+        )
+        st.code(query_for(spec), language=None)
     if "discovery_review" not in state:
         if not st.button(
             "Confirm scope and discover", type="primary", key="discover_" + token
         ):
             return
         try:
-            with st.spinner("Finding and ranking alternatives…"):
+            with st.spinner(
+                "Checking named products…"
+                if queries
+                else "Finding and ranking alternatives…"
+            ):
                 state.discovery_review = discover_live(plan, token)
         except (ValueError, ConnectionError, RuntimeError, ArithmeticError):
             st.error(
-                "Discovery unavailable. Check provider settings and the OpenRouter budget."
+                "Check the search provider keys."
+                if queries
+                else "Discovery unavailable. Check provider settings and the OpenRouter budget."
             )
             return
     review = state.discovery_review
@@ -95,9 +115,14 @@ def show_discovery(plan, pending):
     for warning in review.warnings:
         st.warning(warning)
     st.subheader("Review alternatives")
-    st.caption(
-        "Model estimates · Product fit 4, buyer fit 3, regional evidence 2, additional source 1. Verify availability and the cited passages before approving."
-    )
+    if queries:
+        st.caption(
+            "Named products appear in your order. A price listing does not confirm current stock."
+        )
+    else:
+        st.caption(
+            "Model estimates · Product fit 4, buyer fit 3, regional evidence 2, additional source 1. Verify availability and the cited passages before approving."
+        )
     if india_product(spec):
         st.caption(
             "India shortlist requires a cited rupee price with Indian context or an explicit Indian sale or delivery statement. Check current stock before approval."
@@ -142,7 +167,7 @@ def show_discovery(plan, pending):
         st.subheader("Selection evidence")
     for i, m in enumerate(review.ranked, 1):
         with st.container(border=True):
-            st.text(f"{i}. {m.name} · {m.score}/10")
+            st.text(f"{i}. {m.name}" if queries else f"{i}. {m.name} · {m.score}/10")
             for e in m.evidence:
                 st.text(e.assessment.reason)
                 st.text(f"“{e.assessment.quote}”")

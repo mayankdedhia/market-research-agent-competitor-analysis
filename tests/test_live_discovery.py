@@ -514,3 +514,81 @@ def test_existing_india_session_rechecks_old_shortlist_without_provider_calls():
     assert not app.session_state.discovery_review.ranked
     assert "approved_shortlist" not in app.session_state
     assert any("India availability" in warning.value for warning in app.warning)
+
+
+def test_eylys_named_rivals_are_checked_separately_without_model(monkeypatch):
+    names = [
+        "AGARO Elite Eye Massager",
+        "Enmode Eye Massager",
+        "Caresmith Revive Eye Massager",
+    ]
+    plan = PLAN.edit(market="Eye Massager product category", rivals=",".join(names))
+    monkeypatch.setattr(live, "environment", lambda: {"TAVILY_API_KEY": "test"})
+    monkeypatch.setattr(
+        live, "complete", lambda *a, **kw: pytest.fail("unexpected model call")
+    )
+    calls = []
+
+    def search(client, url, key, payload, retry_transport):
+        assert not retry_transport
+        calls.append(payload["query"])
+        model = payload["query"].split(" Eye Massager")[0]
+        return {
+            "results": [
+                {
+                    "url": "https://guide.example/list",
+                    "title": "Best Eye Massagers in India",
+                    "content": f"| 9/10 | {model} | Heat | ₹3,999 |",
+                },
+                {
+                    "url": "https://store.example/product",
+                    "title": model + " Eye Massager",
+                    "content": "Out of stock",
+                },
+            ]
+        }
+
+    monkeypatch.setattr(live, "post", search)
+    review = live.discover_live(plan, plan.confirmation)
+    assert calls == [f"{n} India buy price INR" for n in names]
+    assert [m.name for m in review.approve(names).rivals] == names
+    assert all("Out of stock" in w for w in review.warnings)
+    assert (
+        review.ranked[1].evidence[0].assessment.quote
+        == "| 9/10 | Enmode | Heat | ₹3,999 |"
+    )
+
+
+def test_named_rivals_do_not_borrow_price_or_match_other_models(monkeypatch):
+    plan = PLAN.edit(
+        rivals="Aster Eye Massager,Beacon Eye Massager,Cedar Eye Massager",
+        exclusions="Cedar",
+    )
+    monkeypatch.setattr(live, "environment", lambda: {"TAVILY_API_KEY": "test"})
+
+    def search(client, url, key, payload, retry_transport):
+        assert "Cedar" not in payload["query"]
+        return {
+            "results": [
+                {
+                    "url": "https://guide.example",
+                    "title": "Eye Massagers in India",
+                    "content": "| Aster Pro | ₹3999 |\n| Beacon | Out of stock | ₹100 |\n| Aster | no price |",
+                },
+                {
+                    "url": "https://other.example",
+                    "title": "Foot massagers",
+                    "content": "| Aster | ₹100 |",
+                },
+                {
+                    "url": "https://foreign.example",
+                    "title": "Beacon Eye Massager",
+                    "content": "Beacon Eye Massager USD 39",
+                },
+            ]
+        }
+
+    monkeypatch.setattr(live, "post", search)
+    review = live.discover_live(plan, plan.confirmation)
+    assert not review.ranked
+    assert len(review.warnings) == 3

@@ -16,8 +16,12 @@ from .live import KEYS, MODEL, ROOT, Budget, complete, post
 from .providers import ADAPTERS, Page
 
 
+def environment():
+    return dotenv_values(ROOT / ".env", interpolate=False) | dict(os.environ)
+
+
 def settings():
-    env = dotenv_values(ROOT / ".env", interpolate=False) | dict(os.environ)
+    env = environment()
     if not env.get("OPENROUTER_API_KEY") or env.get("OPENROUTER_MODEL") != MODEL:
         raise ValueError("Check the OpenRouter key and model in .env.")
     try:
@@ -161,10 +165,11 @@ class Evidence:
 @dataclass(frozen=True)
 class Match:
     evidence: tuple[Evidence, ...]
+    requested_name: str = ""
 
     @property
     def name(self):
-        return self.evidence[0].assessment.name
+        return self.requested_name or self.evidence[0].assessment.name
 
     @property
     def selection(self):
@@ -261,7 +266,7 @@ def india_offer(item):
     return bool(local and re.search(r"\bRs\.?\s*[1-9]\d*", quote, re.IGNORECASE))
 
 
-def rank_matches(spec, evidence, warnings=()):
+def blocked_names(spec):
     excluded = [spec.target, spec.brand, spec.website, *spec.exclusions.split(",")]
     if spec.website:
         excluded.append(identity(spec.website).split(".")[0])
@@ -270,10 +275,15 @@ def rank_matches(spec, evidence, warnings=()):
     # Also catch names like "Excluded Brand Pro" without matching "Proton" for "Pro".
     def is_blocked(name):
         words = re.findall(r"\w+", name)
-        return any(
+        return normalized(name) in blocked or any(
             normalized("".join(words[:i])) in blocked for i in range(1, len(words) + 1)
         )
 
+    return is_blocked
+
+
+def rank_matches(spec, evidence, warnings=()):
+    is_blocked = blocked_names(spec)
     groups = []
     rejected = 0
     for item in evidence:
@@ -293,7 +303,7 @@ def rank_matches(spec, evidence, warnings=()):
         groups.append((keys, rows))
     ranked = []
     for keys, rows in groups:
-        if blocked & keys or any(
+        if any(
             is_blocked(name)
             for item in rows
             for name in (item.assessment.name, *item.assessment.aliases)
@@ -392,10 +402,121 @@ def assessments(raw, provider, pages):
             yield Evidence(provider, page, a)
 
 
+def search_pages(client, adapter, provider, key, query):
+    payload = adapter.payload(query)
+    if provider == "Context":
+        payload["index"]["highlights"] = {"maxCharacters": 1000}
+    elif provider == "Exa":
+        payload["contents"] = {"text": {"maxCharacters": 1000}}
+    return adapter.parse(
+        post(client, adapter.endpoint, key, payload, retry_transport=False)
+    )
+
+
+def named_queries(spec):
+    names = [n.strip() for n in spec.rivals.split(",") if n.strip()]
+    if not india_product(spec) or len(names) != 3:
+        return {}
+    return {name: f"{name} India buy price INR" for name in names}
+
+
+def named_passage(spec, name, page):
+    """Match a full name or a whole model cell in a category-specific table."""
+    category = re.sub(
+        r"^" + re.escape(spec.brand) + r"\s+", "", spec.target, flags=re.IGNORECASE
+    )
+    short = re.sub(r"\s+" + re.escape(category) + r"$", "", name, flags=re.IGNORECASE)
+    category_table = short != name and re.search(
+        r"\b" + re.escape(category) + r"s?\b", page.title, re.IGNORECASE
+    )
+    for line in page.excerpt.splitlines():
+        quote = " ".join(line.split())
+        if not quote or len(quote) > 220 or "|" not in quote:
+            continue
+        cells = [c.strip().casefold() for c in quote.split("|")]
+        if name.casefold() in cells:
+            yield name, quote
+        elif category_table and short.casefold() in cells:
+            yield short, quote
+    for quote in numbered_passages(page).values():
+        if "|" not in quote and re.search(
+            r"(?<!\w)" + re.escape(name) + r"(?!\w)", quote, re.IGNORECASE
+        ):
+            yield name, quote
+
+
+def verify_named(spec, queries):
+    """Check a user-selected trio without inventing model fit scores."""
+    env = environment()
+    provider = next((p for p in ("Tavily", "Exa", "Context") if env.get(KEYS[p])), None)
+    if not provider:
+        raise ValueError("Missing search key")
+    adapter = ADAPTERS[provider]
+    blocked = blocked_names(spec)
+    matches, warnings = [], []
+    seen = set()
+    with httpx.Client(timeout=20) as client:
+        for name, query in queries.items():
+            if blocked(name) or normalized(name) in seen or len(name) > 220:
+                warnings.append(f"{name} · Excluded, repeated or too long.")
+                continue
+            seen.add(normalized(name))
+            try:
+                pages = search_pages(
+                    client, adapter, provider, env[KEYS[provider]], query
+                )
+            except (ValueError, ConnectionError, TypeError):
+                warnings.append(f"{name} · {provider} search failed.")
+                continue
+            evidence = []
+            for i, page in enumerate(candidate_pages(spec, pages), 1):
+                issue = UNAVAILABLE.search(page.title + " " + page.excerpt)
+                if name.casefold() in page.title.casefold() and issue:
+                    warnings.append(
+                        f"{name} · Listing on {page.url.host} says “{issue.group()}”. Check stock before approving."
+                    )
+                    continue
+                for literal, quote in named_passage(spec, name, page):
+                    if (
+                        (
+                            normalized(literal) != normalized(name)
+                            and normalized(literal) in seen
+                        )
+                        or blocked(literal)
+                        or re.search(
+                            r"\b(?:save|discount|cashback|off)\b", quote, re.IGNORECASE
+                        )
+                    ):
+                        continue
+                    a = Assessment(
+                        name=literal,
+                        source=i,
+                        quote=quote,
+                        reason=f"Requested product listed as {literal[:60]} in {page.title[:80]}. Confirm stock and fit.",
+                        product=0,
+                        buyer=0,
+                        region=2,
+                    )
+                    item = Evidence(provider, page, a)
+                    if india_offer(item):
+                        evidence.append(item)
+                        break
+            if evidence:
+                seen.update(normalized(e.assessment.name) for e in evidence)
+                matches.append(Match(tuple(evidence), requested_name=name))
+            else:
+                warnings.append(
+                    f"{name} · No cited Indian price or sale found in {provider} results."
+                )
+    return Review(spec, tuple(matches), tuple(warnings))
+
+
 def discover_live(plan, token):
     spec = plan.confirm(token)
     if spec.is_sample or clarification(spec):
         raise ValueError(clarification(spec) or "Use the offline sample.")
+    if queries := named_queries(spec):
+        return verify_named(spec, queries)
     env, budget = settings()
     evidence = []
     warnings = []
@@ -405,20 +526,9 @@ def discover_live(plan, token):
                 warnings.append(f"{provider} key missing.")
                 continue
             adapter = ADAPTERS[provider]
-            payload = adapter.payload(query_for(spec))
-            if provider == "Context":
-                payload["index"]["highlights"] = {"maxCharacters": 1000}
-            elif provider == "Exa":
-                payload["contents"] = {"text": {"maxCharacters": 1000}}
             try:
-                pages = adapter.parse(
-                    post(
-                        client,
-                        adapter.endpoint,
-                        env[field],
-                        payload,
-                        retry_transport=False,
-                    )
+                pages = search_pages(
+                    client, adapter, provider, env[field], query_for(spec)
                 )
                 if not pages:
                     warnings.append(f"{provider} returned no pages.")
