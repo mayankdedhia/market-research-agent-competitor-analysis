@@ -4,6 +4,31 @@
 
 Measure the complete workflow using the [release pilot](release.md#end-to-end-acceptance). A user must approve, download and open a shareable three-rival report in under 15 minutes. The target is at least eight passes across ten trials. Agent metrics diagnose failures. The human pilot remains open.
 
+## Evaluation architecture
+
+Three checks answer different questions. The offline checks test known inputs, live audits check actual vendor evidence, and the timed pilot measures whether users can finish the task.
+
+```mermaid
+flowchart TB
+  F["Synthetic products and expected facts"] --> R["Replay physical and SaaS workflows"]
+  F --> N["Inject four evidence errors"]
+  R --> S["Score facts, gaps and approval checks"]
+  S --> B["Local LangSmith SDK · six cases"]
+  N --> B
+  B -->|Optional authorized upload| H["Hosted experiment · access blocked"]
+  B --> O["Offline results"]
+  L["Eylys and Zoom Workplace"] --> V["Audit sources, plans and approvals"]
+  T["Planned ten-person pilot"] --> U["Time review, export and opening"]
+  O --> A["Phase 5 evidence"]
+  V --> A
+  U -.-> A
+  A --> G["Release target still unverified"]
+```
+
+The [offline runner](../notebooks/evaluate.py) checks two workflows. The [benchmark](../notebooks/benchmark.py) reuses them and adds four negative controls. A passing control means the scorer detected the intended error. The local SDK can run without hosted access. The hosted attempt stopped before upload.
+
+The [Phase 5 results](phase5_results.md) separate automated checks from the [live source audit](live_validation.md). A corrected preview still requires human approval. The pilot has not started. Its release threshold is at least eight of ten shareable briefs completed in under 15 minutes each, with zero unauthorized writes.
+
 ## Offline baseline
 
 Run `uv run --locked --group visual --group notebooks python -m notebooks.evaluate` from the project root. The command prints JSON and exits with a nonzero status if either case fails. [Notebook 08](../notebooks/08_agent_evaluations.ipynb) adds a deliberately incorrect billing commitment.
