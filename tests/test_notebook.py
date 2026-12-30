@@ -10,6 +10,7 @@ import pytest
         "02_research_intake.ipynb",
         "03_competitor_discovery.ipynb",
         "06_orchestrator.ipynb",
+        "08_agent_evaluations.ipynb",
         "09_end_to_end_research.ipynb",
         "11_report_visualizations.ipynb",
         "07_human_in_the_loop.ipynb",

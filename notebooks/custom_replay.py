@@ -16,7 +16,7 @@ from market_research.verification import check_selections, reconcile_prices, sum
 DAY = date(2026, 12, 30)
 
 
-def replay_custom(kind):
+def discovery_review(kind):
     physical = kind == "Physical product"
     target = "Eylys Eye Massager" if physical else "Nimbus"
     scope = PlanDraft.propose(
@@ -52,7 +52,13 @@ def replay_custom(kind):
             ]
         }
     )
-    review = rank_matches(scope, assessments(raw, "Exa", pages))
+    return rank_matches(scope, assessments(raw, "Exa", pages))
+
+
+def replay_custom(kind, *, review=None):
+    physical = kind == "Physical product"
+    review = review or discovery_review(kind)
+    scope = review.spec
     approved = review.approve(["Beacon", "Aster", "Delta"])
     urls = [
         f"https://{n}.example/pricing" for n in ("target", "beacon", "aster", "delta")

@@ -2,6 +2,21 @@
 
 **Repository workflow** — Push each commit to its upstream branch and verify synchronization.
 
+## 2026-12-30 · Phase 5 started · Offline baseline
+
+Codex started evaluation on the working tree based on dbfe373, including pending report and intake changes. [Notebook 08](../notebooks/08_agent_evaluations.ipynb) and the [offline runner](evaluation_strategy.md#offline-baseline) use custom-replay-v1. No model, runtime prompt, live provider or trace upload was used. Provider cost was USD 0.
+
+| Synthetic case | Precision at three | Facts matched | Expected gaps preserved | Local elapsed |
+| --- | --- | --- | --- | --- |
+| Eylys India | 3/3 | 19/19 | 1/1 | 47.4 ms |
+| Nimbus India | 3/3 | 19/19 | 1/1 | 15.3 ms |
+
+Both cases passed with simulated approval and reopened Markdown downloads. Times are one local run. The first scorer incorrectly required a status for supplemental limitations. It now checks their text and URL directly. The deliberate SaaS billing error reduced matches to 18/19 and flagged both a missing annual offer and an unsupported monthly commitment.
+
+The first combined run passed 237 tests and failed four Chromium comparisons. The current intake focus and report columns had changed. Reviewed 14 refreshed references across 1440 and 390 pixels, including head-to-head comparisons, missing evidence and stacked mobile cards. Kept the pixel tolerance unchanged. The rerun with `uv run --locked --group visual --group notebooks pytest -q tests/test*.py tests/visual/browser_checks.py` passed all 241 tests in 70.09 seconds with zero failures or skips. Ruff passed for the app, package, tests and changed notebook code.
+
+Next complete the two [live acceptance cases](release.md#acceptance-before-evaluation) with approved budgets and human review. Collect independent labels before comparing prompt and model versions. LangSmith upload requires opt-in. The ten-person pilot has no recorded results.
+
 ## 2026-12-30 · Shortlist approval visibility
 
 The approval control appears above the evidence cards after ranked discovery. Fewer than three qualifying results show a count and recovery guidance. Source-only search explains how to reach ranked discovery. Twelve focused tests passed, including zero to three matches. Offline Chromium checks verified disabled and enabled states at 1440 and 390 pixels.

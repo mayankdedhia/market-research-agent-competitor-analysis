@@ -1,5 +1,7 @@
 # Market Research Agent — Competitor Analysis
 
+**[Phase 5 · Offline evaluation](docs/evaluation_strategy.md#offline-baseline)** — Run [Notebook 08](notebooks/08_agent_evaluations.ipynb) to score two synthetic comparisons and see how a billing error affects the result. Live acceptance and the timed pilot remain open.
+
 **[Phase 4.3 · Custom research](docs/release.md#phase-43-generalized-live-agentic-research)** — Confirm a physical product or SaaS subscription, approve one to three rivals and review cited evidence. Revise the recommendation and approve the [files to download](#review-and-export). [Notebook 09](notebooks/09_end_to_end_research.ipynb) replays both categories with synthetic data. Live acceptance is pending.
 
 **Competitor discovery** — [Notebook 03](notebooks/03_competitor_discovery.ipynb) ranks fictional products, shows evidence for each score and simulates shortlist review. The app uses the same offline ranking for its Canvasport sample. [Notebook 01](notebooks/01_search_providers.ipynb) compares synthetic Tavily, Context.dev and Exa responses.

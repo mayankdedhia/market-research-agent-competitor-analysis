@@ -1,6 +1,14 @@
 # Evaluation strategy
 
-Measure the complete workflow using the [release pilot](release.md#end-to-end-acceptance). A user must approve, download and open a shareable three-rival report in under 15 minutes. The target is at least eight passes across ten trials. Agent metrics diagnose failures. No results have been measured yet.
+Measure the complete workflow using the [release pilot](release.md#end-to-end-acceptance). A user must approve, download and open a shareable three-rival report in under 15 minutes. The target is at least eight passes across ten trials. Agent metrics diagnose failures. The human pilot remains open.
+
+## Offline baseline
+
+Run `uv run --locked --group visual --group notebooks python -m notebooks.evaluate` from the project root. The command prints JSON and exits with a nonzero status if either case fails. [Notebook 08](../notebooks/08_agent_evaluations.ipynb) adds a deliberately incorrect billing commitment.
+
+The custom-replay-v1 dataset reuses [Notebook 09 fixtures](../notebooks/custom_replay.py) with [separate expected values](../notebooks/evaluate.py). These are hand-authored teaching examples dated 2026-12-30 with reserved domains, invented offers and no provider responses or user data. Eylys is a query label only. All four fictional candidates qualify, so precision at three checks distinct eligible names before the simulated reviewer replaces Cedar with Delta. Independent relevance labels are still needed.
+
+Each case checks 19 source-linked facts for the target and three rivals, plus a required missing news field for Delta. Pricing checks compare normalized offer terms and observation date. Other facts require matching text and source URLs, plus publication dates for news. Unsupported extras fail even at full recall. The workflow checks the edited lineup, blocks downloads and saved reports before approval, then reopens a temporary store and compares approved Markdown bytes. Local elapsed time includes the replay and simulated approval. Live retrieval, model quality, human review and pilot timing remain unmeasured.
 
 ## Building the datasets
 
