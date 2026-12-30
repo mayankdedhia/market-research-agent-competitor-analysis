@@ -39,7 +39,24 @@ The values below are reference observations. No values were inserted into the dr
 
 The [Teams news citation](https://windowsreport.com/microsoft-teams-august-and-september-updates-add-copilot-and-meeting-improvements) describes a product update. No rival had both supported features and positioning. The draft correctly withheld the price comparison.
 
-## Regression cases to add before another live run
+## Zoom rerun · 2026-12-30
+
+A second US small-team run used the same query and three selected alternatives. All three search providers contributed to eight distinct results. The first three were Google Meet, Jitsi Meet and Whereby. I retained Microsoft Teams for comparison with the earlier run. The [Chromium capture workflow](../README.md#rendered-saas-pages) provided page content for all four products. I switched the Google source to the [Meet product page](https://workspace.google.com/products/meet/) and Whereby to its [Meetings plans](https://whereby.com/information/meetings/pricing). These input changes mean the difference cannot be attributed solely to the code.
+
+| Supported fields including target | Original | Rerun after review |
+| --- | ---: | ---: |
+| Pricing | 0/4 | 1/4 |
+| Features | 1/4 | 4/4 |
+| Audience | 0/4 | 3/4 |
+| Recent news | 1/4 | 1/4 |
+
+[Teams Essentials](https://www.microsoft.com/en-us/microsoft-teams/compare-microsoft-teams-business-options) retained the annual commitment and per-user unit. The unrelated Microsoft 365 limit disappeared. [Zoom](https://www.zoom.com/en/products/collaboration-tools/zoom-workplace-pro/) showed INR alongside a dollar comparison table. The dollar symbol alone could not establish US currency. Google rendered INR for Workspace and the Meet page supplied no explicit US subscription. Whereby lacked an unambiguous currency and billing commitment for the selected view. Keep the three price gaps. Google Meet still lacks verified audience evidence.
+
+The first pass accepted a Google release index excerpt that described rollout timing without identifying a change. A local replay excluded it and two non-US feature snippets. Verified that the revised Markdown citation numbers resolve and all four products appear in HTML. No report was approved. This case remains below acceptance.
+
+Streamlit discovery took 22.06 seconds and collection 3.15 seconds. These exclude rendering, review, preview and export. Seven model calls reserved USD 0.07 and reported USD 0.0044728. Three discovery searches and eight collection searches used separate credits with unknown cost. No retry or LangSmith upload.
+
+## Regression cases and follow-up
 
 1. Put two plans on one page. Attach a user limit only to the first plan and verify that the second never inherits it.
 2. Serve an out-of-market currency, an introductory discount and an annual rate together. Require the selected region, unit and commitment to match before plotting.

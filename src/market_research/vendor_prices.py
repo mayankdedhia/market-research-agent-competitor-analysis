@@ -13,7 +13,7 @@ from bs4 import BeautifulSoup
 from pydantic import HttpUrl
 
 from .evidence import normalize
-from .pricing import offers
+from .subscriptions import matches, subscriptions
 
 
 def vendor_url(value):
@@ -58,17 +58,6 @@ def read_html(value):
                 raise ValueError("Page too large")
             body.extend(chunk)
         return body.decode(response.encoding or "utf-8", errors="replace")
-
-
-def matches(name, text):
-    tokens = re.findall(r"\w+", name.casefold())
-    return bool(
-        tokens
-        and re.search(
-            r"(?<!\w)" + r"[\W_]+".join(map(re.escape, tokens)) + r"(?!\w)",
-            text.casefold(),
-        )
-    )
 
 
 def nodes(value):
@@ -296,50 +285,6 @@ def physical(soup, name, today, *, include_unavailable=False):
                 )
 
 
-def subscriptions(soup, name):
-    if not matches(name, soup.get_text(" ", strip=True)):
-        return
-    for tag in soup.select("del,s,strike"):
-        tag.decompose()
-    for heading in soup.select("h1,h2,h3,h4,[itemprop=name]"):
-        plan = normalize(heading.get_text(" ", strip=True))
-        if not plan or len(plan) > 65:
-            continue
-        for card in heading.parents:
-            quote = normalize(card.get_text(" ", strip=True))
-            if len(quote) > 650 or len(card.select("h1,h2,h3,h4,[itemprop=name]")) > 1:
-                break
-            if not quote.startswith(plan):
-                continue
-            description = quote[len(plan) :]
-            currencies = re.findall(
-                r"(?:\b(?:USD|INR|GBP|EUR|CAD|AUD)\b|₹|€|£)\s*(?=\d)",
-                description,
-                re.IGNORECASE,
-            )
-            if not currencies:
-                continue
-            # Reuse the term parser with a placeholder tier and restore source labels.
-            if len(currencies) != 1:
-                break
-            marker = currencies[0]
-            code = marker.strip().upper()
-            currency = {"₹": "INR", "£": "GBP", "€": "EUR"}.get(code, code)
-            text = description.replace(marker, "USD ", 1)
-            text = re.sub(r"(?<=\d),(?=\d{3}\b)", "", text)
-            rates = list(offers("Pro " + text))
-            if (
-                len(rates) == 1
-                and not rates[0].get("gaps")
-                and rates[0]["plan"] == "pro"
-            ):
-                yield (
-                    quote,
-                    rates[0] | {"plan": plan, "variant": plan, "currency": currency},
-                )
-                break
-
-
 def amazon_url(value):
     url = HttpUrl(vendor_url(value))
     if url.host not in ("www.amazon.in", "amazon.in"):
@@ -446,13 +391,15 @@ def amazon_price(name, url, today, html):
     }
 
 
-def price_records(name, kind, url, today, html, *, include_unavailable=False):
+def price_records(
+    name, kind, url, today, html, *, include_unavailable=False, geography=""
+):
     soup = BeautifulSoup(html, "html.parser")
     title = soup.title.get_text(" ", strip=True) if soup.title else name
     rows = (
         physical(soup, name, today, include_unavailable=include_unavailable)
         if kind == "Physical product"
-        else subscriptions(soup, name)
+        else subscriptions(soup, name, url, geography)
     )
     unique = {}
     for quote, rate in rows:

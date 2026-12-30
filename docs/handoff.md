@@ -2,6 +2,12 @@
 
 **Repository workflow** — Push each commit to its upstream branch and verify synchronization.
 
+## 2026-12-30 · Phase 5 · SaaS collection and Zoom rerun
+
+Added [local Chromium capture](../README.md#rendered-saas-pages), market filtering, plan-specific evidence, comparison tables and regression tests. [Zoom results](live_validation.md#zoom-rerun--2026-12-30) cover features for four products, audience for three and price for one. The unrelated Microsoft 365 limit is gone. After the live run, local checks rejected two mismatched locales and one release index snippet. Verified the revised preview without approving or publishing it. Seven model attempts cost USD 0.0044728 plus unmeasured search credits. No retries or trace uploads.
+
+`uv run --locked --group visual --group notebooks pytest -q tests/test*.py tests/visual/browser_checks.py` passed all 251 tests in 79.23 seconds, including ten new subscription checks. Ruff passed for app.py, src and tests. Next obtain region-confirmed US billing evidence and a named Google Meet buyer segment. Independent human labels and live acceptance remain open before LangSmith benchmarking.
+
 ## 2026-12-30 · Phase 5 · Live validation
 
 [Review the two live cases](live_validation.md). The approved Eylys export matched all four current offers and 26 feature excerpts. Positioning remains unresolved. Zoom discovery returned eight alternatives. The new draft missed all four prices and attributed a Microsoft 365 constraint to Teams. No approval or external trace upload. Seven model calls cost USD 0.0063704 plus unmeasured search credits. Start with a regression test for cross-plan attribution before another paid run.

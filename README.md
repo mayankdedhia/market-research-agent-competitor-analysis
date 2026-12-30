@@ -39,9 +39,23 @@ Enter `Eylys Eye Massager in India` and choose **Propose new plan**. For ranked 
 
 The optional second pass requests only unresolved fields. A retry cannot settle contradictory prices by repeating one of them. Prices are compared within the same variant, currency, unit and commitment. The feature check flags explicit positive and negative statements with matching wording. Local rules can miss paraphrases or misinterpret context. Check the original sources before sharing conclusions.
 
-Custom collection reads static HTML without redirects. It recognizes structured Product offers for physical goods and subscription cards with explicit currency, unit, period and billing. India comparisons retain INR offers. For supported Shopify CartMax offers, the comparison uses the automatic single-item discount and shows the regular price alongside it. Quantity breaks and coupon codes are excluded. Sold-out prices appear for reference and stay out of price comparisons. Amazon.in prices come from the matching product’s purchase section. The app rejects mismatched variants, list prices and inactive offers. A script-only page, unsupported layout, missing terms or unavailable price leaves a gap. One-time purchases have no monthly equivalent. Before draft creation, collection results stay in the session. The sidebar also offers the separate [Asana example](examples/asana.md).
+By default, custom collection reads static HTML without redirects. It recognizes structured Product offers for physical goods and subscription cards or tables with a plan, currency, unit, period and billing terms. See [rendered SaaS pages](#rendered-saas-pages) for JavaScript pricing. India comparisons retain INR offers. For supported Shopify CartMax offers, the comparison uses the automatic single-item discount and shows the regular price alongside it. Quantity breaks and coupon codes are excluded. Sold-out prices appear for reference and stay out of price comparisons. Amazon.in prices come from the matching product’s purchase section. The app rejects mismatched variants, list prices and inactive offers. A script-only page, unsupported layout, missing terms or unavailable price leaves a gap. One-time purchases have no monthly equivalent. Before draft creation, collection results stay in the session. The sidebar also offers the separate [Asana example](examples/asana.md).
 
 For source links alone, set `TAVILY_API_KEY` and choose **Search the web** after reviewing its separate query. This spends one Tavily search request.
+
+### Rendered SaaS pages
+
+For a trusted public vendor page that loads prices in JavaScript, capture the exact URL locally. Use a dedicated terminal and a private directory under ignored storage. Replace the example URL with the public page you reviewed. The command accepts several URLs separated by spaces.
+
+```sh
+export RESEARCH_RENDERED_DIR="$PWD/storage/rendered"
+uv run --locked --group visual --group notebooks python -m market_research.rendered 'https://www.microsoft.com/en-us/microsoft-teams/compare-microsoft-teams-business-options'
+uv run --locked --group visual --group notebooks streamlit run app.py --server.address 127.0.0.1
+```
+
+Chromium opens each page in a fresh context, executes site scripts and waits five seconds. Only run the command on trusted public pages. It follows normal browser redirects and requires the final URL to match the supplied URL. It saves the visible text and page structure locally. The Streamlit app never launches a browser for an arbitrary custom URL. Enter the same official URL in the app. Collection checks for an exact match from the last 30 minutes on the same UTC date. The check log indicates when a capture was used. Older files on disk are ignored. Unset `RESEARCH_RENDERED_DIR` to disable this path.
+
+Verify the storefront region. Browser language does not fix location. The collector filters known market currencies and labels a bare dollar sign inferred from an explicit US English path for a US request. It skips ambiguous promotions, missing billing terms and unsupported layouts. A host license stays separate from a user seat. Product overview pages can support features even when a suite price cannot be attributed to the product. Review the plan names beside each claim before approving.
 
 ### Offline sample
 

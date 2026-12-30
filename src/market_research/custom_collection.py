@@ -19,6 +19,8 @@ from .live import KEYS, ROOT, post
 from .live_discovery import ApprovedShortlist, india_product, settings
 from .product_features import descriptions
 from .providers import ADAPTERS
+from .rendered import snapshot
+from .subscriptions import plan_evidence, review_sources
 from .vendor_prices import (
     amazon_listing,
     amazon_price,
@@ -34,7 +36,6 @@ from .verification import (
     check_selections,
     reconcile_prices,
     summarize,
-    supplement_limits,
 )
 
 FIELDS = REVIEW_FIELDS[1:]
@@ -349,9 +350,17 @@ def collect_custom(
     direct = {}
 
     def prices(v):
-        html = read_html(v.url)
+        saas = spec.kind == "SaaS subscription"
+        rendered = snapshot(v.url, today) if saas else None
+        html = rendered or read_html(v.url)
         rows = price_records(
-            v.name, spec.kind, v.url, today, html, include_unavailable=True
+            v.name,
+            spec.kind,
+            v.url,
+            today,
+            html,
+            include_unavailable=True,
+            geography=spec.geography,
         )
         if resolve_homepages and spec.kind == "Physical product" and not rows:
             product_url = single_product(v.url, html)
@@ -363,8 +372,8 @@ def collect_custom(
                 )
         if spec.geography.casefold() == "india":
             rows = [r for r in rows if r["offers"][0]["currency"] == "INR"]
-        page = product_page(v, html)
-        return rows, page, v.url
+        page = plan_evidence(v, html) if saas else product_page(v, html)
+        return rows, page, v.url, bool(rendered)
 
     def amazon(v):
         url = marketplace[v.name]
@@ -422,11 +431,26 @@ def collect_custom(
                 profile = profiles[v.name]
                 if (v, "pricing") in tasks:
                     try:
-                        rates, page, source = tasks[v, "pricing"].result()
+                        rates, page, source, rendered = tasks[v, "pricing"].result()
+                        if rendered:
+                            profile["diagnostics"].append(
+                                "Used a local Chromium capture of the confirmed pricing URL."
+                            )
+                        if spec.kind == "SaaS subscription" and not rates:
+                            profile["diagnostics"].append(
+                                "No unambiguous subscription for this market. Check the plan, currency, unit, billing cycle and any introductory terms."
+                            )
                         profile["website"] = source
                         reconcile_prices(profile, rates)
                         if page and spec.kind == "SaaS subscription":
-                            supplement_limits(profile, v, [page], tuple(profiles))
+                            check_selections(
+                                profile,
+                                v,
+                                [page],
+                                {},
+                                ("Core features", "Positioning"),
+                                tuple(profiles),
+                            )
                         elif page:
                             direct[v] = page
                             profile["diagnostics"].append(
@@ -513,6 +537,8 @@ def collect_custom(
                     check_selections(
                         profile, v, pages, result, selectable, tuple(profiles)
                     )
+                if spec.kind == "SaaS subscription":
+                    review_sources(profile, spec.geography)
 
         if search_amazon and india_product(spec):
             # Run once, after retries. Never override an explicit marketplace choice.

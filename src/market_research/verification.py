@@ -12,6 +12,7 @@ from .vendor_prices import matches
 FIELDS = ("Pricing", "Core features", "Positioning", "Recent news")
 
 FEATURE = re.compile(
+    r"\b(?:subtitles|video conferencing|screen sharing|meeting recordings?|live captions|file sharing|video meetings?|attendees per meeting|participants per meeting)\b|"
     r"\b(?:includes?|supports?|offers?|provides?|features|enables?|allows?|equipped with|"
     r"built-in|adjustable|automatic|customizable|wireless|rechargeable|"
     r"encrypts?|syncs?|exports?|imports?|tracks?|automates?|integrates? with)\s+[\w-]+"
@@ -43,10 +44,18 @@ LIMIT = re.compile(
 def audience_evidence(text):
     if re.search(r"\b(?:not|never|unsuitable|excluding)\b", text, re.IGNORECASE):
         return False
-    return audience_segments(text) or re.search(
-        r"\b(?:designed|built|made|ideal|intended|tailored|created|perfect|suitable) for (?!all\b|everyone\b|use\b|your\b)\w+",
-        text,
-        re.IGNORECASE,
+    return (
+        audience_segments(text)
+        or re.search(
+            r"\b(?:small and medium-sized businesses|collaborating teams|professional individuals)\b",
+            text,
+            re.IGNORECASE,
+        )
+        or re.search(
+            r"\b(?:designed|built|made|ideal|intended|tailored|created|perfect|suitable) for (?!all\b|everyone\b|use\b|your\b)\w+",
+            text,
+            re.IGNORECASE,
+        )
     )
 
 
@@ -82,7 +91,8 @@ def grounded(field, row, pages, vendor, products=()):
                 (
                     matches(vendor.name, text)
                     or (
-                        page["provider"] == "Confirmed product page"
+                        page["provider"]
+                        in ("Confirmed product page", "Confirmed plan card")
                         and page["url"] == vendor.url
                     )
                 )
@@ -192,6 +202,41 @@ def supplement_limits(profile, vendor, pages, products):
 
 def check_selections(profile, vendor, pages, result, requested, products=()):
     supplement_limits(profile, vendor, pages, products)
+    # A confirmed plan card can establish a fact even if model selection fails.
+    for i, page in enumerate(pages):
+        if page.get("provider") not in (
+            "Confirmed plan card",
+            "Confirmed product overview",
+        ):
+            continue
+        for field in ("Core features", "Positioning"):
+            if field not in requested:
+                continue
+            for j, text in enumerate(passages(page["text"])):
+                if len(result.get(field, [])) >= 3:
+                    continue
+                detail = text.partition(" · ")[2] or text
+                if (
+                    field == "Core features"
+                    and page["provider"] == "Confirmed product overview"
+                    and not re.search(
+                        r"\b(?:subtitles|live captions|screen sharing|file sharing|video conferencing|meeting recordings?)\b",
+                        detail,
+                        re.IGNORECASE,
+                    )
+                ):
+                    continue
+                if field == "Core features" and not (
+                    CAPABILITY.search(detail) or FEATURE.search(detail)
+                ):
+                    continue
+                if field == "Positioning" and not audience_evidence(detail):
+                    continue
+                item, reason = select(
+                    {"id": i, "passage": j}, pages, field, custom=True
+                )
+                if not reason and grounded(field, item, pages, vendor, products):
+                    result.setdefault(field, []).append(item)
     negatives = profile["opposing"]
     if "Core features" in requested:
         negatives.update(opposing_passages(pages, vendor))
