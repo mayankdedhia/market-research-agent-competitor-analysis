@@ -116,15 +116,18 @@ def opposing_passages(pages, vendor):
 
 
 def supplement_features(profile, vendor, pages, products):
-    """Cover missing categories from checked official passages only."""
+    """Cover missing categories from verified product detail pages only."""
     field = "Core features"
     rows = profile["support"].get(field, [])
     covered = {label for row in rows for label in labels(row["quote"])}
     added = 0
     for i, page in enumerate(pages):
-        if page["provider"] != "Confirmed product page" or page["url"] != profile.get(
-            "website", vendor.url
-        ):
+        source = page["provider"]
+        expected = {
+            "Confirmed product page": profile.get("website", vendor.url),
+            "Amazon.in": profile.get("amazon_url"),
+        }
+        if not expected.get(source) or page["url"] != expected[source]:
             continue
         for j, text in enumerate(passages(page["text"])):
             missing = set(labels(text)) - covered
@@ -133,7 +136,7 @@ def supplement_features(profile, vendor, pages, products):
             row, reason = select({"id": i, "passage": j}, pages, field, custom=True)
             if reason or not grounded(field, row, pages, vendor, products):
                 profile["diagnostics"].append(
-                    f"Core features · official passage {j} rejected · {reason or 'insufficient product support'}"
+                    f"Core features · {source} passage {j} rejected · {reason or 'insufficient product support'}"
                 )
                 continue
             profile["support"].setdefault(field, []).append(row)
@@ -141,7 +144,7 @@ def supplement_features(profile, vendor, pages, products):
             added += 1
     if added:
         profile["diagnostics"].append(
-            f"Core features · {added} additional verified official passages"
+            f"Core features · {added} additional verified product passages"
         )
 
 

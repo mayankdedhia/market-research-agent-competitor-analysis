@@ -354,15 +354,18 @@ def amazon_search_url(name):
     return "https://www.amazon.in/s?k=" + quote_plus(name)
 
 
-def amazon_listing(name, html):
-    """Use search cards for identity only. Prices require a separate detail read."""
+def amazon_cards(html):
     soup = BeautifulSoup(html, "html.parser")
-    asins = set()
     for card in soup.select('[data-component-type="s-search-result"][data-asin]'):
         asin = card["data-asin"]
         title = " ".join(h.get_text(" ", strip=True) for h in card.select("h2"))
-        if re.fullmatch("[A-Z0-9]{10}", asin) and matches(name, title):
-            asins.add(asin)
+        if re.fullmatch("[A-Z0-9]{10}", asin):
+            yield asin, normalize(title)
+
+
+def amazon_listing(name, html):
+    """Use search cards for identity only. Prices require a separate detail read."""
+    asins = {asin for asin, title in amazon_cards(html) if matches(name, title)}
     if not asins:
         raise ValueError(
             "Amazon.in search found no matching model. Add a direct product link to check a specific listing."

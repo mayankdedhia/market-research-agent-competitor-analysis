@@ -766,3 +766,55 @@ def test_shortlist_rejects_empty_and_oversize_selection():
     for choices in [[], NAMES, NAMES[:1] * 2]:
         with pytest.raises(ValueError):
             review.approve(choices)
+
+
+def test_alternative_requires_separate_approval(monkeypatch):
+    def render():
+        import streamlit as st
+
+        from market_research.collection_ui import show_alternatives
+
+        result = show_alternatives(
+            st.session_state.shortlist, st.session_state.profiles, "test"
+        )
+        if result:
+            st.session_state.replacement = result
+
+    old = "AGARO Elite Eye Massager"
+    new = "AGARO Supreme Eye Massager"
+    shortlist = live.ApprovedShortlist(PLAN.spec, (live.SavedRival(old, {}),))
+    app = AppTest.from_function(render)
+    app.session_state.shortlist = shortlist
+    app.session_state.profiles = {
+        PLAN.spec.target: {},
+        old: {"status": {"Pricing": "Missing"}},
+    }
+    calls = []
+
+    def find(approved, profiles, name):
+        calls.append(name)
+        return {
+            "name": new,
+            "selection": {"title": new},
+            "support": {
+                "Pricing": [
+                    {
+                        "quote": "INR 4559",
+                        "url": "https://www.amazon.in/dp/B0D5HQ86ZL",
+                        "provider": "Amazon.in",
+                    }
+                ]
+            },
+        }
+
+    monkeypatch.setattr("market_research.collection_ui.find_alternative", find)
+    app.run()
+    assert not calls
+    app.button[0].click().run()
+    assert not app.exception and calls == [old]
+    assert "replacement" not in app.session_state
+    assert app.button[-1].label == "Approve replacement and create draft"
+    app.button[-1].click().run()
+    assert not app.exception and calls == [old]
+    assert app.session_state.replacement[0].product_names == (PLAN.spec.target, new)
+    assert app.session_state.shortlist.product_names == (PLAN.spec.target, old)

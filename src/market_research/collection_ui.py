@@ -1,7 +1,9 @@
 """Review vendor identities, retry limits and checked evidence."""
 
+import httpx
 import streamlit as st
 
+from .alternatives import eligible, find_alternative, replace_rival
 from .custom_collection import (
     FIELDS,
     collect_custom,
@@ -239,3 +241,45 @@ def show_collection(approved, token, saved=None, *, session_id=None):
             )
             return
         st.rerun()
+
+
+def show_alternatives(approved, profiles, token):
+    """Return a new comparison only after an explicit replacement click."""
+    for old in eligible(approved, profiles):
+        key = f"alternative_{token}_{old}"
+        context = tuple(
+            (name, p.get("website"), p.get("amazon_url"), p.get("observed"))
+            for name, p in profiles.items()
+        )
+        with st.expander(f"Missing price · Find another model for {old}"):
+            st.caption(
+                "Search Amazon.in for the same brand and category. This reads one search page and up to two listings. No model credits are used."
+            )
+            if st.button("Find same-brand alternative", key="find_" + key):
+                st.session_state.pop(key, None)
+                try:
+                    with st.spinner("Checking model, availability and price…"):
+                        st.session_state[key] = (
+                            context,
+                            find_alternative(approved, profiles, old),
+                        )
+                except (ValueError, OSError, httpx.HTTPError, RecursionError):
+                    st.warning("Could not verify Amazon.in listings. Try again later.")
+            if key not in st.session_state:
+                continue
+            previous, alt = st.session_state[key]
+            if previous != context:
+                st.session_state.pop(key)
+                continue
+            if not alt:
+                st.info("No matching, available alternative verified.")
+                continue
+            st.text(alt["name"])
+            st.text(alt["selection"]["title"])
+            show_citation(alt["support"]["Pricing"][0])
+            st.caption(
+                "This creates a separate draft using the new listing’s price and any verified features. Positioning and news are skipped. Other products stay unchanged."
+            )
+            if st.button("Approve replacement and create draft", key="replace_" + key):
+                return replace_rival(approved, profiles, old, alt)
+    return None

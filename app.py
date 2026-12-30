@@ -13,7 +13,7 @@ import streamlit as st
 from market_research import Research
 from market_research.asana_ui import show_asana, show_coverage
 from market_research.collection import BY_DOMAIN
-from market_research.collection_ui import show_collection
+from market_research.collection_ui import show_alternatives, show_collection
 from market_research.discovery_sample import replay
 from market_research.discovery_ui import show_discovery
 from market_research.intake import Chart, Display, PlanDraft
@@ -298,6 +298,16 @@ def scope(service):
                 if display == "Choose charts"
                 else ()
             )
+            if display != "Choose charts" or charts:
+                replacement = show_alternatives(
+                    state.approved_shortlist, state.custom_profiles, plan.confirmation
+                )
+                if replacement:
+                    dispatch(
+                        service.enqueue_custom(
+                            *replacement, display=display, charts=charts
+                        )
+                    )
             if st.button(
                 "Create review draft",
                 type="primary",
@@ -453,6 +463,10 @@ def review(service, key):
         if updated and st.button("Create updated draft", type="primary"):
             dispatch(service.enqueue_custom(approved, updated))
         return
+    if profiles and service.scope(key).kind:
+        approved = ApprovedShortlist.from_profiles(service.scope(key), profiles)
+        if replacement := show_alternatives(approved, profiles, key):
+            dispatch(service.enqueue_custom(*replacement))
     if (
         profiles
         and service.scope(key).kind

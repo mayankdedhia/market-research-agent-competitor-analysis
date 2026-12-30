@@ -852,3 +852,48 @@ def test_amazon_fallback_once_after_retry_respects_manual_urls_and_available_pri
     assert "Amazon.in" in claims[0] and "sold out" in claims[1]
     chart = next(view for view in draft.views if view.kind == "Price bars")
     assert len(chart.labels) == 3
+
+
+def test_approve_alternative_separately_with_verified_features(monkeypatch):
+    from market_research import alternatives
+    from market_research.live_discovery import ApprovedShortlist, SavedRival
+    from market_research.reports.custom import custom_brief, snapshot
+
+    old = "AGARO Elite Eye Massager"
+    new = "AGARO Supreme Eye Massager"
+    base = approved()
+    shortlist = ApprovedShortlist(base.spec, (SavedRival(old, {}),))
+    monkeypatch.setattr(custom, "settings", lambda: ({}, None))
+    monkeypatch.setattr(custom, "lookup", lambda *args: [])
+    monkeypatch.setattr(
+        custom,
+        "read_html",
+        lambda url: physical(old, availability="https://schema.org/OutOfStock"),
+    )
+    profiles = custom.collect_custom(shortlist, URLS[:2])
+    assert alternatives.eligible(shortlist, profiles) == [old]
+    url = "https://www.amazon.in/dp/B000000001"
+    html = {
+        vendor.amazon_search_url(old): amazon_card("Another Supreme Eye Massager")
+        + amazon_card("AGARO Supreme Back Massager")
+        + amazon_card(old)
+        + amazon_card(new),
+        url: amazon_html(new)
+        + '<div id="feature-bullets"><ul><li>Built-in heating pads</li></ul></div>',
+    }
+    monkeypatch.setattr(alternatives, "read_html", html.__getitem__)
+    alt = alternatives.find_alternative(shortlist, profiles, old)
+    assert old in profiles and new not in profiles
+    assert alt["name"] == new
+    updated, rows = alternatives.replace_rival(shortlist, profiles, old, alt)
+    assert updated.product_names == (base.spec.target, new)
+    assert rows[base.spec.target] == profiles[base.spec.target]
+    assert old not in rows and not rows[new].get("unavailable_prices")
+    draft = custom_brief("test", snapshot(updated, rows), spec=base.spec)
+    assert "heating" in draft.records[1]["features"]
+    assert draft.records[1]["offers"][0]["amount"] == "3599.00"
+    assert not alternatives.eligible(updated, rows)
+    html[url] = amazon_html(new).replace('value="Add to Cart"', "disabled")
+    assert alternatives.find_alternative(shortlist, profiles, old) is None
+    html[url] = amazon_html(new, "B000000002")
+    assert alternatives.find_alternative(shortlist, profiles, old) is None
