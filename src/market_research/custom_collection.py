@@ -17,6 +17,7 @@ from .discovery import identity
 from .evidence import KINDS, normalize
 from .live import KEYS, ROOT, post
 from .live_discovery import ApprovedShortlist, settings
+from .product_features import descriptions
 from .providers import ADAPTERS
 from .vendor_prices import (
     amazon_price,
@@ -230,27 +231,21 @@ def product_page(vendor, html):
     heading = main.find("h1")
     if heading:
         title = normalize(title + " " + heading.get_text(" "))
+    text = descriptions(main)
     if not matches(vendor.name, title):
-        # Some stores put the model in a labelled specifications block.
         details = normalize(main.get_text(" "))
         brand, _, model = vendor.name.partition(" ")
-        if not model or not matches(f"Brand {brand} Item Name {model}", details):
+        labelled = model and matches(f"Brand {brand} Item Name {model}", details)
+        if not labelled and not (matches(brand, title) and matches(vendor.name, text)):
             return None
         title = vendor.name
-    blocks = main.select("p, li, dd")
-    descriptions = (
-        normalize(b.get_text(" ")) for b in blocks if not b.find(["p", "li"])
-    )
-    text = " | ".join(
-        dict.fromkeys(t for t in descriptions if t and not t.startswith("Open media "))
-    )
     if not text.strip(" |"):
         return None
     return {
         "kind": "product",
         "url": vendor.url,
         "title": title[:160],
-        "text": text[:3200],
+        "text": text,
         "published": None,
         "provider": "Confirmed product page",
     }
@@ -402,6 +397,13 @@ def collect_custom(
                         reconcile_prices(profile, rates)
                         if page:
                             direct[v] = page
+                            profile["diagnostics"].append(
+                                f"Official product page · {len(page['text'])} characters selected."
+                            )
+                        elif spec.kind == "Physical product":
+                            profile["diagnostics"].append(
+                                "No matching product identity or readable description on the official page."
+                            )
                     except (
                         httpx.HTTPError,
                         OSError,

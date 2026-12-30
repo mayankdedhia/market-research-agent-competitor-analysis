@@ -35,9 +35,22 @@ class Selection(BaseModel):
     passage: int = Field(ge=0)
 
 
-def selection_format(fields):
+def selection_format(fields, *, feature_groups=()):
     """Constrain output to references. Check actual bounds against the shown pages."""
     reference = Selection.model_json_schema()
+
+    def array(field):
+        item = reference
+        limit = 12 if field == "Pricing" else 3
+        if field == "Core features" and feature_groups:
+            item = reference | {
+                "properties": reference["properties"]
+                | {"feature": {"type": "string", "enum": list(feature_groups)}},
+                "required": [*reference["required"], "feature"],
+            }
+            limit = 10
+        return {"type": "array", "items": item, "maxItems": limit}
+
     return {
         "type": "json_schema",
         "json_schema": {
@@ -47,14 +60,7 @@ def selection_format(fields):
                 "type": "object",
                 "additionalProperties": False,
                 "required": list(fields),
-                "properties": {
-                    field: {
-                        "type": "array",
-                        "items": reference,
-                        "maxItems": 12 if field == "Pricing" else 3,
-                    }
-                    for field in fields
-                },
+                "properties": {field: array(field) for field in fields},
             },
         },
     }
@@ -183,7 +189,7 @@ def normalize(text):
 
 def passages(text):
     parts = []
-    for sentence in re.split(r"(?<=[.!?])\s+|\s+\|\s+", normalize(text)):
+    for sentence in re.split(r"\s+\|\s+|(?<=[.!?])\s+", normalize(text)):
         words = sentence.split()
         for start in range(0, len(words), 40):
             parts.append(" ".join(words[start : start + 40]))
@@ -238,7 +244,7 @@ def select(entry, pages, field, *, custom=False):
     }, None
 
 
-def validate(raw, pages, fields, diagnostics, *, custom=False):
+def validate(raw, pages, fields, diagnostics, *, custom=False, grouped=False):
     if not isinstance(raw, dict):
         raise TypeError("Expected a JSON object")
     result = {}
@@ -248,11 +254,19 @@ def validate(raw, pages, fields, diagnostics, *, custom=False):
         accepted = {}
         if not entries:
             diagnostics.append(f"{field} · no model selection")
-        for entry in entries[: 12 if field == "Pricing" else 3]:
+        features = grouped and field == "Core features"
+        limit = 12 if field == "Pricing" else 10 if features else 3
+        for entry in entries[:limit]:
+            group = None
+            if features and isinstance(entry, dict):
+                entry = entry.copy()
+                group = entry.pop("feature", None)
             item, reason = select(entry, pages, field, custom=custom)
             if reason:
                 diagnostics.append(f"{field} · rejected · {reason}")
             else:
+                if group:
+                    item["feature"] = group
                 accepted.setdefault((item["url"], item["quote"]), item)
         if accepted:
             result[field] = list(accepted.values())

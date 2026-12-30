@@ -7,6 +7,7 @@ from html import escape
 
 from ..discovery import identity
 from ..pricing import format_offer
+from ..product_features import labels
 from ..verification import FIELDS
 from .briefing import SOURCE_END, SOURCE_START, Draft, literal
 from .public import Bibliography
@@ -35,7 +36,7 @@ def snapshot(approved, profiles):
             k: p[k]
             for k in ("name", "website", "observed", "status", "support", "conflicts")
         }
-        for field in ("unavailable_prices", "amazon_url"):
+        for field in ("unavailable_prices", "amazon_url", "diagnostics"):
             if p.get(field):
                 row[field] = p[field]
         if i:
@@ -140,7 +141,7 @@ def visuals(spec, rows):
             views.append(
                 View(
                     kind=kind,
-                    caption="Short feature phrases from the sources. ✓ means mentioned and ! means unconfirmed. "
+                    caption="Features grouped by cited evidence. ✓ means mentioned and ! means unconfirmed. "
                     + refs,
                     labels=tuple(escape(r["name"]) for r in rows),
                     values=tuple("|".join(r["features"]) for r in rows),
@@ -160,7 +161,7 @@ def visuals(spec, rows):
         if before == len(views) and (spec.charts or kind == PRICE):
             reason = {
                 PRICE: "Fewer than two products have comparable offers.",
-                FEATURES: "No short supported feature phrases.",
+                FEATURES: "No supported feature labels.",
                 EVENTS: f"At least {MIN_TIMELINE_EVENTS} dated reports are required.",
             }.get(kind, "No supported series for this comparison.")
             omissions.append(f"{kind} skipped. {reason}")
@@ -256,10 +257,16 @@ def custom_brief(key, profiles, version=1, action=None, *, spec):
                     claim = f"{day} · {claim}"
                     row["events"].append([day, ref])
                     row["updates"].append([day, claim])
-                if field == "Core features" and (
-                    label := feature_label(item["quote"], name)
-                ):
-                    row["features"][label] = ref
+                if field == "Core features":
+                    groups = (
+                        labels(item["quote"]) if spec.kind == "Physical product" else ()
+                    )
+                    if groups:
+                        for label in groups:
+                            row["features"].setdefault(label, ref)
+                        claim = f"**{', '.join(groups)}** · {claim}"
+                    elif label := feature_label(item["quote"], name):
+                        row["features"][label] = ref
                 claims.append(claim)
             for item in profile["conflicts"].get(field, []):
                 ref = bib.cite(item, observed)

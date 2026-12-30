@@ -664,3 +664,88 @@ def test_automatic_shopify_single_item_discount():
     meta["product"]["variants"][0]["price"] = 399900
     config["config_check"][0]["trigger"] = [55]
     assert price()["offers"][0]["amount"] == "3999.00"
+
+
+def test_official_specs_survive_model_failure_and_long_page(monkeypatch):
+    from market_research.reports.custom import custom_brief, snapshot
+
+    shortlist = approved()
+    filler = "".join(f"<p>Delivery information {i}</p>" for i in range(400))
+    html = f"""<main><h1>Eylys Eye Massager</h1>{filler}
+    <h3>3 Temperature Modes</h3><div class="pmada-item-title">7 Air Bags</div>
+    <table><tr><th>Wireless</th><td>Bluetooth 5.0</td></tr></table>
+    <dl><dt>Battery</dt><dd>2200mAh</dd></dl>
+    <section class="reviews"><p>Adjustable strap</p></section>
+    <p>No vibration available.</p><p>Aster offers a foldable design.</p>
+    <p>Keep away from heat.</p></main>"""
+    monkeypatch.setattr(custom, "settings", lambda: ({}, None))
+    monkeypatch.setattr(custom, "lookup", lambda *args: [])
+    monkeypatch.setattr(custom, "read_html", lambda url: html)
+
+    def offline(*args, **kwargs):
+        raise ConnectionError()
+
+    monkeypatch.setattr(custom, "extract", offline)
+    profiles = custom.collect_custom(shortlist, [URLS[0], "", "", ""])
+    saved = snapshot(shortlist, profiles)
+    target = saved[shortlist.spec.target]
+    assert "Passage selection failed." in target["diagnostics"]
+    assert target["status"]["Core features"] == "Supported"
+    assert all(r["url"] == URLS[0] for r in target["support"]["Core features"])
+    draft = custom_brief("test", saved, spec=shortlist.spec)
+    assert set(draft.records[0]["features"]) == {
+        "heating",
+        "air compression",
+        "Bluetooth",
+        "battery capacity",
+    }
+    assert any(view.kind == "Feature matrix" for view in draft.views)
+
+
+def test_model_feature_groups_must_match_cited_passages(monkeypatch):
+    shortlist = approved()
+    monkeypatch.setattr(
+        custom, "settings", lambda: ({"OPENROUTER_API_KEY": "test"}, None)
+    )
+    monkeypatch.setattr(custom, "lookup", lambda *args: [])
+    html = """<main><h1>Eylys</h1><p>Eylys Eye Massager</p>
+    <h3>3 Temperature Modes</h3><h3>5 Massage Modes</h3>
+    <h3>7 Air Bags</h3><h3>Automatic Shut-Off</h3><p>Adjustable strap</p></main>"""
+    monkeypatch.setattr(custom, "read_html", lambda url: html)
+
+    def model(*args, response_format, **kwargs):
+        schema = response_format["json_schema"]["schema"]["properties"]["Core features"]
+        assert schema["maxItems"] == 10
+        groups = [
+            "heating",
+            "massage modes",
+            "air compression",
+            "automatic shut-off",
+            "Bluetooth",
+        ]
+        assert set(groups) <= set(schema["items"]["properties"]["feature"]["enum"])
+        return json.dumps(
+            {
+                "Core features": [
+                    {"id": 0, "passage": i, "feature": group}
+                    for i, group in enumerate(groups)
+                ]
+                + [{"id": 99, "passage": 1, "feature": "vibration"}]
+            }
+        )
+
+    monkeypatch.setattr(collection, "complete", model)
+    profile = custom.collect_custom(shortlist, [URLS[0], "", "", ""])[
+        shortlist.spec.target
+    ]
+    rows = profile["support"]["Core features"]
+    assert [row.get("feature") for row in rows] == [
+        "heating",
+        "massage modes",
+        "air compression",
+        "automatic shut-off",
+        None,
+    ]
+    assert rows[-1]["quote"] == "Adjustable strap"
+    assert any("unsupported grouping" in note for note in profile["diagnostics"])
+    assert any("unknown page" in note for note in profile["diagnostics"])

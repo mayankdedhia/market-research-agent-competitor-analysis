@@ -6,6 +6,7 @@ from decimal import Decimal
 
 from .discovery import identity
 from .evidence import CAPABILITY, KINDS, passages, select
+from .product_features import labels
 from .vendor_prices import matches
 
 FIELDS = ("Pricing", "Core features", "Positioning", "Recent news")
@@ -44,7 +45,7 @@ def grounded(field, row, pages, vendor, products=()):
         source, reason = select(
             {"id": i, "passage": row.get("passage")}, pages, field, custom=True
         )
-        if reason or source != row:
+        if reason or source != {k: v for k, v in row.items() if k != "feature"}:
             continue
         text = row["quote"]
         if any(
@@ -63,7 +64,8 @@ def grounded(field, row, pages, vendor, products=()):
             return False
         if not matches(vendor.name, page["title"] + " " + page["text"]):
             return False
-        if VAGUE.search(text) or len(text.split()) < 3:
+        physical_labels = labels(text) if field == "Core features" else ()
+        if VAGUE.search(text) or (len(text.split()) < 3 and not physical_labels):
             return False
         if field == "Core features":
             if re.search(
@@ -72,7 +74,18 @@ def grounded(field, row, pages, vendor, products=()):
                 re.IGNORECASE,
             ):
                 return False
-            return bool(CAPABILITY.search(text) or FEATURE.search(text))
+            if (
+                re.search(
+                    r"\b(?:no|not|never|optional|sold separately)\b",
+                    text,
+                    re.IGNORECASE,
+                )
+                or "?" in text
+            ):
+                return False
+            return bool(
+                physical_labels or CAPABILITY.search(text) or FEATURE.search(text)
+            )
         return bool(POSITION.search(text))
     return False
 
@@ -102,6 +115,36 @@ def opposing_passages(pages, vendor):
                 )
 
 
+def supplement_features(profile, vendor, pages, products):
+    """Cover missing categories from checked official passages only."""
+    field = "Core features"
+    rows = profile["support"].get(field, [])
+    covered = {label for row in rows for label in labels(row["quote"])}
+    added = 0
+    for i, page in enumerate(pages):
+        if page["provider"] != "Confirmed product page" or page["url"] != profile.get(
+            "website", vendor.url
+        ):
+            continue
+        for j, text in enumerate(passages(page["text"])):
+            missing = set(labels(text)) - covered
+            if not missing:
+                continue
+            row, reason = select({"id": i, "passage": j}, pages, field, custom=True)
+            if reason or not grounded(field, row, pages, vendor, products):
+                profile["diagnostics"].append(
+                    f"Core features · official passage {j} rejected · {reason or 'insufficient product support'}"
+                )
+                continue
+            profile["support"].setdefault(field, []).append(row)
+            covered.update(missing)
+            added += 1
+    if added:
+        profile["diagnostics"].append(
+            f"Core features · {added} additional verified official passages"
+        )
+
+
 def check_selections(profile, vendor, pages, result, requested, products=()):
     negatives = profile["opposing"]
     if "Core features" in requested:
@@ -110,12 +153,23 @@ def check_selections(profile, vendor, pages, result, requested, products=()):
         for item in result.get(field, []):
             if not grounded(field, item, pages, vendor, products):
                 profile["diagnostics"].append(
-                    f"{field} · rejected · insufficient passage support"
+                    f"{field} · rejected · insufficient passage support · {item.get('provider')} passage {item.get('passage')}"
                 )
                 continue
+            if "feature" in item:
+                group = item["feature"]
+                if group != "other" and group not in labels(item["quote"]):
+                    profile["diagnostics"].append(
+                        f"Core features · rejected unsupported grouping for passage {item['passage']}"
+                    )
+                    continue
             rows = profile["support"].setdefault(field, [])
-            if item not in rows:
+            if not any(
+                (r["url"], r["quote"]) == (item["url"], item["quote"]) for r in rows
+            ):
                 rows.append(item)
+    if "Core features" in requested:
+        supplement_features(profile, vendor, pages, products)
     for item in profile["support"].get("Core features", [])[:]:
         match = POLARITY.search(item["quote"])
         if match and (other := negatives.get(match["detail"].casefold().strip())):

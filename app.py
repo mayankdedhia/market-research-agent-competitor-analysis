@@ -453,6 +453,16 @@ def review(service, key):
         if updated and st.button("Create updated draft", type="primary"):
             dispatch(service.enqueue_custom(approved, updated))
         return
+    if (
+        profiles
+        and service.scope(key).kind
+        and any(p.get("diagnostics") for p in profiles.values())
+    ):
+        with st.expander("Review collection checks and rejected evidence"):
+            for name, profile in profiles.items():
+                st.text(name)
+                for entry in profile.get("diagnostics", []):
+                    st.text(entry)
     briefing(draft)
     st.divider()
     domains = None if service.progress(key) else sample_selection(draft, key)

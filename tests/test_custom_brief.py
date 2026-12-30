@@ -150,3 +150,24 @@ def test_custom_chart_eligibility(tmp_path):
         assert "No matching price terms" in draft.markdown
         assert len(draft.views[0].values) == 5
         assert len(draft.views[0].figure().data[0].x) == 5
+
+
+def test_feature_headers_keep_model_names_and_full_hover_labels():
+    from market_research.reports.views import View
+
+    names = (
+        "Eylys Eye Massager",
+        "AGARO Elite Eye Massager",
+        "Enmode Eye Massager",
+        "Caresmith Revive Eye Massager",
+    )
+    fig = View(
+        kind="Feature matrix", caption="", labels=names, values=("heating",) * 4
+    ).figure()
+    assert fig.layout.xaxis.ticktext == (
+        "Eylys",
+        "AGARO Elite",
+        "Enmode",
+        "Caresmith Revive",
+    )
+    assert fig.data[0].x == names

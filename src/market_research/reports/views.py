@@ -141,7 +141,18 @@ class View(BaseModel):
             fig.update_layout(height=max(240, 95 + 38 * len(self.labels)))
         if self.kind == FEATURES:
             # Leave room for Plotly to rotate longer headers on narrow screens.
-            longest = max(map(len, self.labels))
+            # Keep full names for hover text and omit shared category words on the axis.
+            headers = list(self.labels)
+            while (
+                all(" " in name for name in headers)
+                and len({name.rsplit(" ", 1)[1] for name in headers}) == 1
+            ):
+                headers = [name.rsplit(" ", 1)[0] for name in headers]
+            if headers != list(self.labels):
+                fig.update_xaxes(
+                    tickmode="array", tickvals=self.labels, ticktext=headers
+                )
+            longest = max(map(len, headers))
             extra = 48 if len(self.labels) >= 4 and longest > 7 else 0
             if longest > 13:
                 extra = max(extra, 6 * longest)

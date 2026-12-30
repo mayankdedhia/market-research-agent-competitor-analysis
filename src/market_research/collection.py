@@ -27,6 +27,7 @@ from .market_share import collect_share
 from .official import canonical
 from .official import fetch as fetch_prices
 from .pricing import assess_rates
+from .product_features import LABELS
 from .providers import ADAPTERS
 from .reports import findings  # noqa: F401 - retain the Phase 3 import path
 
@@ -201,6 +202,19 @@ def extract(client, env, budget, fit, pages, fields, diagnostics, *, custom=Fals
         for i, p in enumerate(pages)
     ]
 
+    prompt = CUSTOM_PROMPT if custom else PROMPT
+    grouped = (
+        custom
+        and "Core features" in fields
+        and any(p.get("provider") == "Confirmed product page" for p in pages)
+    )
+    if grouped:
+        prompt += """
+For Core features, override the three-passage limit. Group up to ten distinct
+features using the schema labels. Reuse id 0 for every selection from the first page, changing only passage and feature. Select the most specific passage for each,
+preferring official specifications with quantities. Use other for an additional
+concrete feature. Skip testimonials, instructions, comparisons and speculation."""
+
     # Keep every category represented under the shared model input limit.
     def encode():
         return json.dumps(
@@ -208,23 +222,36 @@ def extract(client, env, budget, fit, pages, fields, diagnostics, *, custom=Fals
             ensure_ascii=False,
         )
 
-    while len(encode().encode()) > 10400:
+    def size():
+        messages = [
+            {"role": "system", "content": prompt},
+            {"role": "user", "content": encode()},
+        ]
+        return len(json.dumps(messages, ensure_ascii=False).encode())
+
+    while size() > 12000 or len(encode().encode()) > 10400:
         longest = max(context, key=lambda p: len(json.dumps(p["passages"])))
+        if not longest["passages"]:
+            raise ValueError("Scope exceeds the selection budget")
         longest["passages"].pop()
     raw = complete(
         client,
         env["OPENROUTER_API_KEY"],
         budget,
-        PROMPT if not custom else CUSTOM_PROMPT,
+        prompt,
         encode(),
         retry_transport=False,
-        response_format=selection_format(fields),
+        response_format=selection_format(
+            fields, feature_groups=(*LABELS, "other") if grouped else ()
+        ),
     )
     shown = [
         {**page, "shown": row["passages"]}
         for page, row in zip(pages, context, strict=True)
     ]
-    return validate(json.loads(raw), shown, fields, diagnostics, custom=custom)
+    return validate(
+        json.loads(raw), shown, fields, diagnostics, custom=custom, grouped=grouped
+    )
 
 
 def apply_pricing(profile, domain, records):
